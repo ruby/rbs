@@ -1917,7 +1917,7 @@ class IO < Object
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
   def reopen: (IO other_IO_or_path) -> IO
-            | (path other_IO_or_path, ?string | int | nil mode_str) -> IO
+            | (path other_IO_or_path, ?string | int | nil mode_str, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) -> IO
 
   # <!--
   #   rdoc-file=io.c

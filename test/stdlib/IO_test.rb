@@ -1060,6 +1060,22 @@ class IOInstanceTest < Test::Unit::TestCase
       File.open(IO::NULL) do |io|
         assert_send_type "(Pathname, ToStr) -> IO",
                          io, :reopen, Pathname(path), ToStr.new("r")
+        assert_send_type "(String, Integer) -> IO",
+                         io, :reopen, path, File::RDONLY
+        assert_send_type "(String, nil) -> IO",
+                         io, :reopen, path, nil
+        assert_send_type "(String, String, external_encoding: String, internal_encoding: Encoding, binmode: bool) -> IO",
+                         io, :reopen, path, "r", external_encoding: "UTF-8", internal_encoding: Encoding::UTF_8, binmode: false
+        assert_send_type "(String, mode: String, encoding: String, textmode: bool, autoclose: bool) -> IO",
+                         io, :reopen, path, mode: "r", encoding: "UTF-8", textmode: true, autoclose: true
+        assert_send_type "(String, mode: Integer, flags: Integer) -> IO",
+                         io, :reopen, path, mode: File::RDONLY, flags: File::RDONLY
+      end
+      File.open(IO::NULL) do |io|
+        File.open(path) do |other|
+          assert_send_type "(File) -> IO",
+                           io, :reopen, other
+        end
       end
     end
   end
