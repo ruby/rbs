@@ -278,6 +278,10 @@ class TimeSingletonTest < Test::Unit::TestCase
     def utc_to_local(time) = time + 3600
   end
 
+  class UtcToLocalOnly
+    def utc_to_local(time) = time + 3600
+  end
+
   def test_now
     assert_send_type(
       "() -> Time",
@@ -306,6 +310,10 @@ class TimeSingletonTest < Test::Unit::TestCase
     assert_send_type(
       "(in: Time::_Timezone) -> Time",
       Time, :now, in: Timezone.new
+    )
+    assert_send_type(
+      "(in: Time::_UtcToLocal) -> Time",
+      Time, :now, in: UtcToLocalOnly.new
     )
   end
 
@@ -350,6 +358,44 @@ class TimeSingletonTest < Test::Unit::TestCase
       "(Integer, in: Time::_Timezone) -> Time",
       Time, :at, 0, in: Timezone.new
     )
+    assert_send_type(
+      "(Time, in: Time::_UtcToLocal) -> Time",
+      Time, :at, Time.now, in: UtcToLocalOnly.new
+    )
+    assert_send_type(
+      "(Integer, in: Time::_UtcToLocal) -> Time",
+      Time, :at, 0, in: UtcToLocalOnly.new
+    )
+    assert_send_type(
+      "(Integer, Integer, in: Time::_UtcToLocal) -> Time",
+      Time, :at, 0, 1, in: UtcToLocalOnly.new
+    )
+    assert_send_type(
+      "(Integer, Integer, :millisecond, in: Time::_UtcToLocal) -> Time",
+      Time, :at, 0, 1, :millisecond, in: UtcToLocalOnly.new
+    )
+    assert_send_type(
+      "(ToInt) -> Time",
+      Time, :at, ToInt.new(0)
+    )
+    assert_send_type(
+      "(ToInt, ToInt) -> Time",
+      Time, :at, ToInt.new(0), ToInt.new(1)
+    )
+    assert_send_type(
+      "(ToInt, ToInt, :nsec) -> Time",
+      Time, :at, ToInt.new(0), ToInt.new(1), :nsec
+    )
+    assert_send_type(
+      "(Float, Integer, :nanosecond) -> Time",
+      Time, :at, 1.5, 1, :nanosecond
+    )
+    %i[millisecond usec microsecond nsec nanosecond].each do |unit|
+      assert_send_type(
+        "(Integer, Integer, Time::subsec_unit) -> Time",
+        Time, :at, 0, 1, unit
+      )
+    end
   end
 
   def test_new
@@ -393,6 +439,26 @@ class TimeSingletonTest < Test::Unit::TestCase
       "(String, in: Time::_Timezone) -> Time",
       Time, :new, "2000-12-31 23:59:59.5", in: Timezone.new
     )
+    assert_send_type(
+      "(Integer, String, Integer, Integer, Integer, Integer) -> Time",
+      Time, :new, 2000, "jan", 1, 20, 15, 1
+    )
+    assert_send_type(
+      "(Integer, String) -> Time",
+      Time, :new, 2000, "12"
+    )
+    assert_send_type(
+      "(Integer, ToStr) -> Time",
+      Time, :new, 2000, ToStr.new("dec")
+    )
+    assert_send_type(
+      "(String, String, String, String, String, String) -> Time",
+      Time, :new, "2000", "12", "15", "20", "15", "1"
+    )
+    assert_send_type(
+      "(ToInt, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+      Time, :new, ToInt.new(2000), ToInt.new(12), ToInt.new(15), ToInt.new(20), ToInt.new(15), ToInt.new(1)
+    )
   end
 
   def test_local
@@ -412,6 +478,46 @@ class TimeSingletonTest < Test::Unit::TestCase
       assert_send_type(
         "(nil, nil, nil, nil, String, Integer, Integer, Integer, bool, String) -> Time",
         Time, method, nil, nil, nil, nil, "jan", 2000, 6, 1, false, "JST"
+      )
+      assert_send_type(
+        "(String) -> Time",
+        Time, method, "2000"
+      )
+      assert_send_type(
+        "(Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, "15"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, "5"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, 1, "8"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, 1, 1, "8"
+      )
+      assert_send_type(
+        "(String, String, String, String, String, String, String) -> Time",
+        Time, method, "2000", "08", "08", "08", "08", "08", "500"
+      )
+      assert_send_type(
+        "(ToInt, ToStr, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(500)
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, ToInt) -> Time",
+        Time, method, 2000, 8, 8, 8, 8, ToInt.new(8)
+      )
+      assert_send_type(
+        "(ToInt, nil, nil, nil, Integer, Integer, nil, nil, bool, nil) -> Time",
+        Time, method, ToInt.new(8), nil, nil, nil, 1, 2000, nil, nil, false, nil
+      )
+      assert_send_type(
+        "(String, String, String, String, String, String, Symbol, Symbol, Symbol, Symbol) -> Time",
+        Time, method, "1", "15", "20", "1", "1", "2000", :ignored, :ignored, :ignored, :ignored
       )
     end
   end
@@ -434,6 +540,46 @@ class TimeSingletonTest < Test::Unit::TestCase
         "(Float, nil, nil, nil, Integer, Integer, Integer, Integer, bool, String) -> Time",
         Time, method, 1.5, nil, nil, nil, 1, 2000, 6, 1, false, "UTC"
       )
+      assert_send_type(
+        "(String) -> Time",
+        Time, method, "2000"
+      )
+      assert_send_type(
+        "(Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, "15"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, "5"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, 1, "8"
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, String) -> Time",
+        Time, method, 2000, 12, 1, 1, 1, "8"
+      )
+      assert_send_type(
+        "(String, String, String, String, String, String, String) -> Time",
+        Time, method, "2000", "08", "08", "08", "08", "08", "500"
+      )
+      assert_send_type(
+        "(ToInt, ToStr, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(500)
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, ToInt) -> Time",
+        Time, method, 2000, 8, 8, 8, 8, ToInt.new(8)
+      )
+      assert_send_type(
+        "(ToInt, nil, nil, nil, Integer, Integer, nil, nil, bool, nil) -> Time",
+        Time, method, ToInt.new(8), nil, nil, nil, 1, 2000, nil, nil, false, nil
+      )
+      assert_send_type(
+        "(String, String, String, String, String, String, Symbol, Symbol, Symbol, Symbol) -> Time",
+        Time, method, "1", "15", "20", "1", "1", "2000", :ignored, :ignored, :ignored, :ignored
+      )
     end
   end
 end
@@ -444,6 +590,10 @@ class TimeInstanceTest < Test::Unit::TestCase
 
   class Timezone
     def local_to_utc(time) = time - 3600
+    def utc_to_local(time) = time + 3600
+  end
+
+  class UtcToLocalOnly
     def utc_to_local(time) = time + 3600
   end
 
@@ -460,6 +610,8 @@ class TimeInstanceTest < Test::Unit::TestCase
                      Time.now, :getlocal, 3600.5
     assert_send_type "(Time::_Timezone) -> Time",
                      Time.now, :getlocal, Timezone.new
+    assert_send_type "(Time::_UtcToLocal) -> Time",
+                     Time.now, :getlocal, UtcToLocalOnly.new
   end
 
   def test_localtime
@@ -475,6 +627,8 @@ class TimeInstanceTest < Test::Unit::TestCase
                      Time.now, :localtime, 3600.5
     assert_send_type "(Time::_Timezone) -> Time",
                      Time.now, :localtime, Timezone.new
+    assert_send_type "(Time::_UtcToLocal) -> Time",
+                     Time.now, :localtime, UtcToLocalOnly.new
   end
 
   def test_to_a
