@@ -434,8 +434,8 @@ class TimeSingletonTest < Test::Unit::TestCase
       Time, :new, "2000", "12", "15", "20", "15", "1"
     )
     assert_send_type(
-      "(ToInt, ToInt, ToInt, ToInt, ToInt, Integer) -> Time",
-      Time, :new, ToInt.new(2000), ToInt.new(12), ToInt.new(15), ToInt.new(20), ToInt.new(15), 1
+      "(ToInt, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+      Time, :new, ToInt.new(2000), ToInt.new(12), ToInt.new(15), ToInt.new(20), ToInt.new(15), ToInt.new(1)
     )
   end
 
@@ -482,8 +482,16 @@ class TimeSingletonTest < Test::Unit::TestCase
         Time, method, "2000", "08", "08", "08", "08", "08", "500"
       )
       assert_send_type(
-        "(ToInt, ToStr, ToInt, ToInt, ToInt, Integer, Integer) -> Time",
-        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), 8, 500
+        "(ToInt, ToStr, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(500)
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, ToInt) -> Time",
+        Time, method, 2000, 8, 8, 8, 8, ToInt.new(8)
+      )
+      assert_send_type(
+        "(ToInt, nil, nil, nil, Integer, Integer, nil, nil, bool, nil) -> Time",
+        Time, method, ToInt.new(8), nil, nil, nil, 1, 2000, nil, nil, false, nil
       )
       assert_send_type(
         "(String, String, String, String, String, String, Symbol, Symbol, Symbol, Symbol) -> Time",
@@ -535,8 +543,16 @@ class TimeSingletonTest < Test::Unit::TestCase
         Time, method, "2000", "08", "08", "08", "08", "08", "500"
       )
       assert_send_type(
-        "(ToInt, ToStr, ToInt, ToInt, ToInt, Integer, Integer) -> Time",
-        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), 8, 500
+        "(ToInt, ToStr, ToInt, ToInt, ToInt, ToInt, ToInt) -> Time",
+        Time, method, ToInt.new(2000), ToStr.new("aug"), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(8), ToInt.new(500)
+      )
+      assert_send_type(
+        "(Integer, Integer, Integer, Integer, Integer, ToInt) -> Time",
+        Time, method, 2000, 8, 8, 8, 8, ToInt.new(8)
+      )
+      assert_send_type(
+        "(ToInt, nil, nil, nil, Integer, Integer, nil, nil, bool, nil) -> Time",
+        Time, method, ToInt.new(8), nil, nil, nil, 1, 2000, nil, nil, false, nil
       )
       assert_send_type(
         "(String, String, String, String, String, String, Symbol, Symbol, Symbol, Symbol) -> Time",

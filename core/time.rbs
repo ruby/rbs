@@ -654,8 +654,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.gm: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, ?Numeric | String | nil usec_with_frac) -> Time
-             | (Numeric | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
+  def self.gm: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+             | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -672,8 +672,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.local: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, ?Numeric | String | nil usec_with_frac) -> Time
-                | (Numeric | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
+  def self.local: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=timev.rb
@@ -786,8 +786,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.utc: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, ?Numeric | String | nil usec_with_frac) -> Time
-              | (Numeric | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
+  def self.utc: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+              | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -1197,8 +1197,8 @@ class Time < Object
   #     More digits will be truncated, as other operations of `Time`. Ignored
   #     unless the first argument is a string.
   #
-  def initialize: (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, ?zone? zone) -> void
-                | (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, in: zone?) -> void
+  def initialize: (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?zone? zone) -> void
+                | (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, in: zone?) -> void
                 | (String, ?in: zone?, ?precision: int) -> void
 
   # <!--
@@ -1745,8 +1745,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.mktime: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | String | nil sec, ?Numeric | String | nil usec_with_frac) -> Time
-                 | (Numeric | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
+  def self.mktime: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                 | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
