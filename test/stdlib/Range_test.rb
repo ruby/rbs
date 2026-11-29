@@ -171,6 +171,22 @@ class RangeInstanceTest < Test::Unit::TestCase
       "() { (::Integer) -> nil } -> nil",
       (1..10), :bsearch
     ) { nil }
+    assert_send_type(
+      "() { (::Integer) -> ::Integer } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| 2 <=> x }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| x < 2 ? 1.0 : x > 2 ? -1.0 : 0.0 }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> nil",
+      (0..4), :bsearch
+    ) { Float::INFINITY }
+    assert_send_type(
+      "() { (::Integer) -> ::Rational } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| (2 - x).to_r }
   end
 
   def test_overlap?

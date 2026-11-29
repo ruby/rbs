@@ -357,7 +357,7 @@ class Range[out E] < Object
   #
   def bsearch: () -> ::Enumerator[E, E?]
              | () { (E) -> (true | false | nil) } -> E?
-             | () { (E) -> ::Integer } -> E?
+             | () { (E) -> ::Numeric } -> E?
 
   # <!--
   #   rdoc-file=range.c
