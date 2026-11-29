@@ -57,6 +57,8 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :read, File.expand_path(__FILE__), 3, nil
     assert_send_type "(String, open_args: Array[String]) -> String",
                      IO, :read, File.expand_path(__FILE__), open_args: ["r"]
+    assert_send_type "(String, encoding: ToStr) -> String",
+                     IO, :read, File.expand_path(__FILE__), encoding: ToStr.new("UTF-8")
     assert_send_type "(String, Integer, Integer) -> nil",
                      IO, :read, File.expand_path(__FILE__), 3, File.size(__FILE__)
   end
@@ -99,6 +101,10 @@ class IOSingletonTest < Test::Unit::TestCase
       assert_send_type(
         "(Integer, nil, flags: Integer) -> IO",
         IO, :open, IO.sysopen(File.expand_path(__FILE__)), nil, flags: File::RDONLY
+      )
+      assert_send_type(
+        "(Integer, String, external_encoding: ToStr) { (IO) -> Encoding? } -> Encoding?",
+        IO, :open, IO.sysopen(File.expand_path(__FILE__)), "r", external_encoding: ToStr.new("UTF-8"), &proc {|io| io.external_encoding }
       )
     end
   end
@@ -236,6 +242,29 @@ class IOSingletonTest < Test::Unit::TestCase
         IO, :new, fd, mode: nil
       )
     end
+
+    IO.sysopen(File.expand_path(__FILE__)).tap do |fd|
+      assert_send_type(
+        "(Integer, String, external_encoding: ToStr, internal_encoding: ToStr) -> IO",
+        IO, :new, fd, "r", external_encoding: ToStr.new("UTF-8"), internal_encoding: ToStr.new("ISO-8859-1")
+      )
+    end
+
+    IO.sysopen(File.expand_path(__FILE__)).tap do |fd|
+      assert_send_type(
+        "(Integer, String, encoding: ToStr) -> IO",
+        IO, :new, fd, "r", encoding: ToStr.new("UTF-8:ISO-8859-1")
+      )
+    end
+  end
+
+  def test_for_fd
+    IO.sysopen(File.expand_path(__FILE__)).tap do |fd|
+      assert_send_type(
+        "(Integer, String, encoding: ToStr) -> IO",
+        IO, :for_fd, fd, "r", encoding: ToStr.new("UTF-8")
+      )
+    end
   end
 
   def test_pipe
@@ -246,6 +275,15 @@ class IOSingletonTest < Test::Unit::TestCase
 
     assert_send_type "() { ([IO, IO]) -> Integer } -> Integer",
                      IO, :pipe do |r, w| r.close; w.close; 1 end
+
+    assert_send_type "(ToStr, ToStr) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, ToStr.new("UTF-8"), ToStr.new("ISO-8859-1") do |r, w| r.close; w.close; 1 end
+    assert_send_type "(String, invalid: :replace) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, "BOM|UTF-8:ISO-8859-1", invalid: :replace do |r, w| r.close; w.close; 1 end
+    assert_send_type "(String, String, invalid: :replace, undef: :replace, replace: String) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, "UTF-8", "ISO-8859-1", invalid: :replace, undef: :replace, replace: "?" do |r, w| r.close; w.close; 1 end
+    assert_send_type "(String, newline: :universal) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, "UTF-8:ISO-8859-1", newline: :universal do |r, w| r.close; w.close; 1 end
   end
 
   def test_select
@@ -709,6 +747,10 @@ class IOInstanceTest < Test::Unit::TestCase
     IO.open(IO.sysopen(File.expand_path(__FILE__))) do |io|
       assert_send_type '(Integer) -> Integer',
                        io, :lineno=, 2
+      assert_send_type '(ToInt) -> ToInt',
+                       io, :lineno=, ToInt.new(3)
+      assert_send_type '(Float) -> Float',
+                       io, :lineno=, 1.5
     end
   end
 
@@ -839,6 +881,8 @@ class IOInstanceTest < Test::Unit::TestCase
                        io, :set_encoding, "UTF-8", "EUC-JP", invalid: :replace, undef: :replace, replace: "?"
       assert_send_type '(String, newline: :universal) -> IO',
                        io, :set_encoding, "UTF-8:EUC-JP", newline: :universal
+      assert_send_type '(ToStr, ToStr) -> IO',
+                       io, :set_encoding, ToStr.new("UTF-8"), ToStr.new("EUC-JP")
     end
   end
 
