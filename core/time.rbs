@@ -478,7 +478,10 @@ class Time < Object
   # A timezone object that only converts a UTC time to the local time
   #
   # Methods that convert an existing time into a timezone (`Time.now`, `Time.at`, `Time#getlocal`, and `Time#localtime`)
-  # call only `utc_to_local`, so they accept this. `Time.new` with a timezone needs `local_to_utc` too, see `_Timezone`.
+  # call only `utc_to_local`, and so do later operations on the returned time, so they accept this.
+  #
+  # `Time.new` with a timezone needs `_Timezone`: it calls `local_to_utc`, and the returned time keeps the
+  # timezone object and calls `utc_to_local` when it derives a new time (e.g. `time + 1`).
   #
   interface _UtcToLocal
     def utc_to_local: (untyped time) -> untyped
