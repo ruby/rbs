@@ -374,6 +374,28 @@ class TimeSingletonTest < Test::Unit::TestCase
       "(Integer, Integer, :millisecond, in: Time::_UtcToLocal) -> Time",
       Time, :at, 0, 1, :millisecond, in: UtcToLocalOnly.new
     )
+    assert_send_type(
+      "(ToInt) -> Time",
+      Time, :at, ToInt.new(0)
+    )
+    assert_send_type(
+      "(ToInt, ToInt) -> Time",
+      Time, :at, ToInt.new(0), ToInt.new(1)
+    )
+    assert_send_type(
+      "(ToInt, ToInt, :nsec) -> Time",
+      Time, :at, ToInt.new(0), ToInt.new(1), :nsec
+    )
+    assert_send_type(
+      "(Float, Integer, :nanosecond) -> Time",
+      Time, :at, 1.5, 1, :nanosecond
+    )
+    %i[millisecond usec microsecond nsec nanosecond].each do |unit|
+      assert_send_type(
+        "(Integer, Integer, Time::subsec_unit) -> Time",
+        Time, :at, 0, 1, unit
+      )
+    end
   end
 
   def test_new

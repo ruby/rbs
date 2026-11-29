@@ -556,11 +556,11 @@ class Time < Object
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
   def self.at: (Time, ?in: utc_to_local_zone?) -> Time
-             | (Numeric, ?in: utc_to_local_zone?) -> Time
-             | (Numeric sec, Numeric usec, ?in: utc_to_local_zone?) -> Time
-             | (Integer sec_i, Numeric msec, subsec_unit msec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt usec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt subsec, subsec_unit unit, ?in: utc_to_local_zone?) -> Time
 
-  type subsec_unit = :msec | :millisecond | :usec | :microsecond | :nsec | :nanosecond
+  type subsec_unit = :millisecond | :usec | :microsecond | :nsec | :nanosecond
 
   # <!-- rdoc-file=time.c -->
   # Returns a new `Time` object based the on given arguments, in the UTC timezone.
