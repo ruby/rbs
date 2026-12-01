@@ -403,7 +403,8 @@ module RBS
               end
 
               return_check = if ret.equal?(self)
-                type.args[1].is_a?(Types::Bases::Bottom)
+                # An enumerator whose iteration does not finish is compatible with `bot` and `untyped`
+                type.args[1].is_a?(Types::Bases::Bottom) || type.args[1].is_a?(Types::Bases::Any)
               else
                 value(ret, type.args[1])
               end
