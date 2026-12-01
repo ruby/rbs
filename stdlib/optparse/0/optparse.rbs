@@ -381,6 +381,11 @@
 # class. If you have any questions, file a ticket at http://bugs.ruby-lang.org.
 #
 class OptionParser
+  # <!-- rdoc-file=lib/optparse.rb -->
+  # The version string
+  #
+  VERSION: String
+
   interface _Pattern
     def match: (untyped other) -> boolish
   end
@@ -407,8 +412,12 @@ class OptionParser
   # -->
   # See #getopts.
   #
-  def self.getopts: (*String options) -> Hash[String, untyped]
-                  | (Array[String] args, *String options) -> Hash[String, untyped]
+  def self.getopts: (*String options, ?symbolize_names: false) -> Hash[String, untyped]
+                  | (Array[String] args, *String options, ?symbolize_names: false) -> Hash[String, untyped]
+                  | (*String options, symbolize_names: true) -> Hash[Symbol, untyped]
+                  | (Array[String] args, *String options, symbolize_names: true) -> Hash[Symbol, untyped]
+                  | (*String options, symbolize_names: boolish) -> Hash[String | Symbol, untyped]
+                  | (Array[String] args, *String options, symbolize_names: boolish) -> Hash[String | Symbol, untyped]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -561,10 +570,8 @@ class OptionParser
   # given for the option, if any. See [Option
   # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
   #
-  def define: (*String params) ?{ (*untyped) -> untyped } -> untyped
-            | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> untyped
-            | (*String params, Proc | Method handler) -> untyped
-            | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> untyped
+  def define: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> untyped
+            | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> untyped
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -578,10 +585,8 @@ class OptionParser
   # given for the option, if any. See [Option
   # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
   #
-  def define_head: (*String params) ?{ (*untyped) -> untyped } -> untyped
-                 | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> untyped
-                 | (*String params, Proc | Method handler) -> untyped
-                 | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> untyped
+  def define_head: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> untyped
+                 | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> untyped
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -595,10 +600,8 @@ class OptionParser
   # given for the option, if any. See [Option
   # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
   #
-  def define_tail: (*String params) ?{ (*untyped) -> untyped } -> untyped
-                 | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> untyped
-                 | (*String params, Proc | Method handler) -> untyped
-                 | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> untyped
+  def define_tail: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> untyped
+                 | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> untyped
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -634,8 +637,12 @@ class OptionParser
   #     # params[:bar] = "x"  # --bar x
   #     # params[:zot] = "z"  # --zot Z
   #
-  def getopts: (*String options) -> Hash[String, untyped]
-             | (Array[String] args, *String options) -> Hash[String, untyped]
+  def getopts: (*String options, ?symbolize_names: false) -> Hash[String, untyped]
+             | (Array[String] args, *String options, ?symbolize_names: false) -> Hash[String, untyped]
+             | (*String options, symbolize_names: true) -> Hash[Symbol, untyped]
+             | (Array[String] args, *String options, symbolize_names: true) -> Hash[Symbol, untyped]
+             | (*String options, symbolize_names: boolish) -> Hash[String | Symbol, untyped]
+             | (Array[String] args, *String options, symbolize_names: boolish) -> Hash[String | Symbol, untyped]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -707,12 +714,8 @@ class OptionParser
   # given for the option, if any. See [Option
   # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
   #
-  def on: (*String params) ?{ (*untyped) -> untyped } -> self
-        | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-        | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-        | (*String params, Proc | Method handler) -> self
-        | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
-        | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
+  def on: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> self
+        | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> self
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -728,12 +731,8 @@ class OptionParser
   #
   # The new option is added at the head of the summary.
   #
-  def on_head: (*String params) ?{ (*untyped) -> untyped } -> self
-             | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-             | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-             | (*String params, Proc | Method handler) -> self
-             | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
-             | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
+  def on_head: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> self
+             | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> self
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -749,12 +748,8 @@ class OptionParser
   #
   # The new option is added at the tail of the summary.
   #
-  def on_tail: (*String params) ?{ (*untyped) -> untyped } -> self
-             | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-             | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc) ?{ (*untyped) -> untyped } -> self
-             | (*String params, Proc | Method handler) -> self
-             | (String params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
-             | (String short_params, String long_params, Class | Array[String] | Hash[Symbol, untyped] | Regexp obj, ?String desc, Proc | Method handler) -> self
+  def on_tail: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> self
+             | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> self
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -1160,7 +1155,9 @@ module OptionParser::Arguable
   #     rescue OptionParser::ParseError
   #     end
   #
-  def getopts: (*String args) -> Hash[String, untyped]
+  def getopts: (*String args, ?symbolize_names: false) -> Hash[String, untyped]
+             | (*String args, symbolize_names: true) -> Hash[Symbol, untyped]
+             | (*String args, symbolize_names: boolish) -> Hash[String | Symbol, untyped]
 
   # <!--
   #   rdoc-file=lib/optparse.rb

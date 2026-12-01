@@ -77,3 +77,77 @@ class IPAddrTest < StdlibTest
     IPAddr.new("192.168.2.0/24").to_string
   end
 end
+
+class IPAddrSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "ipaddr"
+  testing "singleton(::IPAddr)"
+
+  def test_new
+    assert_send_type "() -> IPAddr",
+                     IPAddr, :new
+    assert_send_type "(String) -> IPAddr",
+                     IPAddr, :new, "192.168.2.0/24"
+    assert_send_type "(String, Integer) -> IPAddr",
+                     IPAddr, :new, "192.168.2.1", Socket::AF_INET
+    assert_send_type "(Integer, Integer) -> IPAddr",
+                     IPAddr, :new, 3232236033, Socket::AF_INET
+    assert_send_type "(Integer, Integer) -> IPAddr",
+                     IPAddr, :new, 1, Socket::AF_INET6
+  end
+end
+
+class IPAddrInstanceTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "ipaddr"
+  testing "::IPAddr"
+
+  def test_plus
+    omit "IPAddr#+ is not available" unless IPAddr.method_defined?(:+)
+
+    assert_send_type "(Integer) -> IPAddr", IPAddr.new("192.168.2.1"), :+, 1
+    assert_send_type "(Integer) -> IPAddr", IPAddr.new("2001:db8::1"), :+, 16
+  end
+
+  def test_minus
+    omit "IPAddr#- is not available" unless IPAddr.method_defined?(:-)
+
+    assert_send_type "(Integer) -> IPAddr", IPAddr.new("192.168.2.5"), :-, 1
+    assert_send_type "(Integer) -> IPAddr", IPAddr.new("2001:db8::10"), :-, 16
+  end
+
+  def test_as_json
+    assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :as_json
+    assert_send_type "(nil) -> String", IPAddr.new("192.168.2.1"), :as_json, nil
+  end
+
+  def test_cidr
+    assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :cidr
+  end
+
+  def test_to_json
+    assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
+    assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
+  end
+
+  def test_wildcard_mask
+    assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :wildcard_mask
+    assert_send_type "() -> String", IPAddr.new("2001:db8::/32"), :wildcard_mask
+  end
+
+  def test_zone_id
+    assert_send_type "() -> String", IPAddr.new("fe80::1%eth0"), :zone_id
+    assert_send_type "() -> nil", IPAddr.new("fe80::1"), :zone_id
+  end
+
+  def test_zone_id=
+    assert_send_type "(String) -> String", IPAddr.new("fe80::1"), :zone_id=, "%eth0"
+    assert_send_type "(nil) -> nil", IPAddr.new("fe80::1%eth0"), :zone_id=, nil
+  end
+
+  def test_VERSION
+    assert_const_type "String", "IPAddr::VERSION"
+  end
+end

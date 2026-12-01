@@ -464,6 +464,41 @@ class Time < Object
     def *: (1_000_000_000) -> int
   end
 
+  # A timezone object, such as an instance of TZInfo::Timezone
+  #
+  # See [Timezone Objects](rdoc-ref:Time@Timezone+Objects) for details.
+  # The argument and the return value of the methods are Time-like objects (or Integer for the return value.)
+  #
+  interface _Timezone
+    def local_to_utc: (untyped time) -> untyped
+
+    def utc_to_local: (untyped time) -> untyped
+  end
+
+  # A timezone object that only converts a UTC time to the local time
+  #
+  # Methods that convert an existing time into a timezone (`Time.now`, `Time.at`, `Time#getlocal`, and `Time#localtime`)
+  # call only `utc_to_local`, and so do later operations on the returned time, so they accept this.
+  #
+  # `Time.new` with a timezone needs `_Timezone`: it calls `local_to_utc`, and the returned time keeps the
+  # timezone object and calls `utc_to_local` when it derives a new time (e.g. `time + 1`).
+  #
+  interface _UtcToLocal
+    def utc_to_local: (untyped time) -> untyped
+  end
+
+  # A zone specifier: a UTC offset (a String like `"+09:00"`, or a number of seconds) or a timezone object
+  #
+  # See [Timezone Specifiers](rdoc-ref:Time@Timezone+Specifiers) for details.
+  #
+  type zone = string | int | Float | Rational | _Timezone
+
+  # A zone specifier for methods that convert an existing time into a timezone
+  #
+  # Same as `zone`, but the timezone object only needs `utc_to_local`.
+  #
+  type utc_to_local_zone = string | int | Float | Rational | _UtcToLocal
+
   include Comparable
 
   # <!--
@@ -523,12 +558,12 @@ class Time < Object
   # For the forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def self.at: (Time, ?in: String | Integer | nil) -> Time
-             | (Numeric, ?in: String | Integer | nil) -> Time
-             | (Numeric sec, Numeric usec, ?in: String | Integer | nil) -> Time
-             | (Integer sec_i, Numeric msec, subsec_unit msec, ?in: String | Integer | nil) -> Time
+  def self.at: (Time, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt usec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt subsec, subsec_unit unit, ?in: utc_to_local_zone?) -> Time
 
-  type subsec_unit = :msec | :millisecond | :usec | :microsecond | :nsec | :nanosecond
+  type subsec_unit = :millisecond | :usec | :microsecond | :nsec | :nanosecond
 
   # <!-- rdoc-file=time.c -->
   # Returns a new `Time` object based the on given arguments, in the UTC timezone.
@@ -622,7 +657,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.gm: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.gm: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+             | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -639,7 +675,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.local: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.local: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=timev.rb
@@ -654,7 +691,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def self.now: (?in: String | Integer | nil) -> Time
+  def self.now: (?in: utc_to_local_zone?) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -752,7 +789,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.utc: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.utc: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+              | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -911,7 +949,7 @@ class Time < Object
   #       puts "first Wednesday of the month"
   #     end
   #
-  def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, Integer]
+  def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, Integer | Rational | bool | String | nil]
 
   # <!-- rdoc-file=time.c -->
   # Returns `true` if `self` is in daylight saving time, `false` otherwise:
@@ -976,7 +1014,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def getlocal: (?Integer utc_offset) -> Time
+  def getlocal: (?utc_to_local_zone utc_offset) -> Time
 
   # <!-- rdoc-file=time.c -->
   # Returns a new `Time` object representing the value of `self` converted to the
@@ -1020,7 +1058,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def gmt_offset: () -> Integer
+  def gmt_offset: () -> (Integer | Rational)
 
   # <!--
   #   rdoc-file=time.c
@@ -1162,9 +1200,9 @@ class Time < Object
   #     More digits will be truncated, as other operations of `Time`. Ignored
   #     unless the first argument is a string.
   #
-  def initialize: (?Integer year, ?Integer? month, ?Integer? day, ?Integer? hour, ?Integer? min, ?Numeric? sec, ?String | Integer | nil) -> void
-                | (?Integer year, ?Integer? month, ?Integer? day, ?Integer? hour, ?Integer? min, ?Numeric? sec, in: String | Integer | nil) -> void
-                | (String, ?in: string | int | nil, ?precision: int) -> void
+  def initialize: (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?zone? zone) -> void
+                | (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, in: zone?) -> void
+                | (String, ?in: zone?, ?precision: int) -> void
 
   # <!--
   #   rdoc-file=time.c
@@ -1238,7 +1276,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def localtime: (?String utc_offset) -> Time
+  def localtime: (?utc_to_local_zone utc_offset) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -1606,7 +1644,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def utc_offset: () -> Integer
+  def utc_offset: () -> (Integer | Rational)
 
   # <!--
   #   rdoc-file=time.c
@@ -1710,7 +1748,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.mktime: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.mktime: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                 | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -1721,7 +1760,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def gmtoff: () -> Integer
+  def gmtoff: () -> (Integer | Rational)
 
   # <!-- rdoc-file=time.c -->
   # Returns the integer month of the year for `self`, in range (1..12):

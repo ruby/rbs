@@ -874,8 +874,8 @@ class File < IO
   #
   def initialize: (
     path | int file_name,
-    ?string | int mode,
-    ?int perm,
+    ?string | int | nil mode,
+    ?int? perm,
     # open options
     ?mode: Integer | String,
     ?flags: Integer,
@@ -909,7 +909,7 @@ class File < IO
   #
   #     File.absolute_path("~oracle/bin")       #=> "<relative_path>/~oracle/bin"
   #
-  def self.absolute_path: (path file_name, ?path dir_string) -> String
+  def self.absolute_path: (path file_name, ?path? dir_string) -> String
 
   # <!--
   #   rdoc-file=file.c
@@ -1072,7 +1072,7 @@ class File < IO
   #     File.dirname("/home/gumby/work/ruby.rb", 2) #=> "/home/gumby"
   #     File.dirname("/home/gumby/work/ruby.rb", 4) #=> "/"
   #
-  def self.dirname: (path file_name, ?Integer level) -> String
+  def self.dirname: (path file_name, ?int level) -> String
 
   # <!-- rdoc-file=file.c -->
   # Returns `true` if the named file exists and has a zero size.
@@ -1150,7 +1150,7 @@ class File < IO
   # So first it resolves the parent of __FILE__, that is bin/, then go to the
   # parent, the root of the project and appends <code>lib/mygem.rb</code>.
   #
-  def self.expand_path: (path file_name, ?path dir_string) -> String
+  def self.expand_path: (path file_name, ?path? dir_string) -> String
 
   # <!--
   #   rdoc-file=file.c
@@ -1355,7 +1355,11 @@ class File < IO
   #
   #     File.join("usr", "mail", "gumby")   #=> "usr/mail/gumby"
   #
-  def self.join: (*path) -> String
+  def self.join: (*join_path) -> String
+
+  # A path, or an Array of them (that may be nested), for File.join
+  #
+  type join_path = path | Array[join_path]
 
   # <!--
   #   rdoc-file=file.c
@@ -1412,7 +1416,7 @@ class File < IO
   # opposed to its referent; for the inverse behavior, see File.utime. Returns the
   # number of file names in the argument list.
   #
-  def self.lutime: (Time | Numeric atime, Time | Numeric mtime, *path file_name) -> Integer
+  def self.lutime: (Time | Numeric | nil atime, Time | Numeric | nil mtime, *path file_name) -> Integer
 
   # <!--
   #   rdoc-file=file.c
@@ -1785,7 +1789,7 @@ class File < IO
   # than the link itself; for the inverse behavior see File.lutime. Returns the
   # number of file names in the argument list.
   #
-  def self.utime: (Time | Numeric atime, Time | Numeric mtime, *path file_name) -> Integer
+  def self.utime: (Time | Numeric | nil atime, Time | Numeric | nil mtime, *path file_name) -> Integer
 
   # <!--
   #   rdoc-file=file.c

@@ -187,7 +187,8 @@ class Float < Numeric
   #     f ** Complex(2, 0)  # => (9.8596+0i)
   #
   def **: (Complex) -> Complex
-        | (Numeric) -> Float
+        | (Integer) -> Float
+        | (Numeric) -> (Float | Complex)
 
   # <!--
   #   rdoc-file=numeric.c
@@ -801,7 +802,7 @@ class Float < Numeric
   #
   # See also Float#denominator.
   #
-  def numerator: () -> Integer
+  def numerator: () -> (Integer | Float)
 
   # <!-- rdoc-file=complex.c -->
   # Returns 0 if `self` is positive, Math::PI otherwise.
@@ -942,8 +943,8 @@ class Float < Numeric
   #
   # Related: Float#truncate.
   #
-  def round: (?half: :up | :down | :even) -> Integer
-           | (int digits, ?half: :up | :down | :even) -> (Integer | Float)
+  def round: (?half: Numeric::round_mode) -> Integer
+           | (int digits, ?half: Numeric::round_mode) -> (Integer | Float)
 
   # <!--
   #   rdoc-file=numeric.rb

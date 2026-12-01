@@ -260,7 +260,7 @@ class Range[out E] < Object
   #     (0..7) % 2 #=> ((0..7).%(2)) -- as expected
   #     0..7 % 2 #=> 0..1 -- parsed as 0..(7 % 2)
   #
-  def %: (Numeric | int n) -> Enumerator[E, self]
+  def %: (Numeric | int n) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])
        | (Numeric | int n) { (E element) -> void } -> self
 
   # <!--
@@ -356,8 +356,8 @@ class Range[out E] < Object
   # See [Binary Searching](rdoc-ref:language/bsearch.rdoc).
   #
   def bsearch: () -> ::Enumerator[E, E?]
-             | () { (E) -> (true | false) } -> E?
-             | () { (E) -> ::Integer } -> E?
+             | () { (E) -> (true | false | nil) } -> E?
+             | () { (E) -> ::Numeric } -> E?
 
   # <!--
   #   rdoc-file=range.c
@@ -552,7 +552,7 @@ class Range[out E] < Object
   #     (..4).first # Raises RangeError
   #
   def first: () -> E
-           | (Integer n) -> ::Array[E]
+           | (int n) -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -662,7 +662,7 @@ class Range[out E] < Object
   #     (1..).last # Raises RangeError
   #
   def last: () -> E
-          | (Integer n) -> ::Array[E]
+          | (int n) -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -1096,7 +1096,7 @@ class Range[out E] < Object
   #     ('a'..'e').step { p _1 }
   #     # Default step 1; prints: a, b, c, d, e
   #
-  def step: (?Numeric | int) -> Enumerator[E, self]
+  def step: (?Numeric | int) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])
           | (?Numeric | int) { (E element) -> void } -> self
           | (untyped) -> Enumerator[E, self]
           | (untyped) { (E element) -> void } -> self

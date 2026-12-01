@@ -43,6 +43,10 @@ class FileSingletonTest < Test::Unit::TestCase
                      File, :new, File.expand_path(__FILE__), ToStr.new("r")
     assert_send_type "(String, Integer) -> File",
                      File, :new, File.expand_path(__FILE__), File::RDONLY
+    assert_send_type "(String, nil) -> File",
+                     File, :new, File.expand_path(__FILE__), nil
+    assert_send_type "(String, nil, nil) -> File",
+                     File, :new, File.expand_path(__FILE__), nil, nil
     assert_send_type "(String, ToInt) -> File",
                      File, :new, File.expand_path(__FILE__), ToInt.new(File::RDONLY)
     assert_send_type "(String, String, Integer) -> File",
@@ -100,6 +104,8 @@ class FileSingletonTest < Test::Unit::TestCase
                      File, :absolute_path, File.expand_path(__FILE__), ToStr.new(__dir__)
     assert_send_type "(String, ToPath) -> String",
                      File, :absolute_path, File.expand_path(__FILE__), ToPath.new(__dir__)
+    assert_send_type "(String, nil) -> String",
+                     File, :absolute_path, File.expand_path(__FILE__), nil
   end
 
   def test_absolute_path?
@@ -243,10 +249,12 @@ class FileSingletonTest < Test::Unit::TestCase
     assert_send_type "(ToPath) -> String",
                      File, :dirname, ToPath.new(File.expand_path(__FILE__))
 
-    assert_send_type(
-      "(String, Integer) -> String",
-      File, :dirname, File.expand_path(__FILE__), 2
-    )
+    with_int(2) do |level|
+      assert_send_type(
+        "(String, int) -> String",
+        File, :dirname, File.expand_path(__FILE__), level
+      )
+    end
   end
 
   def test_empty?
@@ -302,6 +310,8 @@ class FileSingletonTest < Test::Unit::TestCase
                      File, :expand_path, File.expand_path(__FILE__), ToStr.new(__dir__)
     assert_send_type "(String, ToPath) -> String",
                      File, :expand_path, File.expand_path(__FILE__), ToPath.new(__dir__)
+    assert_send_type "(String, nil) -> String",
+                     File, :expand_path, File.expand_path(__FILE__), nil
   end
 
   def test_extname
@@ -391,6 +401,10 @@ class FileSingletonTest < Test::Unit::TestCase
         "(path, path) -> String",
         File, :join, str, str
       )
+      assert_send_type(
+        "(Array[path | Array[path]], path) -> String",
+        File, :join, [str, [str]], str
+      )
     end
   end
 
@@ -454,6 +468,8 @@ class FileSingletonTest < Test::Unit::TestCase
                        File, :lutime, 1, 2, ToStr.new("#{dir}/a")
       assert_send_type "(Numeric, Numeric, ToPath) -> Integer",
                        File, :lutime, 2.5, 3/2r, ToPath.new("#{dir}/a")
+      assert_send_type "(nil, nil, String) -> Integer",
+                       File, :lutime, nil, nil, "#{dir}/a"
 
       File.open("#{dir}/b", "w"){}
       assert_send_type "(Time, Time, String, String) -> Integer",
@@ -802,6 +818,8 @@ class FileSingletonTest < Test::Unit::TestCase
                        File, :utime, 1, 2, ToStr.new("#{dir}/a")
       assert_send_type "(Numeric, Numeric, ToPath) -> Integer",
                        File, :utime, 2.5, 3/2r, ToPath.new("#{dir}/a")
+      assert_send_type "(nil, nil, String) -> Integer",
+                       File, :utime, nil, nil, "#{dir}/a"
 
       File.open("#{dir}/b", "w"){}
       assert_send_type "(Time, Time, String, String) -> Integer",

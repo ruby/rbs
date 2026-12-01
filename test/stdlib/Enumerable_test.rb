@@ -156,6 +156,13 @@ class EnumerableTest2 < Test::Unit::TestCase
 
   testing "::Enumerable[String]"
 
+  def test_group_by
+    assert_send_type "() { (String) -> Integer } -> ::Hash[Integer, ::Array[String]]",
+                     TestEnumerable.new, :group_by do |x| x.to_i end
+    assert_send_type "() -> ::Enumerator[String, ::Hash[untyped, ::Array[String]]]",
+                     TestEnumerable.new, :group_by
+  end
+
   def test_chunk
     assert_send_type "() -> ::Enumerator[String, ::Enumerator[[untyped, ::Array[String]], void]]",
                      TestEnumerable.new, :chunk
@@ -188,17 +195,73 @@ class EnumerableTest2 < Test::Unit::TestCase
   end
 
   def test_each_cons
-    assert_send_type(
-      "(Integer) { (Array[String]) -> void } -> EnumerableTest2::TestEnumerable",
-      TestEnumerable.new, :each_cons, 2
-    ) do end
+    with_int(2) do |n|
+      assert_send_type(
+        "(int) { (Array[String]) -> void } -> EnumerableTest2::TestEnumerable",
+        TestEnumerable.new, :each_cons, n
+      ) do end
+      assert_send_type(
+        "(int) -> Enumerator[Array[String], EnumerableTest2::TestEnumerable]",
+        TestEnumerable.new, :each_cons, n
+      )
+    end
   end
 
   def test_each_slice
-    assert_send_type(
-      "(Integer) { (Array[String]) -> void } -> EnumerableTest2::TestEnumerable",
-      TestEnumerable.new, :each_slice, 2
-    ) do end
+    with_int(2) do |n|
+      assert_send_type(
+        "(int) { (Array[String]) -> void } -> EnumerableTest2::TestEnumerable",
+        TestEnumerable.new, :each_slice, n
+      ) do end
+      assert_send_type(
+        "(int) -> Enumerator[Array[String], EnumerableTest2::TestEnumerable]",
+        TestEnumerable.new, :each_slice, n
+      )
+    end
+  end
+
+  def test_drop
+    with_int(1) do |n|
+      assert_send_type "(int) -> Array[String]",
+                       TestEnumerable.new, :drop, n
+    end
+  end
+
+  def test_cycle
+    with_int(2) do |n|
+      assert_send_type "(int) { (String) -> void } -> nil",
+                       TestEnumerable.new, :cycle, n do end
+      assert_send_type "(int) -> Enumerator[String, nil]",
+                       TestEnumerable.new, :cycle, n
+    end
+  end
+
+  def test_max
+    assert_send_type "() -> String", TestEnumerable.new, :max
+    assert_send_type "(nil) -> String", TestEnumerable.new, :max, nil
+    assert_send_type "(nil) { (String, String) -> Integer } -> String",
+                     TestEnumerable.new, :max, nil do |a, b| a <=> b end
+
+    with_int(2) do |n|
+      assert_send_type "(int) -> Array[String]",
+                       TestEnumerable.new, :max, n
+      assert_send_type "(int) { (String, String) -> Integer } -> Array[String]",
+                       TestEnumerable.new, :max, n do |a, b| a <=> b end
+    end
+  end
+
+  def test_min
+    assert_send_type "() -> String", TestEnumerable.new, :min
+    assert_send_type "(nil) -> String", TestEnumerable.new, :min, nil
+    assert_send_type "(nil) { (String, String) -> Integer } -> String",
+                     TestEnumerable.new, :min, nil do |a, b| a <=> b end
+
+    with_int(2) do |n|
+      assert_send_type "(int) -> Array[String]",
+                       TestEnumerable.new, :min, n
+      assert_send_type "(int) { (String, String) -> Integer } -> Array[String]",
+                       TestEnumerable.new, :min, n do |a, b| a <=> b end
+    end
   end
 
   def test_enum_for
@@ -217,6 +280,29 @@ class EnumerableTest2 < Test::Unit::TestCase
                      TestEnumerable.new, :find_index do end
   end
 
+  def test_find
+    assert_send_type "() { (String) -> bool } -> String",
+                     TestEnumerable.new, :find do |x| x == '2' end
+    assert_send_type "(nil) { (String) -> bool } -> nil",
+                     TestEnumerable.new, :find, nil do |x| x == '4' end
+    assert_send_type "(nil) -> ::Enumerator[String, String?]",
+                     TestEnumerable.new, :find, nil
+  end
+
+  def test_max_by
+    assert_send_type "(nil) -> ::Enumerator[String, String?]",
+                     TestEnumerable.new, :max_by, nil
+    assert_send_type "(nil) { (String) -> Integer } -> String",
+                     TestEnumerable.new, :max_by, nil do |x| x.to_i end
+  end
+
+  def test_min_by
+    assert_send_type "(nil) -> ::Enumerator[String, String?]",
+                     TestEnumerable.new, :min_by, nil
+    assert_send_type "(nil) { (String) -> Integer } -> String",
+                     TestEnumerable.new, :min_by, nil do |x| x.to_i end
+  end
+
   def test_grepv
     assert_send_type "(untyped) -> ::Array[String]", TestEnumerable.new,
                      :grep_v, '0'
@@ -227,6 +313,12 @@ class EnumerableTest2 < Test::Unit::TestCase
   def test_inject
     assert_send_type "(String init, Symbol method) -> untyped", TestEnumerable.new, :inject, +'', :<<
     assert_send_type "(Symbol method) -> String", TestEnumerable.new, :inject, :+
+    with_interned :<< do |method|
+      assert_send_type "(String init, interned method) -> untyped", TestEnumerable.new, :inject, +"", method
+    end
+    with_interned :+ do |method|
+      assert_send_type "(interned method) -> untyped", TestEnumerable.new, :inject, method
+    end
     assert_send_type("(Integer initial) { (Integer, String) -> Integer } -> Integer", TestEnumerable.new, :inject, 0) do |memo, item|
       memo ^ item.hash
     end
@@ -260,9 +352,70 @@ class EnumerableTest2 < Test::Unit::TestCase
     assert_send_type '() { (String) -> bool } -> bool', TestEnumerable.new, :none? do |x| x == '0' end
   end
 
+  def test_minmax_by
+    assert_send_type "() -> ::Enumerator[String, [String?, String?]]",
+                     TestEnumerable.new, :minmax_by
+    assert_send_type "() { (String) -> Integer } -> [String?, String?]",
+                     TestEnumerable.new, :minmax_by do |x| x.to_i end
+  end
+
   def test_one_p
     assert_send_type '() -> bool', TestEnumerable.new, :one?
     assert_send_type '(Class) -> bool', TestEnumerable.new, :one?, String
     assert_send_type '() { (String) -> bool } -> bool', TestEnumerable.new, :one? do |x| x == '0' end
+  end
+
+  class TestEnumerableWithArgs
+    include Enumerable
+
+    def each(*args, **kwargs)
+      yield args.join
+      yield kwargs.keys.join
+      self
+    end
+  end
+
+  def test_each_with_index
+    assert_send_type '(Integer, String) { (String, Integer) -> void } -> EnumerableTest2::TestEnumerableWithArgs',
+                     TestEnumerableWithArgs.new, :each_with_index, 1, "2" do end
+    assert_send_type '(Integer) -> Enumerator[[String, Integer], EnumerableTest2::TestEnumerableWithArgs]',
+                     TestEnumerableWithArgs.new, :each_with_index, 1
+  end
+
+  def test_each_entry
+    assert_send_type '(Integer) { (String) -> void } -> EnumerableTest2::TestEnumerableWithArgs',
+                     TestEnumerableWithArgs.new, :each_entry, 1 do end
+    assert_send_type '(Integer) -> Enumerator[String, EnumerableTest2::TestEnumerableWithArgs]',
+                     TestEnumerableWithArgs.new, :each_entry, 1
+  end
+
+  def test_to_a
+    assert_send_type '(Integer, key: Integer) -> Array[String]',
+                     TestEnumerableWithArgs.new, :to_a, 1, key: 2
+    assert_send_type '(Integer, key: Integer) -> Array[String]',
+                     TestEnumerableWithArgs.new, :entries, 1, key: 2
+  end
+
+  def test_to_h
+    assert_send_type '(Integer) { (String) -> [String, Integer] } -> Hash[String, Integer]',
+                     TestEnumerableWithArgs.new, :to_h, 1 do |x| [x, 0] end
+  end
+
+  def test_zip
+    assert_send_type '() -> Array[[String]]',
+                     TestEnumerable.new, :zip
+    assert_send_type '(ToArray[Integer]) -> Array[[String, Integer?]]',
+                     TestEnumerable.new, :zip, ToArray.new(1, 2)
+    assert_send_type '(ToArray[Integer], ToArray[Integer]) -> Array[Array[untyped]]',
+                     TestEnumerable.new, :zip, ToArray.new(1, 2), ToArray.new(3)
+  end
+
+  def test_tally
+    assert_send_type '() -> Hash[String, Integer]',
+                     TestEnumerable.new, :tally
+    assert_send_type '(Hash[String, Integer]) -> Hash[String, Integer]',
+                     TestEnumerable.new, :tally, {}
+    assert_send_type '(ToHash[String, Integer]) -> Hash[String, Integer]',
+                     TestEnumerable.new, :tally, ToHash.new({})
   end
 end

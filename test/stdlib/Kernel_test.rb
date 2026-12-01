@@ -341,6 +341,37 @@ class KernelSingletonTest < Test::Unit::TestCase
                      Kernel, :local_variables
   end
 
+  def test_open
+    Dir.mktmpdir do |dir|
+      file = File.join(dir, "some_file")
+      File.write(file, "")
+
+      with_path(file) do |path|
+        assert_send_type("(path) -> File", Kernel, :open, path).close
+
+        with_string("w") do |mode|
+          assert_send_type("(path, string) -> File", Kernel, :open, path, mode).close
+        end
+
+        with_int(File::WRONLY) do |mode|
+          assert_send_type("(path, int) -> File", Kernel, :open, path, mode).close
+        end
+
+        with_int(0o644) do |perm|
+          assert_send_type("(path, String, int) -> File", Kernel, :open, path, "w", perm).close
+        end
+
+        assert_send_type("(path, String, encoding: String) -> File", Kernel, :open, path, "w", encoding: "UTF-8").close
+        assert_send_type("(path, mode: String, binmode: true) -> File", Kernel, :open, path, mode: "w", binmode: true).close
+
+        assert_send_type(
+          "(path, String) { (IO) -> Integer } -> Integer",
+          Kernel, :open, path, "w"
+        ) { |io| io.write("x") }
+      end
+    end
+  end
+
   def test_test
     # true/false tests
     with_path do |filepath|
@@ -993,24 +1024,74 @@ class KernelInstanceTest < Test::Unit::TestCase
     end
   end
 
-  def test_readlines
-    $stdin = File.open(__FILE__)
+  # Kernel#gets and friends read from the global ARGF. Point it at `path`
+  # instead of relying on its state, which other tests may have changed
+  # (e.g. ARGF may be in the middle of a file from the test runner's ARGV).
+  def reading_argf_from(path)
+    ARGV.replace([path])
+    ARGF.skip
+    yield
+  ensure
+    ARGV.clear
+    ARGF.skip
+  end
 
-    assert_send_type(
-      "() -> Array[String]",
-      JustKernel.new, :readlines
-    )
-
-    with_int(3) do |limit|
-      with_string(",") do |separator|
-        $stdin = File.open(__FILE__)
-        assert_send_type(
-          "(string, int, chomp: bool) -> Array[String]",
-          JustKernel.new, :readlines, ",", 3, chomp: true
-        )
+  def test_gets
+    [
+      ["() -> ::String"],
+      ["(::String sep) -> ::String", "\n"],
+      ["(::String sep, ::Integer limit) -> ::String", "\n", 2],
+      ["(nil sep) -> ::String", nil],
+      ["(nil sep, ::Integer limit) -> ::String", nil, 2],
+      ["(::String sep, nil limit) -> ::String", "\n", nil],
+      ["(::Integer limit) -> ::String", 2],
+      ["(ToInt limit) -> ::String", ToInt.new(2)],
+      ["(ToStr sep) -> ::String", ToStr.new("\n")],
+      ["(::Integer limit, chomp: boolish) -> ::String", 2, { chomp: true }],
+    ].each do |type, *args|
+      kwargs = Hash === args.last ? args.pop : {}
+      reading_argf_from(__FILE__) do
+        assert_send_type type, JustKernel.new, :gets, *args, **kwargs
       end
     end
-  ensure
-    $stdin = STDIN
+  end
+
+  def test_readline
+    [
+      ["() -> ::String"],
+      ["(::String sep) -> ::String", "\n"],
+      ["(::String sep, ::Integer limit) -> ::String", "\n", 2],
+      ["(nil sep) -> ::String", nil],
+      ["(nil sep, ::Integer limit) -> ::String", nil, 2],
+      ["(::String sep, nil limit) -> ::String", "\n", nil],
+      ["(::Integer limit) -> ::String", 2],
+      ["(ToInt limit) -> ::String", ToInt.new(2)],
+      ["(ToStr sep) -> ::String", ToStr.new("\n")],
+      ["(::Integer limit, chomp: boolish) -> ::String", 2, { chomp: true }],
+    ].each do |type, *args|
+      kwargs = Hash === args.last ? args.pop : {}
+      reading_argf_from(__FILE__) do
+        assert_send_type type, JustKernel.new, :readline, *args, **kwargs
+      end
+    end
+  end
+
+  def test_readlines
+    [
+      ["() -> ::Array[::String]"],
+      ["(::String sep, ::Integer limit, chomp: boolish) -> ::Array[::String]", ",", 3, { chomp: true }],
+      ["(nil sep) -> ::Array[::String]", nil],
+      ["(nil sep, ::Integer limit) -> ::Array[::String]", nil, 2],
+      ["(::String sep, nil limit) -> ::Array[::String]", "\n", nil],
+      ["(::Integer limit) -> ::Array[::String]", 2],
+      ["(ToInt limit) -> ::Array[::String]", ToInt.new(2)],
+      ["(ToStr sep) -> ::Array[::String]", ToStr.new("\n")],
+      ["(::Integer limit, chomp: boolish) -> ::Array[::String]", 2, { chomp: true }],
+    ].each do |type, *args|
+      kwargs = Hash === args.last ? args.pop : {}
+      reading_argf_from(__FILE__) do
+        assert_send_type type, JustKernel.new, :readlines, *args, **kwargs
+      end
+    end
   end
 end

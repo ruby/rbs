@@ -87,7 +87,7 @@ class Fiber < Object
   #
   # See also Fiber::[]=.
   #
-  def self.[]: (Symbol) -> untyped
+  def self.[]: (interned) -> untyped
 
   # <!--
   #   rdoc-file=cont.c
@@ -100,7 +100,7 @@ class Fiber < Object
   #
   # See also Fiber::[].
   #
-  def self.[]=: [A] (Symbol, A) -> A
+  def self.[]=: [A] (interned, A) -> A
 
   # <!--
   #   rdoc-file=cont.c
@@ -400,7 +400,7 @@ class Fiber < Object
   #
   # Raises FiberError if called on a fiber belonging to another thread.
   #
-  def kill: () -> nil
+  def kill: () -> self
 
   # <!--
   #   rdoc-file=cont.c
@@ -435,7 +435,8 @@ class Fiber < Object
   # See Kernel#raise for more information on arguments.
   #
   def raise: (?string msg, ?cause: Exception?) -> untyped
-           | (_Exception, ?string msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace, ?cause: Exception?) -> untyped
+           | (_Exception, ?string | _ToS msg, ?Array[string] | Array[Thread::Backtrace::Location] | nil backtrace, ?cause: Exception?) -> untyped
+           | (_Exception, ?cause: Exception?, **untyped) -> untyped
 
   # <!--
   #   rdoc-file=cont.c
@@ -459,7 +460,7 @@ class Fiber < Object
   # Returns a copy of the storage hash for the fiber. The method can only be
   # called on the Fiber.current.
   #
-  def storage: () -> Hash[interned, untyped]
+  def storage: () -> Hash[interned, untyped]?
 
   # <!--
   #   rdoc-file=cont.c
@@ -483,7 +484,7 @@ class Fiber < Object
   #       handle_request(request)
   #     end
   #
-  def storage=: (Hash[interned, untyped]) -> Hash[interned, untyped]
+  def storage=: (Hash[interned, untyped]?) -> Hash[interned, untyped]?
 
   # <!--
   #   rdoc-file=cont.c

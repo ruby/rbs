@@ -25,6 +25,18 @@ class RBS::Test::HookTest < Test::Unit::TestCase
     def +(other)
       :plus
     end
+
+    def **(other)
+      :pow
+    end
+
+    def !~(other)
+      :nmatch
+    end
+
+    def `(other)
+      :backquote
+    end
   end
 
   def setup
@@ -55,6 +67,37 @@ class RBS::Test::HookTest < Test::Unit::TestCase
       assert_predicate t.method_call, :return?
       assert_equal [30], t.method_call.arguments
       assert_equal :plus, t.method_call.return_value
+    end
+  end
+
+  def test_hook_operator_with_non_identifier_alias
+    [
+      [:**, :pow],
+      [:!~, :nmatch],
+      [:`, :backquote]
+    ].each do |operator, return_value|
+      key = SecureRandom.hex(10)
+
+      traces = []
+      RBS::Test::Observer.register(key) do |name, trace|
+        traces << trace
+      end
+
+      RBS::Test::Hook.hook_instance_method(
+        Example,
+        operator,
+        key: key
+      )
+
+      _ = Example.new.__send__(operator, 30)
+
+      traces[0].tap do |t|
+        assert_instance_of RBS::Test::CallTrace, t
+        assert_equal operator, t.method_name
+        assert_predicate t.method_call, :return?
+        assert_equal [30], t.method_call.arguments
+        assert_equal return_value, t.method_call.return_value
+      end
     end
   end
 
@@ -209,5 +252,105 @@ class RBS::Test::HookTest < Test::Unit::TestCase
       assert_predicate t, :block_given
       assert_empty t.block_calls
     end
+  end
+
+  module MethodCache
+    def set_integer(i)
+      i
+    end
+  end
+
+  class MethodCacheUser
+  end
+
+  def test_hook_instance_method_moved_to_another_class
+    key = SecureRandom.hex(10)
+
+    traces = []
+    RBS::Test::Observer.register(key) do |object, trace|
+      traces << trace
+    end
+
+    RBS::Test::Hook.hook_instance_method(MethodCache, :set_integer, key: key)
+
+    # The UnboundMethod is the hooked wrapper, and MethodCacheUser doesn't include MethodCache
+    MethodCacheUser.define_method(:set_integer, MethodCache.instance_method(:set_integer))
+
+    assert_equal 1, MethodCacheUser.new.set_integer(1)
+
+    traces[0].tap do |t|
+      assert_equal :set_integer, t.method_name
+      assert_predicate t.method_call, :return?
+      assert_equal [1], t.method_call.arguments
+      assert_equal 1, t.method_call.return_value
+    end
+  end
+
+  def test_hook_singleton_method_of_copied_class
+    key = SecureRandom.hex(10)
+
+    traces = []
+    RBS::Test::Observer.register(key) do |object, trace|
+      traces << trace
+    end
+
+    klass = Class.new do
+      def self.hello = "hello"
+    end
+    RBS::Test::Hook.hook_singleton_method(klass, :hello, key: key)
+
+    # `dup` and `clone` copy the singleton class, which has the hooked method and the alias of the original method
+    assert_equal "hello", klass.dup.hello
+    assert_equal "hello", klass.clone.hello
+    assert_equal "hello", Class.new(klass).hello
+
+    assert_equal 3, traces.size
+    traces.each do |t|
+      assert_equal :hello, t.method_name
+      assert_predicate t.method_call, :return?
+      assert_equal "hello", t.method_call.return_value
+    end
+  end
+
+  def test_hook_instance_method_of_copied_class
+    key = SecureRandom.hex(10)
+
+    traces = []
+    RBS::Test::Observer.register(key) do |object, trace|
+      traces << trace
+    end
+
+    klass = Class.new do
+      def bye = "bye"
+    end
+    RBS::Test::Hook.hook_instance_method(klass, :bye, key: key)
+
+    assert_equal "bye", klass.dup.new.bye
+    assert_equal "bye", klass.clone.new.bye
+    assert_equal "bye", klass.new.dup.bye
+
+    assert_equal 3, traces.size
+    traces.each do |t|
+      assert_equal :bye, t.method_name
+      assert_predicate t.method_call, :return?
+      assert_equal "bye", t.method_call.return_value
+    end
+  end
+
+  def test_hook_instance_method_of_copied_module
+    key = SecureRandom.hex(10)
+
+    traces = []
+    RBS::Test::Observer.register(key) do |object, trace|
+      traces << trace
+    end
+
+    mod = Module.new do
+      def set_integer(i) = i
+    end
+    RBS::Test::Hook.hook_instance_method(mod, :set_integer, key: key)
+
+    assert_equal 1, Class.new { include mod.dup }.new.set_integer(1)
+    assert_equal 1, traces.size
   end
 end

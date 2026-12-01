@@ -548,7 +548,17 @@ class StringIO
   # Related: StringIO.open (passes the StringIO object to the block; closes the
   # object automatically on block exit).
   #
-  def initialize: (?String string, ?String? mode) -> void
+  def initialize: (
+    ?string string,
+    ?string | int | nil mode,
+    ?mode: string | int,
+    ?flags: int,
+    ?external_encoding: encoding,
+    ?internal_encoding: encoding,
+    ?encoding: encoding,
+    ?textmode: boolish,
+    ?binmode: boolish
+  ) -> void
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -569,8 +579,28 @@ class StringIO
   #
   # Related: StringIO.new.
   #
-  def self.open: (?String string, ?String? mode) -> StringIO
-               | [U] (?String string, ?String? mode) { (StringIO arg) -> U } -> U
+  def self.open: (
+    ?string string,
+    ?string | int | nil mode,
+    ?mode: string | int,
+    ?flags: int,
+    ?external_encoding: encoding,
+    ?internal_encoding: encoding,
+    ?encoding: encoding,
+    ?textmode: boolish,
+    ?binmode: boolish
+  ) -> StringIO
+               | [U] (
+      ?string string,
+      ?string | int | nil mode,
+      ?mode: string | int,
+      ?flags: int,
+      ?external_encoding: encoding,
+      ?internal_encoding: encoding,
+      ?encoding: encoding,
+      ?textmode: boolish,
+      ?binmode: boolish
+    ) { (StringIO arg) -> U } -> U
 
   def <<: (untyped arg0) -> self
 
@@ -821,8 +851,10 @@ class StringIO
   # [Enumerator](https://docs.ruby-lang.org/en/master/Enumerator.html).
   # Related: StringIO.each_byte, StringIO.each_char, StringIO.each_codepoint.
   #
-  def each: (?String sep, ?Integer limit, ?chomp: boolish) { (String) -> untyped } -> self
-          | (?String sep, ?Integer limit, ?chomp: boolish) -> ::Enumerator[String, self]
+  def each: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> untyped } -> self
+          | (?int limit, ?chomp: boolish) { (String line) -> untyped } -> self
+          | (string? sep, ?int? limit, ?chomp: boolish) -> ::Enumerator[String, self]
+          | (?int limit, ?chomp: boolish) -> ::Enumerator[String, self]
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1192,7 +1224,8 @@ class StringIO
   #
   # Related: #each_line, #readlines, [Kernel#puts](rdoc-ref:Kernel#puts).
   #
-  def gets: (?String sep, ?Integer limit, ?chomp: boolish) -> String?
+  def gets: (string? sep, ?int? limit, ?chomp: boolish) -> String?
+          | (?int limit, ?chomp: boolish) -> String?
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1312,13 +1345,16 @@ class StringIO
   #
   def pread: (Integer maxlen, Integer offset, ?String? outbuf) -> String
 
-  def read_nonblock: (int len, ?string? buf, ?exception: bool) -> String?
+  def read_nonblock: (int len, ?string? buf) -> String
+                   | (int len, ?string? buf, exception: true) -> String
+                   | (int len, ?string? buf, exception: false) -> String?
 
   def readbyte: () -> Integer
 
   def readchar: () -> String
 
-  def readline: (?String sep, ?Integer limit, ?chomp: boolish) -> String
+  def readline: (string? sep, ?int? limit, ?chomp: boolish) -> String
+              | (?int limit, ?chomp: boolish) -> String
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1328,7 +1364,8 @@ class StringIO
   # -->
   # See IO#readlines.
   #
-  def readlines: (?String sep, ?Integer limit, ?chomp: boolish) -> ::Array[String]
+  def readlines: (string? sep, ?int? limit, ?chomp: boolish) -> ::Array[String]
+               | (?int limit, ?chomp: boolish) -> ::Array[String]
 
   def readpartial: (int maxlen, ?string? outbuf) -> String
 
@@ -1674,8 +1711,10 @@ class StringIO
   # [Enumerator](https://docs.ruby-lang.org/en/master/Enumerator.html).
   # Related: StringIO.each_byte, StringIO.each_char, StringIO.each_codepoint.
   #
-  def each_line: (?String sep, ?Integer limit, ?chomp: boolish) { (String) -> untyped } -> self
-               | (?String sep, ?Integer limit, ?chomp: boolish) -> ::Enumerator[String, self]
+  def each_line: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> untyped } -> self
+               | (?int limit, ?chomp: boolish) { (String line) -> untyped } -> self
+               | (string? sep, ?int? limit, ?chomp: boolish) -> ::Enumerator[String, self]
+               | (?int limit, ?chomp: boolish) -> ::Enumerator[String, self]
 
   # <!-- rdoc-file=ext/stringio/stringio.c -->
   # Returns whether `self` is positioned at end-of-stream:

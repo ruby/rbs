@@ -1190,7 +1190,8 @@ module Kernel : BasicObject
   # The style of programming using <code>$_</code> as an implicit parameter is
   # gradually losing favor in the Ruby community.
   #
-  def self?.gets: (?String sep, ?Integer limit, ?chomp: boolish) -> String?
+  def self?.gets: (string? sep, ?int? limit, ?chomp: boolish) -> String?
+                | (?int limit, ?chomp: boolish) -> String?
 
   # <!--
   #   rdoc-file=eval.c
@@ -1289,8 +1290,54 @@ module Kernel : BasicObject
   #
   # See File.open for details.
   #
-  def self?.open: (String name, ?String mode, ?Integer perm) -> IO?
-                | [T] (String name, ?String mode, ?Integer perm) { (IO) -> T } -> T
+  def self?.open: (
+                    path name,
+                    ?string | int mode,
+                    ?int perm,
+                    # open options
+                    ?mode: Integer | String,
+                    ?flags: Integer,
+                    ?external_encoding: encoding,
+                    ?internal_encoding: encoding,
+                    ?encoding: encoding,
+                    ?textmode: boolish,
+                    ?binmode: boolish,
+                    ?autoclose: boolish,
+                    ?path: path,
+                    # encoding options
+                    ?invalid: :replace | nil,
+                    ?undef: :replace | nil,
+                    ?replace: String | nil,
+                    ?fallback: Hash[string, string] | ^(String) -> string | Method | nil,
+                    ?xml: :text | :attr | nil,
+                    ?cr_newline: bool,
+                    ?crlf_newline: bool,
+                    ?universal_newline: bool
+                  ) -> IO?
+                | [T] (
+                    path name,
+                    ?string | int mode,
+                    ?int perm,
+                    # open options
+                    ?mode: Integer | String,
+                    ?flags: Integer,
+                    ?external_encoding: encoding,
+                    ?internal_encoding: encoding,
+                    ?encoding: encoding,
+                    ?textmode: boolish,
+                    ?binmode: boolish,
+                    ?autoclose: boolish,
+                    ?path: path,
+                    # encoding options
+                    ?invalid: :replace | nil,
+                    ?undef: :replace | nil,
+                    ?replace: String | nil,
+                    ?fallback: Hash[string, string] | ^(String) -> string | Method | nil,
+                    ?xml: :text | :attr | nil,
+                    ?cr_newline: bool,
+                    ?crlf_newline: bool,
+                    ?universal_newline: bool
+                  ) { (IO) -> T } -> T
 
   # <!--
   #   rdoc-file=io.c
@@ -1516,7 +1563,8 @@ module Kernel : BasicObject
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted.
   #
-  def self?.readline: (?String arg0, ?Integer arg1, ?chomp: boolish) -> String
+  def self?.readline: (string? sep, ?int? limit, ?chomp: boolish) -> String
+                    | (?int limit, ?chomp: boolish) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -1571,7 +1619,8 @@ module Kernel : BasicObject
   # Optional keyword arguments `enc_opts` specify encoding options; see [Encoding
   # options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self?.readlines: (?string sep, ?int limit, ?chomp: boolish) -> ::Array[String]
+  def self?.readlines: (string? sep, ?int? limit, ?chomp: boolish) -> ::Array[String]
+                     | (?int limit, ?chomp: boolish) -> ::Array[String]
 
   # <!--
   #   rdoc-file=lib/rubygems/core_ext/kernel_require.rb
@@ -2013,7 +2062,7 @@ module Kernel : BasicObject
   def self?.exec: (String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: redirect_fd, ?out: redirect_fd, ?err: redirect_fd, ?close_others: bool, ?chdir: String) -> bot
                 | (Hash[string, string?] env, String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: redirect_fd, ?out: redirect_fd, ?err: redirect_fd, ?close_others: bool, ?chdir: String) -> bot
 
-  type redirect_fd = Integer | :in | :out | :err | IO | String | [ String ] | [ String, string | int ] | [ String, string | int, int ] | [ :child, int ] | :close
+  type redirect_fd = Integer | :in | :out | :err | IO | String | [ String ] | [ String, string | int ] | [ String, string | int, int ] | [ :child, int | :in | :out | :err | IO ] | :close
 
   # <!--
   #   rdoc-file=process.c
