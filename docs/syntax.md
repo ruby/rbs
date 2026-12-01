@@ -98,7 +98,14 @@ Class singleton type denotes _the type of a singleton object of a class_.
 ```rbs
 singleton(String)
 singleton(::Hash)            # Class singleton type
-singleton(Array)[String]     # Class singleton type with type application
+```
+
+A class singleton type is not generic, even if the class is generic. `singleton(::Hash)` is the type of `Hash` itself, and its `new` is a generic method that returns `Hash[K, V]`.
+
+A class singleton type can take a type argument, which is the type of the instance that `new` returns. This is a special singleton type: `singleton(Array)[Array[String]]` is `singleton(Array)` where `new` returns `Array[String]`.
+
+```rbs
+singleton(Array)[Array[String]]    # `singleton(Array)` where `new` returns `Array[String]`
 ```
 
 ### Literal type
