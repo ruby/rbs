@@ -424,6 +424,27 @@ singleton(::BasicObject)
     end
   end
 
+  def test_validate_module_singleton_self_type
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        class Box[T]
+        end
+
+        module Container[T]
+        end
+
+        module ClassMethods : singleton(Box), singleton(Container)
+        end
+        RBS
+
+        assert_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+      end
+    end
+  end
+
   def test_validate_with_cyclic_type_parameter_bound_1
     with_cli do |cli|
       Dir.mktmpdir do |dir|

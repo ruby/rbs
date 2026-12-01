@@ -111,20 +111,20 @@ module RBS
         # module Foo : singleton(Bar)
         # ```
         #
+        # It cannot have type arguments, like `singleton(Bar)[Bar[String]]`.
+        #
         class SingletonSelf
-          # singleton(Bar)[String]
-          #           ^^^          name
-          #               ^^^^^^^^ args
+          # singleton(Bar)
+          #           ^^^ name
           #
-          type loc = Location[:name, :args]
+          type loc = Location[:name, bot]
 
           attr_reader name: TypeName
-          attr_reader args: Array[Types::t]
           attr_reader location: loc?
 
-          def initialize: (name: TypeName, args: Array[Types::t], location: loc?) -> void
+          def initialize: (name: TypeName, location: loc?) -> void
 
-          def update: (?name: TypeName, ?args: Array[Types::t], ?location: loc?) -> SingletonSelf
+          def update: (?name: TypeName, ?location: loc?) -> SingletonSelf
 
           include _HashEqual
           include _ToJson

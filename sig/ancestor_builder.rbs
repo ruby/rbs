@@ -106,7 +106,7 @@ module RBS
                                    | () -> Enumerator[Definition::Ancestor::Instance, void]
 
         def each_self_type: () { (Definition::Ancestor::t) -> void } -> void
-                          | () -> Enumerator[Definition::Ancestor::Instance, void]
+                          | () -> Enumerator[Definition::Ancestor::t, void]
       end
 
       attr_reader env: Environment

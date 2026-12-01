@@ -52,7 +52,12 @@ module RBS
             self_types
           else
             self_types.map do |self_type|
-              self_type.update(args: self_type.args.map {|type| type.sub(subst) })
+              case self_type
+              when AST::Declarations::Module::Self
+                self_type.update(args: self_type.args.map {|type| type.sub(subst) })
+              when AST::Declarations::Module::SingletonSelf
+                self_type
+              end
             end
           end
         end.uniq
