@@ -169,17 +169,42 @@ module RBS
                 definition.instance_variables.merge!(prefix.instance_variables)
                 definition.class_variables.merge!(prefix.class_variables)
               else
-                self_types.each do |ans|
-                  ans.args.each do |arg|
-                    validate_type_presence(arg)
-                  end
+                # The methods of singleton self types are given as the parent of the stack, because they are the
+                # methods of a whole definition, not the ones of a module
+                singleton_tables = [] #: Array[Definition::MethodTable]
 
-                  subst = tapp_subst(ans.name, ans.args)
-                  if ans.name.interface?
-                    stack.layers << layer(interface_template(ans.name), subst)
-                  else
-                    instance_layers(definition, stack.layers, ans.name, subst, define_class_vars: true)
+                self_types.each do |ans|
+                  case ans
+                  when Definition::Ancestor::Singleton
+                    singleton_defn = build_singleton(ans.name)
+                    singleton_tables << singleton_defn.methods
+                    definition.instance_variables.merge!(singleton_defn.instance_variables)
+                  when Definition::Ancestor::Instance
+                    ans.args.each do |arg|
+                      validate_type_presence(arg)
+                    end
+
+                    subst = tapp_subst(ans.name, ans.args)
+                    if ans.name.interface?
+                      stack.layers << layer(interface_template(ans.name), subst)
+                    else
+                      instance_layers(definition, stack.layers, ans.name, subst, define_class_vars: true)
+                    end
                   end
+                end
+
+                case singleton_tables.size
+                when 0
+                  # nop
+                when 1
+                  stack.set_parent(singleton_tables.fetch(0))
+                else
+                  # The later self type has the precedence
+                  merged = Definition::MethodTable.new
+                  singleton_tables.each do |table|
+                    table.each {|name, method| merged[name] = method }
+                  end
+                  stack.set_parent(merged)
                 end
               end
             end
@@ -300,13 +325,18 @@ module RBS
         methods = method_builder.build_instance(type_name)
 
         self_types = one_ancestors.each_self_type.map do |self_type|
-          self_type.args.each do |arg|
-            validate_type_presence(arg)
+          case self_type
+          when Definition::Ancestor::Singleton
+            [build_singleton(self_type.name).methods, Substitution.new] #: [Definition::MethodTable, Substitution]
+          when Definition::Ancestor::Instance
+            self_type.args.each do |arg|
+              validate_type_presence(arg)
+            end
+
+            self_type_defn = self_type.name.interface? ? build_interface(self_type.name) : build_instance(self_type.name)
+
+            [self_type_defn.methods, tapp_subst(self_type.name, self_type.args)] #: [Definition::MethodTable, Substitution]
           end
-
-          self_type_defn = self_type.name.interface? ? build_interface(self_type.name) : build_instance(self_type.name)
-
-          [self_type_defn.methods, tapp_subst(self_type.name, self_type.args)] #: [Definition::MethodTable, Substitution]
         end
 
         included_modules = mixin_substs(one_ancestors.each_included_module)
@@ -497,7 +527,7 @@ module RBS
     def default_self_types?(self_types)
       if self_types.size == 1
         self_type = self_types[0]
-        self_type.source.nil? && self_type.args.empty? && self_type.name == BuiltinNames::Object.name
+        self_type.is_a?(Definition::Ancestor::Instance) && self_type.source.nil? && self_type.args.empty? && self_type.name == BuiltinNames::Object.name
       else
         false
       end

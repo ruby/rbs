@@ -185,7 +185,7 @@ module RBS
 
     # Returns `true` if a module has no self type constraint
     #
-    def default_self_types?: (Array[Definition::Ancestor::Instance]) -> bool
+    def default_self_types?: (Array[Definition::Ancestor::t]) -> bool
 
     # Returns the methods and variables of `Object`, that are given to the modules without self type constraints
     #
