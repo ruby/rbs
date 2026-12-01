@@ -273,9 +273,7 @@ static void serialize_node(rbs_serialize_state *state, rbs_node_t *instance) {
         rbs_ast_declarations_module_singleton_self_t *node = (rbs_ast_declarations_module_singleton_self_t *) instance;
         w_loc_range(state, node->base.location);
         w_loc_range(state, node->name_range);
-        w_loc_range(state, node->args_range);
         serialize_node(state, (rbs_node_t *) node->name);
-        w_node_list(state, node->args);
         return;
     }
     case RBS_AST_DECLARATIONS_MODULE_ALIAS: {

@@ -1146,17 +1146,17 @@ module Foo
   class Bar
   end
 
-  module Baz : singleton(Bar), singleton(::Array)[Bar]
+  module Baz : singleton(Bar), singleton(::Array)
   end
 end
 
 class Box[T]
 end
 
-module M[A] : singleton(Box)[A]
+module M[A] : singleton(Box)
 end
 
-module M[B] : singleton(Box)[B]
+module M[B] : singleton(Box)
 end
 EOF
 
@@ -1167,14 +1167,14 @@ EOF
       baz = env.class_decls[type_name("::Foo::Baz")]
 
       assert_equal [
-                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Foo::Bar"), args: [], location: nil),
-                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Array"), args: [parse_type("::Foo::Bar")], location: nil),
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Foo::Bar"), location: nil),
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Array"), location: nil),
                    ], baz.self_types
 
-      # Type arguments are aligned to the type parameters of the primary declaration
+      # The declarations with different type parameter names have the same singleton self type
       m = env.class_decls[type_name("::M")]
       assert_equal [
-                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Box"), args: [parse_type("A", variables: [:A])], location: nil),
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Box"), location: nil),
                    ], m.self_types
     end
   end

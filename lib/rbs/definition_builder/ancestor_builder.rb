@@ -254,11 +254,6 @@ module RBS
               case module_self
               when AST::Declarations::Module::SingletonSelf
                 module_entry = env.module_class_entry(module_self.name, normalized: true) or raise
-                # Type arguments are optional for class singleton types, like `singleton(Array)`
-                unless module_self.args.empty?
-                  InvalidTypeApplicationError.check2!(type_name: module_self.name, args: module_self.args, env: env, location: module_self.location)
-                end
-
                 self_types.push Definition::Ancestor::Singleton.new(name: module_entry.name, source: module_self)
               when AST::Declarations::Module::Self
                 InvalidTypeApplicationError.check2!(type_name: module_self.name, args: module_self.args, env: env, location: module_self.location)

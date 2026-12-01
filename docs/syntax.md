@@ -646,7 +646,7 @@ _module-alias-decl_ ::= `module` _module-name_ `=` _module-name_
 
 _module-self-types_ ::= _class-name_ _type-arguments_ `,` _module-self-types_                     (Class instance)
                       | _interface-name_ _type-arguments_ `,` _module-self-types_                 (Interface)
-                      | `singleton(` _class-name_ `)` _type-arguments_ `,` _module-self-types_    (Class singleton)
+                      | `singleton(` _class-name_ `)` `,` _module-self-types_                     (Class singleton)
 
 _interface-decl_ ::= `interface` _interface-name_ _module-type-parameters_ _interface-members_ `end`
 
@@ -704,6 +704,8 @@ class User < Model
   extend ClassMethods
 end
 ```
+
+The class singleton self type cannot have type arguments, like `singleton(Model)[Model]`.
 
 * Self type arguments and generic class bounds are not *classish-context* nor *self-context*
 

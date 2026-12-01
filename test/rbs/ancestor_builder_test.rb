@@ -1447,7 +1447,7 @@ end
 class Box[T]
 end
 
-module ClassMethods : singleton(Model), singleton(Box)[Integer]
+module ClassMethods : singleton(Model), singleton(Box)
 end
 EOF
       manager.build do |env|
@@ -1474,13 +1474,7 @@ EOF
 interface _Each
 end
 
-class Box[T]
-end
-
 module A : singleton(Unknown)
-end
-
-module B : singleton(Box)[Integer, String]
 end
 EOF
       manager.build do |env|
@@ -1490,12 +1484,8 @@ EOF
           builder.one_instance_ancestors(type_name("::A"))
         end
 
-        assert_raises(InvalidTypeApplicationError) do
-          builder.one_instance_ancestors(type_name("::B"))
-        end
-
         # Singleton of an interface is rejected by the parser, but the check also rejects it
-        self_type = AST::Declarations::Module::SingletonSelf.new(name: type_name("::_Each"), args: [], location: nil)
+        self_type = AST::Declarations::Module::SingletonSelf.new(name: type_name("::_Each"), location: nil)
         assert_raises(RBS::NoSelfTypeFoundError) do
           RBS::NoSelfTypeFoundError.check!(self_type, env: env)
         end

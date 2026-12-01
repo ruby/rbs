@@ -414,7 +414,7 @@ end
 
   def test_module_decl_singleton_self_types
     assert_writer <<-SIG
-module X : singleton(Foo), singleton(Bar)[Integer], _Each
+module X : singleton(Foo), singleton(Bar), _Each
 end
     SIG
   end
