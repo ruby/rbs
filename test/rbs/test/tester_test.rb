@@ -53,6 +53,43 @@ EOF
     end
   end
 
+  def test_returned_enumerator_is_not_iterated
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class Producer
+  def chunks: () -> Enumerator[String, void]
+end
+EOF
+      manager.build do |env, path|
+        builder = RBS::DefinitionBuilder.new(env: env)
+        definition = builder.build_instance(type_name("::Producer"))
+
+        checker = RBS::Test::Tester::MethodCallTester.new(Object, builder, definition, kind: :instance, sample_size: 100, unchecked_classes: [])
+
+        # An enumerator that takes its elements from a queue, like one reading from a socket
+        queue = %w[a b c]
+        chunks = Enumerator.new do |y|
+          while (chunk = queue.shift)
+            y << chunk
+          end
+        end
+
+        checker.call(
+          Object.new,
+          CallTrace.new(
+            method_name: :chunks,
+            method_call: ArgumentsReturn.return(arguments: [], value: chunks),
+            block_calls: [],
+            block_given: false
+          )
+        )
+
+        assert_equal %w[a b c], queue
+        assert_equal %w[a b c], chunks.to_a
+      end
+    end
+  end
+
   class Foo
   end
 
