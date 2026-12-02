@@ -4,9 +4,10 @@ module RBS
   class Substitution
     attr_reader :mapping
     attr_accessor :instance_type
+    attr_accessor :class_type
 
     def empty?
-      mapping.empty? && instance_type.nil?
+      mapping.empty? && instance_type.nil? && class_type.nil?
     end
 
     def initialize()
@@ -17,7 +18,7 @@ module RBS
       mapping[from] = to
     end
 
-    def self.build(variables, types, instance_type: nil, &block)
+    def self.build(variables, types, instance_type: nil, class_type: nil, &block)
       unless variables.size == types.size
         raise "Broken substitution: variables=#{variables}, types=#{types}"
       end
@@ -31,6 +32,7 @@ module RBS
         end
 
         subst.instance_type = instance_type
+        subst.class_type = class_type
       end
     end
 
@@ -41,6 +43,12 @@ module RBS
         mapping[ty.name] || ty
       when Types::Bases::Instance
         if t = instance_type
+          t
+        else
+          ty
+        end
+      when Types::Bases::Class
+        if t = class_type
           t
         else
           ty
@@ -60,6 +68,7 @@ module RBS
         end
 
         subst.instance_type = self.instance_type
+        subst.class_type = self.class_type
       end
     end
 
@@ -73,6 +82,20 @@ module RBS
         other.mapping.each do |var, type|
           subst.add(from: var, to: type.sub(self))
         end
+
+        subst.instance_type =
+          if type = other.instance_type
+            type.sub(self)
+          else
+            instance_type
+          end
+
+        subst.class_type =
+          if type = other.class_type
+            type.sub(self)
+          else
+            class_type
+          end
       end
     end
   end
