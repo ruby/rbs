@@ -115,6 +115,18 @@ module RBS
       AST::TypeParam.application(params, args) || Substitution.new()
     end
 
+    def class_subst(type_name)
+      entry = env.class_decls[type_name] or raise "Unknown module name: #{type_name}"
+      args = entry.type_params.map { Types::Bases::Any.new(location: nil) }
+
+      Substitution.build(
+        [],
+        [],
+        instance_type: Types::ClassInstance.new(name: type_name, args: args, location: nil),
+        class_type: Types::ClassSingleton.new(name: type_name, location: nil)
+      )
+    end
+
     def build_instance(type_name)
       type_name = env.normalize_module_name(type_name)
 
@@ -171,14 +183,15 @@ module RBS
               else
                 # The methods of singleton self types are given as the parent of the stack, because they are the
                 # methods of a whole definition, not the ones of a module
-                singleton_tables = [] #: Array[Definition::MethodTable]
+                singleton_tables = [] #: Array[[Definition::MethodTable, Substitution]]
 
                 self_types.each do |ans|
                   case ans
                   when Definition::Ancestor::Singleton
                     singleton_defn = build_singleton(ans.name)
-                    singleton_tables << singleton_defn.methods
-                    definition.instance_variables.merge!(singleton_defn.instance_variables)
+                    singleton_subst = class_subst(ans.name)
+                    singleton_tables << [singleton_defn.methods, singleton_subst]
+                    definition.instance_variables.merge!(singleton_defn.instance_variables.transform_values {|v| v.sub(singleton_subst) })
                   when Definition::Ancestor::Instance
                     ans.args.each do |arg|
                       validate_type_presence(arg)
@@ -188,7 +201,7 @@ module RBS
                     if ans.name.interface?
                       stack.layers << layer(interface_template(ans.name), subst)
                     else
-                      instance_layers(definition, stack.layers, ans.name, subst, define_class_vars: true)
+                      instance_layers(definition, stack.layers, ans.name, subst + class_subst(ans.name), define_class_vars: true)
                     end
                   end
                 end
@@ -197,12 +210,13 @@ module RBS
                 when 0
                   # nop
                 when 1
-                  stack.set_parent(singleton_tables.fetch(0))
+                  table, subst = singleton_tables.fetch(0)
+                  stack.set_parent(table, subst)
                 else
                   # The later self type has the precedence
                   merged = Definition::MethodTable.new
-                  singleton_tables.each do |table|
-                    table.each {|name, method| merged[name] = method }
+                  singleton_tables.each do |table, subst|
+                    table.each {|name, method| merged[name] = method.sub(subst) }
                   end
                   stack.set_parent(merged)
                 end
@@ -327,15 +341,17 @@ module RBS
         self_types = one_ancestors.each_self_type.map do |self_type|
           case self_type
           when Definition::Ancestor::Singleton
-            [build_singleton(self_type.name).methods, Substitution.new] #: [Definition::MethodTable, Substitution]
+            [build_singleton(self_type.name).methods, class_subst(self_type.name)] #: [Definition::MethodTable, Substitution]
           when Definition::Ancestor::Instance
             self_type.args.each do |arg|
               validate_type_presence(arg)
             end
 
-            self_type_defn = self_type.name.interface? ? build_interface(self_type.name) : build_instance(self_type.name)
-
-            [self_type_defn.methods, tapp_subst(self_type.name, self_type.args)] #: [Definition::MethodTable, Substitution]
+            if self_type.name.interface?
+              [build_interface(self_type.name).methods, tapp_subst(self_type.name, self_type.args)] #: [Definition::MethodTable, Substitution]
+            else
+              [build_instance(self_type.name).methods, tapp_subst(self_type.name, self_type.args) + class_subst(self_type.name)] #: [Definition::MethodTable, Substitution]
+            end
           end
         end
 
@@ -404,7 +420,7 @@ module RBS
         plain_layers[template] ||= Layer.new(template, subst)
       else
         layers = generic_layers[template] ||= {}
-        layers[subst.mapping] ||= Layer.new(template, subst)
+        layers[[subst.mapping, subst.instance_type, subst.class_type]] ||= Layer.new(template, subst)
       end
     end
 
