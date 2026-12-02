@@ -733,7 +733,7 @@ module RBS
 
       # Substitutes the method types of a method of the parent
       #
-      # Returns the same method if the method types have no type variables, to share the method with the parent.
+      # Returns the same method if the method types are closed, to share the method with the parent.
       #
       def substitute(method)
         subst = @parent_subst or raise
@@ -778,7 +778,7 @@ module RBS
       end
 
       def self.closed_type?(type)
-        return false if type.is_a?(Types::Variable)
+        return false if type.is_a?(Types::Variable) || type.is_a?(Types::Bases::Instance) || type.is_a?(Types::Bases::Class)
 
         type.each_type do |t|
           return false unless closed_type?(t)

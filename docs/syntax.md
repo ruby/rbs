@@ -707,6 +707,8 @@ end
 
 The class singleton self type cannot have type arguments, like `singleton(Model)[Model]`.
 
+In the module, `instance` and `class` in the methods of a class self type, `C` or `singleton(C)`, are the instance type and the singleton type of the class: `find` returns `Model` in `ClassMethods`. The type arguments of a generic class are `untyped`.
+
 * Self type arguments and generic class bounds are not *classish-context* nor *self-context*
 
 ### Class/module alias declaration

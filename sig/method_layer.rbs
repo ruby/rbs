@@ -205,6 +205,8 @@ module RBS
 
       def self.closed_method_type?: (MethodType) -> bool
 
+      # Returns true if a substitution doesn't change the type: it has no type variables, `instance`, or `class`
+      #
       def self.closed_type?: (Types::t) -> bool
 
       private

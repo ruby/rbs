@@ -4043,8 +4043,8 @@ EOF
         builder = DefinitionBuilder.new(env: env)
 
         builder.build_instance(type_name("::ClassMethods")).tap do |definition|
-          # Singleton methods of Model are available, with their types as written
-          assert_method_definition definition.methods[:find], ["(::Integer) -> instance"], accessibility: :public
+          # Singleton methods of Model are available, where `instance` is the instance type of Model
+          assert_method_definition definition.methods[:find], ["(::Integer) -> ::Model"], accessibility: :public
           assert_equal type_name("::Model"), definition.methods[:find].defined_in
 
           # Methods defined in the module win
@@ -4103,6 +4103,130 @@ EOF
 
           # The later self type has the precedence
           assert_method_definition definition.methods[:shared], ["() -> ::String"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_singleton_self_types_instance
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module Finder
+  def find_by_name: (String) -> instance
+end
+
+class Box[T]
+  extend Finder
+
+  def self.make: () -> instance
+  def self.klass: () -> class
+  self.@cache: Hash[Symbol, instance]
+end
+
+module BoxMethods : singleton(Box)
+  alias make2 make
+end
+
+class A
+  def self.a: () -> instance
+end
+
+class B
+  def self.b: () -> instance
+end
+
+module M : singleton(A), singleton(B)
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::BoxMethods")).tap do |definition|
+          # `instance` is the instance type of the class, with `untyped` type arguments
+          assert_method_definition definition.methods[:make], ["() -> ::Box[untyped]"], accessibility: :public
+          # `class` is the singleton type of the class
+          assert_method_definition definition.methods[:klass], ["() -> singleton(::Box)"], accessibility: :public
+          assert_method_definition definition.methods[:make2], ["() -> ::Box[untyped]"], accessibility: :public
+          assert_equal parse_type("::Hash[::Symbol, ::Box[untyped]]"), definition.instance_variables[:@cache].type
+
+          # The methods of the modules that the class extends, too
+          assert_method_definition definition.methods[:find_by_name], ["(::String) -> ::Box[untyped]"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::M")).tap do |definition|
+          assert_method_definition definition.methods[:a], ["() -> ::A"], accessibility: :public
+          assert_method_definition definition.methods[:b], ["() -> ::B"], accessibility: :public
+        end
+
+        builder.build_singleton(type_name("::Box")).tap do |definition|
+          # The singleton class itself has `instance` and `class` as written
+          assert_method_definition definition.methods[:make], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:klass], ["() -> class"], accessibility: :public
+          assert_method_definition definition.methods[:find_by_name], ["(::String) -> instance"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_instance_self_types_instance
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module Copier
+  def copy_with: () -> instance
+end
+
+class Copyable
+  include Copier
+
+  def copy: () -> instance
+  def klass: () -> class
+  @items: Hash[Symbol, instance]
+end
+
+module CopyHelper : Copyable
+  alias copy2 copy
+end
+
+module Container[T]
+  def dup3: () -> instance
+  def get: () -> T
+end
+
+class IntContainer
+  include Container[Integer]
+end
+
+module ContainerHelper : Container[Integer]
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::CopyHelper")).tap do |definition|
+          # `instance` and `class` are the instance type and the singleton type of the class
+          assert_method_definition definition.methods[:copy], ["() -> ::Copyable"], accessibility: :public
+          assert_method_definition definition.methods[:klass], ["() -> singleton(::Copyable)"], accessibility: :public
+          assert_method_definition definition.methods[:copy2], ["() -> ::Copyable"], accessibility: :public
+          assert_equal parse_type("::Hash[::Symbol, ::Copyable]"), definition.instance_variables[:@items].type
+
+          # The methods of the modules that the class includes, too
+          assert_method_definition definition.methods[:copy_with], ["() -> ::Copyable"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::Copyable")).tap do |definition|
+          assert_method_definition definition.methods[:copy], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:copy_with], ["() -> instance"], accessibility: :public
+        end
+
+        # The layers of `Container[Integer]` are not shared by the two
+        builder.build_instance(type_name("::IntContainer")).tap do |definition|
+          assert_method_definition definition.methods[:dup3], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:get], ["() -> ::Integer"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::ContainerHelper")).tap do |definition|
+          assert_method_definition definition.methods[:dup3], ["() -> ::Container[untyped]"], accessibility: :public
+          assert_method_definition definition.methods[:get], ["() -> ::Integer"], accessibility: :public
         end
       end
     end
