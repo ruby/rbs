@@ -353,4 +353,41 @@ class RBS::Test::HookTest < Test::Unit::TestCase
     assert_equal 1, Class.new { include mod.dup }.new.set_integer(1)
     assert_equal 1, traces.size
   end
+  def test_hook_instance_method_of_basic_object_subclass
+    key = SecureRandom.hex(10)
+
+    traces = []
+    RBS::Test::Observer.register(key) do |object, trace|
+      traces << trace
+    end
+
+    klass = Class.new(BasicObject) do
+      def size = 1
+
+      def each(x)
+        yield x
+        :each
+      end
+    end
+    RBS::Test::Hook.hook_instance_method(klass, :size, key: key)
+    RBS::Test::Hook.hook_instance_method(klass, :each, key: key)
+
+    assert_equal 1, klass.new.size
+    assert_equal :each, klass.new.each(2) {|x| x + 1 }
+
+    assert_equal 2, traces.size
+    traces[0].tap do |t|
+      assert_equal :size, t.method_name
+      assert_equal 1, t.method_call.return_value
+      refute_predicate t, :block_given
+    end
+    traces[1].tap do |t|
+      assert_equal :each, t.method_name
+      assert_equal :each, t.method_call.return_value
+      assert_predicate t, :block_given
+      assert_equal 1, t.block_calls.size
+      assert_equal [2], t.block_calls[0].arguments
+      assert_equal 3, t.block_calls[0].return_value
+    end
+  end
 end

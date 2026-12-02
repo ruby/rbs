@@ -347,6 +347,39 @@ a.emit(:bar, 1, 2) { |a| "this is A: #{a}" }
 RUBY
   end
 
+  def test_basic_object_subclass
+    rbs = <<RBS
+class Proxy < BasicObject
+  def size: () -> Integer
+
+  def each: () { (Integer) -> void } -> Integer
+end
+RBS
+
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "Proxy" }, rbs_content: rbs, ruby_content: <<RUBY)
+class Proxy < BasicObject
+  def size = 1
+
+  def each
+    yield 1
+    2
+  end
+end
+
+::Kernel.raise unless Proxy.new.size == 1
+::Kernel.raise unless Proxy.new.each { } == 2
+RUBY
+
+    output = refute_test_success(other_env: { "RBS_TEST_TARGET" => "Proxy" }, rbs_content: rbs, ruby_content: <<RUBY)
+class Proxy < BasicObject
+  def size = "1"
+end
+
+Proxy.new.size
+RUBY
+    assert_match(/TypeError: \[Proxy#size\] ReturnTypeError: expected `::Integer` but returns `"1"`/, output)
+  end
+
   def test_block_arg
     assert_test_success(ruby_content: <<RUBY, rbs_content: <<RBS)
 class Hello
