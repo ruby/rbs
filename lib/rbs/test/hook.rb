@@ -125,10 +125,10 @@ def #{with_name}(#{param_source.join(", ")}, &#{block_param})
     owner__#{random} = #{original_owner}
     bindable__#{random} = owner__#{random} ? ::RBS::Test::Hook::IS_A.bind_call(self, owner__#{random}) : true
 
-    if block_given?
+    if #{block_param}
       block_receives_block = #{block_param}.parameters.last&.yield_self {|type, _| type == :block }
 
-      wrapped_block = Object.new.instance_exec do
+      wrapped_block = ::Object.new.instance_exec do
         new_object = self
 
         proc do |*block_args, &block2|
@@ -215,7 +215,7 @@ def #{with_name}(#{param_source.join(", ")}, &#{block_param})
       method_name: #{method_name.inspect},
       method_call: method_call,
       block_calls: block_calls,
-      block_given: block_given?,
+      block_given: !#{block_param}.nil?,
     )
 
     ::RBS::Test::Observer.notify(#{key.inspect}, self, trace)
