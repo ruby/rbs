@@ -156,7 +156,9 @@ module RBS
             owner: self_class,
             builder: builder,
             sample_size: sample_size,
-            unchecked_classes: unchecked_classes
+            unchecked_classes: unchecked_classes,
+            # The values are the program's, which uses them after the check
+            iterate_enumerators: false
           )
         end
 

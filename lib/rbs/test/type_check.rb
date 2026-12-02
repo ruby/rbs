@@ -57,6 +57,13 @@ module RBS
       attr_reader :sample_size
       attr_reader :unchecked_classes
 
+      # `false` to check an `Enumerator` by its class only, without iterating it
+      #
+      # Iterating an enumerator runs the computation that produces its elements. It may consume data that the program
+      # reads later (from a socket, for example), or never terminate.
+      #
+      attr_reader :iterate_enumerators
+
       DEFAULT_SAMPLE_SIZE = 100
 
       def self.warn_legacy_classes
@@ -69,7 +76,7 @@ module RBS
         )
       end
 
-      def initialize(builder:, sample_size:, unchecked_classes:, context: nil, owner: nil, self_class: nil, instance_class: nil, class_class: nil)
+      def initialize(builder:, sample_size:, unchecked_classes:, context: nil, owner: nil, self_class: nil, instance_class: nil, class_class: nil, iterate_enumerators: true)
         if self_class || instance_class || class_class
           if context
             raise ArgumentError, "`context:` cannot be given with `self_class:`, `instance_class:`, or `class_class:`"
@@ -88,6 +95,7 @@ module RBS
         @builder = builder
         @sample_size = sample_size
         @unchecked_classes = unchecked_classes.uniq
+        @iterate_enumerators = iterate_enumerators
       end
 
       def self_class
@@ -362,6 +370,8 @@ module RBS
             end
           when klass == ::Range
             Test.call(val, IS_AP, klass) && value(val.begin, type.args[0]) && value(val.end, type.args[0])
+          when klass == ::Enumerator && !iterate_enumerators
+            Test.call(val, IS_AP, klass)
           when klass == ::Enumerator
             if Test.call(val, IS_AP, klass)
               case val.size

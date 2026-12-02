@@ -509,6 +509,26 @@ EOF
     end
   end
 
+  def test_type_check_enumerator_without_iterating
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [], iterate_enumerators: false)
+
+        log = []
+        enum = Enumerator.new { |y| log << :produced; y << "a" }
+        assert typecheck.value(enum, parse_type("Enumerator[String, void]"))
+        assert_empty log
+
+        # Checked by the class only
+        assert typecheck.value([1, 2].each, parse_type("Enumerator[String, void]"))
+        assert typecheck.value(Enumerator.new { |y| loop { y << 1 } }, parse_type("Enumerator[Integer, void]"))
+        refute typecheck.value([1, 2], parse_type("Enumerator[Integer, void]"))
+      end
+    end
+  end
+
   def test_sampling_handling
     SignatureManager.new do |manager|
       manager.build do |env|
