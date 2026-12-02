@@ -69,6 +69,26 @@ class EnumeratorSingletonTest < Test::Unit::TestCase
     end
   end
 
+  def test_produce_stop_iteration
+    if_ruby("4.0"...) do
+      # `size: nil` makes the type check iterate the enumerator to the end,
+      # so the return value of its `#each` is checked too.
+      # Iteration ends when the block raises StopIteration, and `#each` returns
+      # the StopIteration's `result`.
+      countdown = proc { |prev| prev.zero? ? raise(StopIteration) : prev - 1 }
+      assert_send_type(
+        "(Integer initial, size: nil) { (Integer) -> Integer } -> Enumerator[Integer, nil]",
+        Enumerator, :produce, 3, size: nil, &countdown
+      )
+
+      inner = Enumerator.new { |y| y << 1 << 2; :done }
+      assert_send_type(
+        "(size: nil) { (Integer?) -> Integer } -> Enumerator[Integer, :done]",
+        Enumerator, :produce, size: nil, &proc { inner.next }
+      )
+    end
+  end
+
   def test_product
     assert_send_type(
       "(Array[String], Array[Integer]) -> Enumerator::Product[String | Integer]",
