@@ -58,7 +58,9 @@ module RBS
                 RBS.logger.info { "Skipping ##{name} because of `#{reason}`..." }
               end
             else
-              if !set.include?(name) && (
+              if Hook.unhookable_instance_method?(klass, name)
+                RBS.logger.info { "Skipping ##{name} because `rbs test` calls it to run hooks..." }
+              elsif !set.include?(name) && (
                   name == :initialize ||
                   klass.instance_methods(false).include?(name) ||
                   klass.private_instance_methods(false).include?(name))
