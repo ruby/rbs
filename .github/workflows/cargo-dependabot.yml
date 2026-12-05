@@ -1,6 +1,6 @@
 # NOTE: steps are identical to dependabot.yml for bundler, so this may be merged into it later.
 name: Merge cargo dependabot PRs automatically
-on: pull_request_target
+on: pull_request
 
 permissions:
   pull-requests: write
