@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/soutaro/steep.git
-  revision: 6c7c629a8fa7ac0e26c95dbf3df2fc774fb40514
+  revision: c7d6e8aa763c767dc98b873a91e17d8926d4946f
   specs:
     steep (2.1.0)
       concurrent-ruby (>= 1.1.10)
@@ -150,9 +150,9 @@ GEM
     stackprof (0.2.28)
     strscan (3.1.8)
     tempfile (0.3.2)
-    terminal-table (4.0.0)
+    terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
-    test-unit (3.7.9)
+    test-unit (3.8.0)
       power_assert
     timeout (0.6.1)
     tsort (0.2.0)
