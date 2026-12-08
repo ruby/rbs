@@ -191,26 +191,24 @@ module RBS
         # Returns the type name of `mod` if it has a signature
         def signature_type_name(mod)
           name = MODULE_NAME.bind_call(mod) or return
-
-          @signature_type_names ||= {}
-          @signature_type_names.fetch(name) do
-            type_name = TypeName.parse("::#{name}") rescue nil
-            @signature_type_names[name] = (type_name if type_name && env.module_name?(type_name))
-          end
+          type_name = TypeName.parse("::#{name}") rescue nil
+          type_name if type_name && env.module_name?(type_name)
         end
 
         # Returns the definition, or `nil` if the signature has errors (e.g. a missing library)
+        #
+        # `DefinitionBuilder` caches the definitions, but not the errors.
+        # Remember them to avoid building the definition and logging the error on every call.
+        #
         def definition_of(type_name, singleton)
-          @definitions ||= {}
-          @definitions.fetch([type_name, singleton]) do
-            @definitions[[type_name, singleton]] =
-              begin
-                singleton ? builder.build_singleton(type_name) : builder.build_instance(type_name)
-              rescue BaseError => exn
-                RBS.logger.warn { "Using the signature of `#{self_class}` for `#{type_name}`, which has an error: #{exn.message}" }
-                nil
-              end
-          end
+          @broken_definitions ||= Set[]
+          return if @broken_definitions.include?([type_name, singleton])
+
+          singleton ? builder.build_singleton(type_name) : builder.build_instance(type_name)
+        rescue BaseError => exn
+          @broken_definitions << [type_name, singleton]
+          RBS.logger.warn { "Using the signature of `#{self_class}` for `#{type_name}`, which has an error: #{exn.message}" }
+          nil
         end
 
         def check(receiver, owner = self_class)
