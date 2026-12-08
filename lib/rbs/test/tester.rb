@@ -152,19 +152,11 @@ module RBS
           Test.call(receiver, IS_AP, Module) && !(Test.call(receiver, CLASS) <= self_class)
         end
 
-        # Returns the method definition for the call, and the module that declares it.
-        #
-        # The hook is installed in `self_class`, but the call may be made through a subclass
-        # that declares another type of the method, like `File.open` running `IO.open`.
-        # It uses the method declared in the receiver's class, or in the nearest superclass
-        # that declares it, and falls back to the definition of `self_class`.
-        #
+        # A subclass may declare another type of the hooked method, like `File.open` running `IO.open`
         def method_definition(receiver, method_name)
           default = [definition.methods[method_name], self_class]
 
-          # If the method of the receiver is not the hooked one, the call comes from `super`
-          # in an override (a subclass, a singleton method, an extended or prepended module),
-          # and it is checked with the signature of `self_class`.
+          # Another owner means the call comes from `super` in an override
           resolved = begin
             Test.call(receiver, METHOD, method_name)
           rescue StandardError
@@ -188,18 +180,13 @@ module RBS
           default
         end
 
-        # Returns the type name of `mod` if it has a signature
         def signature_type_name(mod)
           name = MODULE_NAME.bind_call(mod) or return
           type_name = TypeName.parse("::#{name}") rescue nil
           type_name if type_name && env.module_name?(type_name)
         end
 
-        # Returns the definition, or `nil` if the signature has errors (e.g. a missing library)
-        #
-        # `DefinitionBuilder` caches the definitions, but not the errors.
-        # Remember them to avoid building the definition and logging the error on every call.
-        #
+        # `DefinitionBuilder` doesn't cache errors, so remember them not to build and log on every call
         def definition_of(type_name, singleton)
           @broken_definitions ||= Set[]
           return if @broken_definitions.include?([type_name, singleton])

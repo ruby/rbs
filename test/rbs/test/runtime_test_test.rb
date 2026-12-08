@@ -431,7 +431,7 @@ RUBY
   end
 
   def test_signature_of_receiver_class
-    # `Circle.build` runs `Shape.build`, and is checked with `Circle.build`'s signature
+    # `Circle.build` runs `Shape.build`
     assert_test_success(other_env: { "RBS_TEST_TARGET" => "Shape,Circle" }, rbs_content: <<RBS, ruby_content: <<RUBY)
 class Shape
   def self.build: () -> instance
@@ -456,7 +456,7 @@ raise unless Circle.build(1.5).is_a?(Circle)
 raise unless Shape.build.is_a?(Shape)
 RUBY
 
-    # `File.open` runs `IO.open`, and is checked with `File.open`'s signature
+    # `File.open` runs `IO.open`
     assert_test_success(other_env: { "RBS_TEST_TARGET" => "IO" }, rbs_content: "", ruby_content: <<RUBY)
 class IO
 end

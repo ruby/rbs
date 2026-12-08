@@ -373,20 +373,19 @@ EOF
           CallTrace.new(method_name: name, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
         }
 
-        # `Circle.build` runs `Shape.build`, and is checked with the signature of `Circle.build`
+        # `Circle.build` runs `Shape.build`
         shape_checker.call(Circle, call[:build, [1.5], Circle.new])
         error = assert_raises RBS::Test::Tester::TypeError do
           shape_checker.call(Circle, call[:build, [], Circle.new])
         end
         assert_equal "TypeError: [RBS::Test::TesterTest::Circle.build] ArgumentError: expected method type (::Float radius) -> instance", error.message
 
-        # The receiver class itself
         shape_checker.call(Shape, call[:build, [], Shape.new])
         assert_raises RBS::Test::Tester::TypeError do
           shape_checker.call(Shape, call[:build, [1.5], Shape.new])
         end
 
-        # Classes without signature use the signature of the nearest superclass that has one
+        # Classes without signature
         shape_checker.call(Square, call[:build, [], Square.new])
         anonymous_circle = Class.new(Circle)
         shape_checker.call(anonymous_circle, call[:build, [1.5], anonymous_circle.new])
@@ -394,7 +393,7 @@ EOF
           shape_checker.call(anonymous_circle, call[:build, [], anonymous_circle.new])
         end
 
-        # The narrower return type of the subclass is checked
+        # Narrower return type of the subclass
         stream_checker.call(Stream.new, call[:path, [], nil])
         stream_checker.call(FileStream.new, call[:path, [], "foo.txt"])
         error = assert_raises RBS::Test::Tester::TypeError do
@@ -402,20 +401,20 @@ EOF
         end
         assert_match(/\ATypeError: \[RBS::Test::TesterTest::FileStream#path\] ReturnTypeError: /, error.message)
 
-        # Called via `super` from a singleton method or an extended module of the receiver
+        # `super` from a singleton method or an extended module
         stream = FileStream.new
         def stream.path = super || "default"
         stream_checker.call(stream, call[:path, [], nil])
         stream = FileStream.new.extend(Module.new { def path = super || "default" })
         stream_checker.call(stream, call[:path, [], nil])
 
-        # Called via `super` from the implementation of the subclass, so it's checked with the signature of the superclass
+        # `super` from the subclass
         connection_checker.call(SecureConnection.allocate, call[:initialize, ["example.com", 443], nil])
         assert_raises RBS::Test::Tester::TypeError do
           connection_checker.call(SecureConnection.allocate, call[:initialize, ["example.com"], nil])
         end
 
-        # A module extended to a class uses the singleton signature of the class
+        # Module extended to a class
         factory_checker.call(Gadget, call[:build, [1], Gadget.new])
         assert_raises RBS::Test::Tester::TypeError do
           factory_checker.call(Gadget, call[:build, [], Gadget.new])
@@ -453,7 +452,7 @@ EOF
           CallTrace.new(method_name: :build, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
         }
 
-        # The definition of `Circle` can't be built, so it's checked with the signature of `Shape.build`
+        # Falls back to `Shape.build`
         checker.call(Circle, call[[], Circle.new])
         assert_raises RBS::Test::Tester::TypeError do
           checker.call(Circle, call[[1.5], Circle.new])
@@ -489,7 +488,6 @@ EOF
           CallTrace.new(method_name: :build, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
         }
 
-        # Not checked, even with the signature of `Shape.build`
         checker.call(Circle, call[[:not_a_float], 1])
 
         assert_raises RBS::Test::Tester::TypeError do
