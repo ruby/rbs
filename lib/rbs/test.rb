@@ -23,8 +23,6 @@ module RBS
     METHODS = Kernel.instance_method(:methods)
     RESPOND_TOP = Kernel.instance_method(:respond_to?)
     MODULE_NAME = Module.instance_method(:name)
-    MODULE_METHOD_DEFINED = Module.instance_method(:method_defined?)
-    MODULE_PRIVATE_METHOD_DEFINED = Module.instance_method(:private_method_defined?)
 
     class ArgumentsReturn
       include Guaranteed::Inspect

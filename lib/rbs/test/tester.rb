@@ -156,36 +156,33 @@ module RBS
         #
         # The hook is installed in `self_class`, but the call may be made through a subclass
         # that declares another type of the method, like `File.open` running `IO.open`.
-        # It uses the definition of the receiver's class, or the nearest ancestor that has a signature.
-        #
-        # If an ancestor between the receiver's class and `self_class` implements the method,
-        # the call comes from `super` in the implementation, and the definitions above it are used.
+        # It uses the method declared in the receiver's class, or in the nearest superclass
+        # that declares it, and falls back to the definition of `self_class`.
         #
         def method_definition(receiver, method_name)
           default = [definition.methods[method_name], self_class]
 
-          singleton = kind == :singleton || extended_call?(receiver)
-          start = singleton ? Test.call(receiver, SINGLETON_CLASS) : Test.call(receiver, CLASS)
-          ancestors = start.ancestors
-          index = ancestors.index(self_class) or return default
-          candidates = ancestors.take(index)
-
-          if implementor = candidates.rindex {|mod| MODULE_METHOD_DEFINED.bind_call(mod, method_name, false) || MODULE_PRIVATE_METHOD_DEFINED.bind_call(mod, method_name, false) }
-            candidates = candidates.drop(implementor + 1)
+          # If the method of the receiver is not the hooked one, the call comes from `super`
+          # in an override (a subclass, a singleton method, an extended or prepended module),
+          # and it is checked with the signature of `self_class`.
+          resolved = begin
+            Test.call(receiver, METHOD, method_name)
+          rescue StandardError
+            nil
           end
+          return default unless resolved && resolved.owner.equal?(self_class)
 
-          candidates.each do |mod|
-            next unless mod.is_a?(Class)
-            type_name = signature_type_name(singleton ? mod.attached_object : mod) or next
+          singleton = kind == :singleton || extended_call?(receiver)
+          klass = singleton ? Test.call(receiver, SINGLETON_CLASS) : Test.call(receiver, CLASS)
 
-            definition = singleton ? builder.build_singleton(type_name) : builder.build_instance(type_name)
-            if method = definition.methods[method_name]
-              # The module that declares the method is the subject of the errors
-              if implemented_in = method.implemented_in
-                owner = ancestors.find {|ancestor| signature_type_name(ancestor.singleton_class? ? ancestor.attached_object : ancestor) == implemented_in }
+          while klass && !klass.equal?(self_class) && klass <= self_class
+            if type_name = signature_type_name(singleton ? klass.attached_object : klass)
+              if (definition = definition_of(type_name, singleton)) && (method = definition.methods[method_name]) && method.implemented_in == type_name
+                return [method, klass]
               end
-              return [method, owner || self_class]
             end
+
+            klass = klass.superclass
           end
 
           default
@@ -193,16 +190,24 @@ module RBS
 
         # Returns the type name of `mod` if it has a signature
         def signature_type_name(mod)
-          @signature_type_names ||= {}.compare_by_identity
+          name = MODULE_NAME.bind_call(mod) or return
 
-          @signature_type_names.fetch(mod) do
-            @signature_type_names[mod] =
+          @signature_type_names ||= {}
+          @signature_type_names.fetch(name) do
+            type_name = TypeName.parse("::#{name}") rescue nil
+            @signature_type_names[name] = (type_name if type_name && env.module_name?(type_name))
+          end
+        end
+
+        # Returns the definition, or `nil` if the signature has errors (e.g. a missing library)
+        def definition_of(type_name, singleton)
+          @definitions ||= {}
+          @definitions.fetch([type_name, singleton]) do
+            @definitions[[type_name, singleton]] =
               begin
-                if mod.is_a?(Module) && (name = MODULE_NAME.bind_call(mod))
-                  type_name = TypeName.parse("::#{name}")
-                  type_name if env.module_name?(type_name)
-                end
-              rescue
+                singleton ? builder.build_singleton(type_name) : builder.build_instance(type_name)
+              rescue BaseError => exn
+                RBS.logger.warn { "Using the signature of `#{self_class}` for `#{type_name}`, which has an error: #{exn.message}" }
                 nil
               end
           end
