@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 4.3.0.pre.2 (2026-12-09)
+
+### Signature updates
+
+* Fix return type of String#unicode_normalize ([#3391](https://github.com/ruby/rbs/pull/3391))
+
+### Library changes
+
+* Check calls with the signature of the receiver's class in `rbs test` ([#3385](https://github.com/ruby/rbs/pull/3385))
+
+### Miscellaneous
+
+* Call `super` in the `setup` of the IO nonblock and WeakRef tests ([#3392](https://github.com/ruby/rbs/pull/3392))
+
 ## 4.3.0.pre.1 (2026-12-08)
 
 ### Signature updates
