@@ -4866,7 +4866,7 @@ class String
   # Related: see [Converting to New
   # String](rdoc-ref:String@Converting+to+New+String).
   #
-  def unicode_normalize: (?:nfc | :nfd | :nfkc | :nfkd form) -> self
+  def unicode_normalize: (?:nfc | :nfd | :nfkc | :nfkd form) -> String
 
   # <!--
   #   rdoc-file=string.c

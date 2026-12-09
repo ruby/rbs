@@ -1695,6 +1695,11 @@ class StringInstanceTest < Test::Unit::TestCase
     assert_send_type  '() -> String',
                       'a'.encode('ASCII'), :unicode_normalize
 
+    # The result can be a plain String even when the receiver is a subclass instance.
+    subclass = Class.new(String)
+    assert_send_type  '() -> String',
+                      subclass.new("a\u0300"), :unicode_normalize
+
     assert_send_type  '() -> String',
                       "\u00E0", :unicode_normalize
 
