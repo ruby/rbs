@@ -8,12 +8,14 @@ class IONonblockTest < Test::Unit::TestCase
   testing "::IO"
 
   def setup
+    super
     @r, @w = IO.pipe
   end
 
   def teardown
-    @r.close
-    @w.close
+    super
+    @r&.close
+    @w&.close
   end
 
   def test_nonblock
