@@ -430,6 +430,41 @@ RUBY
     assert_match(/TypeError: \[Integer#\+\] UnresolvedOverloadingError/, output)
   end
 
+  def test_signature_of_receiver_class
+    # `Circle.build` runs `Shape.build`
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "Shape,Circle" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class Shape
+  def self.build: () -> instance
+  def initialize: () -> void
+end
+
+class Circle < Shape
+  def self.build: (Float radius) -> instance
+  def initialize: (Float radius) -> void
+end
+RBS
+class Shape
+  def self.build(*args) = new(*args)
+  def initialize(*) = nil
+end
+
+class Circle < Shape
+  def initialize(radius) = @radius = radius
+end
+
+raise unless Circle.build(1.5).is_a?(Circle)
+raise unless Shape.build.is_a?(Shape)
+RUBY
+
+    # `File.open` runs `IO.open`
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "IO" }, rbs_content: "", ruby_content: <<RUBY)
+class IO
+end
+
+File.open(__FILE__) { }
+RUBY
+  end
+
   def test_unhookable_method
     output = assert_test_success(other_env: { "RBS_TEST_TARGET" => "UnboundMethod" }, rbs_content: <<RBS, ruby_content: <<RUBY)
 class UnboundMethod

@@ -32,6 +32,7 @@ module RBS
 
     # Kernel#respond_to?
     RESPOND_TOP: UnboundMethod
+    MODULE_NAME: UnboundMethod
 
     class ArgumentsReturn
       type exit_type = :return | :exception | :break

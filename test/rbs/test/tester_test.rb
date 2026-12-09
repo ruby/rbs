@@ -212,6 +212,8 @@ EOF
   end
 
   module Factory
+    def build = nil
+    def me = self
   end
 
   class Widget
@@ -276,6 +278,220 @@ EOF
         kernel_checker.call(Widget, returning[:dup, Widget.dup])
         assert_raises RBS::Test::Tester::TypeError do
           kernel_checker.call(Widget, returning[:dup, Widget.new])
+        end
+      end
+    end
+  end
+
+  class Shape
+    def self.build(*args) = new(*args)
+  end
+
+  class Circle < Shape
+  end
+
+  # No signature
+  class Square < Shape
+  end
+
+  class Stream
+    def path = nil
+  end
+
+  class FileStream < Stream
+  end
+
+  class Connection
+    def initialize(host, port) = nil
+  end
+
+  class SecureConnection < Connection
+    def initialize(host) = super(host, 443)
+  end
+
+  class Gadget
+    extend Factory
+  end
+
+  def test_signature_of_receiver_class
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module RBS
+  module Test
+    module TesterTest
+      class Shape
+        def self.build: () -> instance
+      end
+      class Circle < Shape
+        def self.build: (Float radius) -> instance
+      end
+      class Stream
+        def path: () -> String?
+      end
+      class FileStream < Stream
+        def path: () -> String
+      end
+      class Connection
+        def initialize: (String host, Integer port) -> void
+      end
+      class SecureConnection < Connection
+        def initialize: (String host) -> void
+      end
+      module Factory
+        def build: () -> instance
+        def me: () -> self
+      end
+      class Gadget
+        extend Factory
+        def self.build: (Integer) -> instance
+      end
+    end
+  end
+end
+EOF
+      manager.build do |env|
+        builder = RBS::DefinitionBuilder.new(env: env)
+
+        shape_checker = RBS::Test::Tester::MethodCallTester.new(
+          Shape.singleton_class, builder, builder.build_singleton(type_name("::RBS::Test::TesterTest::Shape")),
+          kind: :singleton, sample_size: 100, unchecked_classes: []
+        )
+        stream_checker = RBS::Test::Tester::MethodCallTester.new(
+          Stream, builder, builder.build_instance(type_name("::RBS::Test::TesterTest::Stream")),
+          kind: :instance, sample_size: 100, unchecked_classes: []
+        )
+        connection_checker = RBS::Test::Tester::MethodCallTester.new(
+          Connection, builder, builder.build_instance(type_name("::RBS::Test::TesterTest::Connection")),
+          kind: :instance, sample_size: 100, unchecked_classes: []
+        )
+        factory_checker = RBS::Test::Tester::MethodCallTester.new(
+          Factory, builder, builder.build_instance(type_name("::RBS::Test::TesterTest::Factory")),
+          kind: :instance, sample_size: 100, unchecked_classes: []
+        )
+
+        call = ->(name, args, value) {
+          CallTrace.new(method_name: name, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
+        }
+
+        # `Circle.build` runs `Shape.build`
+        shape_checker.call(Circle, call[:build, [1.5], Circle.new])
+        error = assert_raises RBS::Test::Tester::TypeError do
+          shape_checker.call(Circle, call[:build, [], Circle.new])
+        end
+        assert_equal "TypeError: [RBS::Test::TesterTest::Circle.build] ArgumentError: expected method type (::Float radius) -> instance", error.message
+
+        shape_checker.call(Shape, call[:build, [], Shape.new])
+        assert_raises RBS::Test::Tester::TypeError do
+          shape_checker.call(Shape, call[:build, [1.5], Shape.new])
+        end
+
+        # Classes without signature
+        shape_checker.call(Square, call[:build, [], Square.new])
+        anonymous_circle = Class.new(Circle)
+        shape_checker.call(anonymous_circle, call[:build, [1.5], anonymous_circle.new])
+        assert_raises RBS::Test::Tester::TypeError do
+          shape_checker.call(anonymous_circle, call[:build, [], anonymous_circle.new])
+        end
+
+        # Narrower return type of the subclass
+        stream_checker.call(Stream.new, call[:path, [], nil])
+        stream_checker.call(FileStream.new, call[:path, [], "foo.txt"])
+        error = assert_raises RBS::Test::Tester::TypeError do
+          stream_checker.call(FileStream.new, call[:path, [], nil])
+        end
+        assert_match(/\ATypeError: \[RBS::Test::TesterTest::FileStream#path\] ReturnTypeError: /, error.message)
+
+        # `super` from a singleton method or an extended module
+        stream = FileStream.new
+        def stream.path = super || "default"
+        stream_checker.call(stream, call[:path, [], nil])
+        stream = FileStream.new.extend(Module.new { def path = super || "default" })
+        stream_checker.call(stream, call[:path, [], nil])
+
+        # `super` from the subclass
+        connection_checker.call(SecureConnection.allocate, call[:initialize, ["example.com", 443], nil])
+        assert_raises RBS::Test::Tester::TypeError do
+          connection_checker.call(SecureConnection.allocate, call[:initialize, ["example.com"], nil])
+        end
+
+        # Module extended to a class
+        factory_checker.call(Gadget, call[:build, [1], Gadget.new])
+        assert_raises RBS::Test::Tester::TypeError do
+          factory_checker.call(Gadget, call[:build, [], Gadget.new])
+        end
+        factory_checker.call(Gadget, call[:me, [], Gadget])
+      end
+    end
+  end
+
+  def test_broken_signature_of_receiver_class
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module RBS
+  module Test
+    module TesterTest
+      class Shape
+        def self.build: () -> instance
+      end
+      class Circle < Shape
+        include NoSuchModule
+        def self.build: (Float radius) -> instance
+      end
+    end
+  end
+end
+EOF
+      manager.build do |env|
+        builder = RBS::DefinitionBuilder.new(env: env)
+
+        checker = RBS::Test::Tester::MethodCallTester.new(
+          Shape.singleton_class, builder, builder.build_singleton(type_name("::RBS::Test::TesterTest::Shape")),
+          kind: :singleton, sample_size: 100, unchecked_classes: []
+        )
+        call = ->(args, value) {
+          CallTrace.new(method_name: :build, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
+        }
+
+        # Falls back to `Shape.build`
+        checker.call(Circle, call[[], Circle.new])
+        assert_raises RBS::Test::Tester::TypeError do
+          checker.call(Circle, call[[1.5], Circle.new])
+        end
+      end
+    end
+  end
+
+  def test_skip_annotation_on_signature_of_receiver_class
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module RBS
+  module Test
+    module TesterTest
+      class Shape
+        def self.build: () -> instance
+      end
+      class Circle < Shape
+        %a{rbs:test:skip} def self.build: (Float radius) -> instance
+      end
+    end
+  end
+end
+EOF
+      manager.build do |env|
+        builder = RBS::DefinitionBuilder.new(env: env)
+
+        checker = RBS::Test::Tester::MethodCallTester.new(
+          Shape.singleton_class, builder, builder.build_singleton(type_name("::RBS::Test::TesterTest::Shape")),
+          kind: :singleton, sample_size: 100, unchecked_classes: []
+        )
+        call = ->(args, value) {
+          CallTrace.new(method_name: :build, method_call: ArgumentsReturn.return(arguments: args, value: value), block_calls: [], block_given: false)
+        }
+
+        checker.call(Circle, call[[:not_a_float], 1])
+
+        assert_raises RBS::Test::Tester::TypeError do
+          checker.call(Shape, call[[1.5], Shape.new])
         end
       end
     end
