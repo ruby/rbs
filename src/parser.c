@@ -1896,7 +1896,8 @@ static bool parse_method_name(rbs_parser_t *parser, rbs_range_t *range, rbs_ast_
         rbs_string_t string = rbs_parser_peek_current_token(parser);
         rbs_string_t unquoted_str = rbs_unquote_string(ALLOCATOR(), string, parser->lexer->encoding);
         rbs_constant_id_t constant_id = rbs_constant_pool_insert_string(&parser->constant_pool, unquoted_str);
-        *symbol = rbs_ast_symbol_new(ALLOCATOR(), rbs_location_range_current_token(parser), &parser->constant_pool, constant_id);
+        *range = parser->current_token.range;
+        *symbol = rbs_ast_symbol_new(ALLOCATOR(), RBS_RANGE_LEX2AST(*range), &parser->constant_pool, constant_id);
         return true;
     }
 

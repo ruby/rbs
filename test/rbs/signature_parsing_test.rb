@@ -1419,6 +1419,18 @@ end
     end
   end
 
+  def test_method_location_quoted_name
+    Parser.parse_signature(<<-EOF).tap do |_, _, decls|
+module A
+  def `foo`: () -> void
+end
+    EOF
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:name].source
+      end
+    end
+  end
+
   def test_var_location
     Parser.parse_signature(<<-EOF).tap do |_, _, decls|
 module A
@@ -1716,6 +1728,20 @@ end
         assert_equal "bar", foo.location[:old_name].source
         assert_equal "self.", foo.location[:new_kind].source
         assert_equal "self.", foo.location[:old_kind].source
+      end
+    end
+  end
+
+  def test_alias_location_quoted_name
+    Parser.parse_signature(<<-RBS).tap do |_, _, decls|
+module A
+  alias `foo` `bar`
+end
+    RBS
+
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:new_name].source
+        assert_equal "`bar`", foo.location[:old_name].source
       end
     end
   end
