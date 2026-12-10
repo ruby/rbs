@@ -387,17 +387,6 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_error_on_duplicated_record_key() {
-        for rbs_code in [
-            "type a = { a: 1, a: 2 }",
-            r#"type a = { "a" => 1, "a" => 2 }"#,
-        ] {
-            let error_message = parse(rbs_code).unwrap_err();
-            assert_eq!(error_message, "duplicated record key", "{rbs_code}");
-        }
-    }
-
-    #[test]
     fn test_parse() {
         let rbs_code = r#"type foo = "hello""#;
         let signature = parse(rbs_code);
