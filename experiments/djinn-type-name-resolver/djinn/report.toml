@@ -1,0 +1,87 @@
+# Written by `cargo djinn` after every verify. Per declaration: its tokens as
+# verified, what it uses, and the status of each obligation. The `djinn!`
+# macro refuses to compile a `fn` that is not `ok` here or whose tokens (or a
+# used declaration's) differ from this file, and the whole crate when the
+# solution or proof files differ from `run.evidence` (edit them, verify again).
+# Commit it with solution/ and proofs/.
+
+[run]
+time = "2026-12-10 22:29:53 UTC"
+unix_time = 1796941793
+duration_secs = 15
+pass = true
+stage = "done"
+errors = []
+evidence = """
+fnv1a64v2:d5c9855a505bbc3b:8
+b79403584b3e5137 djinn/proofs/RbsResolver.lean
+72e23e260b7ff3c0 djinn/proofs/RbsResolver/Proofs.lean
+7ffbde08121f7712 djinn/proofs/RbsResolver/Proofs/Basic.lean
+d1122197a42b7226 djinn/proofs/RbsResolver/Proofs/Impl.lean
+7f2c63d9d184dc30 djinn/proofs/lake-manifest.json
+f689d9d09ba3590b djinn/proofs/lakefile.lean
+9e815189fac6df14 djinn/proofs/lean-toolchain
+dde675cf5e32c773 djinn/solution/mod.rs"""
+backend = "lean"
+
+[[decl]]
+name = "join"
+kind = "rel"
+implemented = true
+ok = true
+uses = []
+tokens = "pub rel join ( ns : & [ u32 ] , name : & [ u32 ] ) - > full : Vec < u32 > { full . len () = = ns . len () + name . len () ; full [ . . ns . len () ] = = ns ; full [ ns . len () . . ] = = name ; }"
+
+[decl.obligations]
+wf = "proved"
+
+[[decl]]
+name = "qualify"
+kind = "rel"
+implemented = true
+ok = true
+uses = ["join"]
+tokens = "# [ requires ( 0 < = k < = context . len () ) ] pub rel qualify ( context : & [ Vec < u32 > ] , k : int , name : & [ u32 ] ) - > full : Vec < u32 > { if k < context . len () { full = = join ( context [ k ] , name ) ; } else { full = = name ; } }"
+
+[decl.obligations]
+wf = "proved"
+
+[[decl]]
+name = "binds"
+kind = "rel"
+implemented = true
+ok = true
+uses = ["qualify"]
+tokens = "# [ requires ( 0 < = k < = context . len () & & name . len () > = 1 ) ] pub rel binds ( all_names : & [ Vec < u32 > ] , context : & [ Vec < u32 > ] , k : int , name : & [ u32 ] ) - > b : bool { b = = ( qualify ( context , k , name [ . . 1 ] ) in all_names & & for j in 0 . . k : qualify ( context , j , name [ . . 1 ] ) not in all_names ) ; }"
+
+[decl.obligations]
+wf = "proved"
+
+[[decl]]
+name = "lexical"
+kind = "rel"
+implemented = true
+ok = true
+uses = []
+tokens = "pub rel lexical ( all_names : & [ Vec < u32 > ] , absolute : bool , is_class : bool , name : & [ u32 ] ) - > b : bool { b = = ( ! absolute | | ( name . len () = = 1 & & ! is_class & & name not in all_names ) ) ; }"
+
+[decl.obligations]
+
+[[decl]]
+name = "resolve"
+kind = "func"
+implemented = true
+ok = true
+uses = [
+    "lexical",
+    "binds",
+    "qualify",
+]
+tokens = "# [ requires ( name . len () > = 1 ) ] # [ requires ( for c in context : c in all_names ) ] # [ ensures ( r . is_some () = > r . unwrap () in all_names ) ] pub fn resolve ( all_names : & [ Vec < u32 > ] , context : & [ Vec < u32 > ] , absolute : bool , is_class : bool , name : & [ u32 ] ) - > r : Option < Vec < u32 > > { if lexical ( all_names , absolute , is_class , name ) { match r { Some ( full ) = > { exists k in 0 . . context . len () + 1 { binds ( all_names , context , k , name ) ; for i in 1 . . name . len () + 1 { qualify ( context , k , name [ . . i ] ) in all_names ; } qualify ( context , k , name ) = = full ; } } None = > { for k in 0 . . context . len () + 1 { binds ( all_names , context , k , name ) = > exists i in 1 . . name . len () + 1 : qualify ( context , k , name [ . . i ] ) not in all_names ; } } } } else { if name in all_names { r = = Some ( name ) ; } else { r = = None ; } } }"
+
+[decl.obligations]
+ens_0 = "proved"
+exists = "proved"
+impl_correct = "proved"
+unambiguous = "proved"
+wf = "proved"

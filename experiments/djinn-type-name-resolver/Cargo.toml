@@ -1,0 +1,15 @@
+[package]
+name = "rbs-djinn-resolver"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+djinn = { git = "https://github.com/shenniger/rust-djinn", rev = "20c9dc28987b417e3711745029e1ad2be6a78ade" }
+
+[package.metadata.charon]
+preset = "aeneas"
+
+[package.metadata.djinn]
+spec = "src/spec.rs"
+namespace = "RbsResolver"
