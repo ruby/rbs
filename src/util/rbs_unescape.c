@@ -25,6 +25,10 @@ static const struct {
     { "\\", "" }
 };
 
+static bool is_octal_digit(char c) {
+    return '0' <= c && c <= '7';
+}
+
 // Helper function to convert hex string to integer
 static int hex_to_int(const char *hex, int length) {
     int result = 0;
@@ -88,10 +92,10 @@ rbs_string_t unescape_string(rbs_allocator_t *allocator, const rbs_string_t stri
     while (i < len) {
         if (input[i] == '\\' && i + 1 < len) {
             if (is_double_quote) {
-                if (isdigit(input[i + 1])) {
+                if (is_octal_digit(input[i + 1])) {
                     // Octal escape
                     int octal_len = 1;
-                    while (octal_len < 3 && i + 1 + octal_len < len && isdigit(input[i + 1 + octal_len]))
+                    while (octal_len < 3 && i + 1 + octal_len < len && is_octal_digit(input[i + 1 + octal_len]))
                         octal_len++;
                     int value = octal_to_int(input + i + 1, octal_len);
                     output[j++] = (char) value;
@@ -124,7 +128,11 @@ rbs_string_t unescape_string(rbs_allocator_t *allocator, const rbs_string_t stri
                     int found = 0;
                     for (size_t k = 0; k < sizeof(TABLE) / sizeof(TABLE[0]); k++) {
                         if (strncmp(input + i, TABLE[k].from, strlen(TABLE[k].from)) == 0) {
-                            output[j++] = TABLE[k].to[0];
+                            // The last entry drops the backslash of an unknown escape
+                            // (`"\q"` is `"q"`), so it has nothing to write.
+                            if (TABLE[k].to[0] != '\0') {
+                                output[j++] = TABLE[k].to[0];
+                            }
                             i += strlen(TABLE[k].from);
                             found = 1;
                             break;
