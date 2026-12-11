@@ -922,10 +922,13 @@ static bool parse_proc_type(rbs_parser_t *parser, rbs_types_proc_t **proc, bool 
     return true;
 }
 
-static void check_key_duplication(rbs_parser_t *parser, rbs_hash_t *fields, rbs_node_t *key) {
+RBS_NODISCARD
+static bool check_key_duplication(rbs_parser_t *parser, rbs_hash_t *fields, rbs_node_t *key) {
     if (rbs_hash_find(fields, ((rbs_node_t *) key))) {
         rbs_parser_set_error(parser, parser->current_token, true, "duplicated record key");
+        return false;
     }
+    return true;
 }
 
 /**
@@ -958,7 +961,7 @@ static bool parse_record_attributes(rbs_parser_t *parser, rbs_hash_t **fields, b
             // { foo: type } syntax
             CHECK_PARSE(parse_keyword_key(parser, &key));
 
-            check_key_duplication(parser, *fields, (rbs_node_t *) key);
+            CHECK_PARSE(check_key_duplication(parser, *fields, (rbs_node_t *) key));
             ADVANCE_ASSERT(parser, pCOLON);
         } else {
             // { key => type } syntax
@@ -981,7 +984,7 @@ static bool parse_record_attributes(rbs_parser_t *parser, rbs_hash_t **fields, b
                 rbs_parser_set_error(parser, parser->next_token, true, "unexpected record key token");
                 return false;
             }
-            check_key_duplication(parser, *fields, (rbs_node_t *) key);
+            CHECK_PARSE(check_key_duplication(parser, *fields, (rbs_node_t *) key));
             ADVANCE_ASSERT(parser, pFATARROW);
         }
 
