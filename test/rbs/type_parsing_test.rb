@@ -991,6 +991,19 @@ class RBS::TypeParsingTest < Test::Unit::TestCase
     end
   end
 
+  def test_parse__string_one_digit_hex_escape_at_end
+    # "\x4" is "\x04" in Ruby, also when it ends the string.
+    Parser.parse_type('"\\x4"').yield_self do |type|
+      assert_equal "\x04", type.literal
+    end
+    Parser.parse_type('"a\\x4"').yield_self do |type|
+      assert_equal "a\x04", type.literal
+    end
+    Parser.parse_type(':"\\x4"').yield_self do |type|
+      assert_equal :"\x04", type.literal
+    end
+  end
+
   def test_parse__string_hex_escape
     Parser.parse_type('"\x10"').yield_self do |type|
       assert_equal "\x10", type.literal
