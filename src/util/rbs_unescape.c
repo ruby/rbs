@@ -100,9 +100,9 @@ rbs_string_t unescape_string(rbs_allocator_t *allocator, const rbs_string_t stri
                     int value = octal_to_int(input + i + 1, octal_len);
                     output[j++] = (char) value;
                     i += octal_len + 1;
-                } else if (input[i + 1] == 'x' && i + 3 < len) {
-                    // Hex escape
-                    int hex_len = isxdigit(input[i + 3]) ? 2 : 1;
+                } else if (input[i + 1] == 'x' && i + 2 < len) {
+                    // Hex escape: one or two digits, so "\x4" at the very end is "\x04" too
+                    int hex_len = (i + 3 < len && isxdigit(input[i + 3])) ? 2 : 1;
                     int value = hex_to_int(input + i + 2, hex_len);
                     output[j++] = (char) value;
                     i += hex_len + 2;
