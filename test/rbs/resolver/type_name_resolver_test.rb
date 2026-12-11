@@ -30,6 +30,24 @@ class RBS::Resolver::TypeNameResolverTest < Test::Unit::TestCase
                   resolver.resolve(type_name("Bar"), context: [nil, RBS::TypeName.parse("::Foo::Bar::Baz")])
   end
 
+  def test_resolve__absolute_name_in_context
+    resolver = Resolver::TypeNameResolver.new(
+      Set[type_name("::Foo"), type_name("::Foo::Bar"), type_name("::Foo::_Bar"), type_name("::Foo::baz")],
+      {}
+    )
+
+    context = [nil, type_name("::Foo")] #: RBS::Resolver::context
+
+    assert_equal type_name("::Foo::Bar"), resolver.resolve(type_name("Bar"), context: context)
+    assert_equal type_name("::Foo::_Bar"), resolver.resolve(type_name("_Bar"), context: context)
+    assert_equal type_name("::Foo::baz"), resolver.resolve(type_name("baz"), context: context)
+
+    # The absolute names are the names directly under the root, and they are not resolved in the context
+    assert_nil resolver.resolve(type_name("::Bar"), context: context)
+    assert_nil resolver.resolve(type_name("::_Bar"), context: context)
+    assert_nil resolver.resolve(type_name("::baz"), context: context)
+  end
+
   def test_resolve_with_dependencies
     resolver = Resolver::TypeNameResolver.new(
       Set[type_name("::Foo"), type_name("::Foo::Bar"), type_name("::Bar"), type_name("::Baz")],
@@ -78,15 +96,15 @@ class RBS::Resolver::TypeNameResolverTest < Test::Unit::TestCase
 
     context = [nil, type_name("::Foo")] #: RBS::Resolver::context
 
-    # An interface or a type alias directly under the root that doesn't exist is resolved in the context.
-    # The result changes if the absolute name is added, so the name is included.
+    # An interface or a type alias directly under the root that doesn't exist is not resolved in the context.
+    # The result changes only if the absolute name is added, and the names in the context are not tested.
     result, names = resolver.resolve_with_dependencies(type_name("::_Bar"), context: context)
-    assert_equal type_name("::Foo::_Bar"), result
-    assert_equal Set[type_name("::_Bar"), type_name("::Foo"), type_name("::Foo::_Bar")], Set.new(names)
+    assert_nil result
+    assert_equal [type_name("::_Bar")], names
 
     result, names = resolver.resolve_with_dependencies(type_name("::baz"), context: context)
-    assert_equal type_name("::Foo::baz"), result
-    assert_equal Set[type_name("::baz"), type_name("::Foo"), type_name("::Foo::baz")], Set.new(names)
+    assert_nil result
+    assert_equal [type_name("::baz")], names
 
     # `#resolve_namespace` shares the cache, and its entries have the absolute name too
     resolver = Resolver::TypeNameResolver.new(
