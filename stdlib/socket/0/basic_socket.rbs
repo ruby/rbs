@@ -330,8 +330,8 @@ class BasicSocket < IO
   # ### See
   # *   Socket#recvfrom
   #
-  def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf) -> String?
-                   | (Integer maxlen, ?Integer flags, ?String buf, exception: true) -> String?
+  def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf) -> String
+                   | (Integer maxlen, ?Integer flags, ?String buf, exception: true) -> String
                    | (Integer maxlen, ?Integer flags, ?String buf, exception: false) -> (String | :wait_readable | nil)
 
   # <!--
