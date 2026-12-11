@@ -75,15 +75,13 @@
 #         [1, 'one', :one, [2, 'two', :two]]
 #
 # *   A [%w or %W string-array
-#     Literal](rdoc-ref:syntax/literals.rdoc@25w+and+-25W-3A+String-Array+Litera
-#     ls):
+#     Literal](rdoc-ref:syntax/literals.rdoc@w-and-w-String-Array-Literals):
 #
 #         %w[foo bar baz] # => ["foo", "bar", "baz"]
 #         %w[1 % *]       # => ["1", "%", "*"]
 #
 # *   A [%i or %I symbol-array
-#     Literal](rdoc-ref:syntax/literals.rdoc@25i+and+-25I-3A+Symbol-Array+Litera
-#     ls):
+#     Literal](rdoc-ref:syntax/literals.rdoc@i+and-I-Symbol-Array+Literals):
 #
 #         %i[foo bar baz] # => [:foo, :bar, :baz]
 #         %i[1 % *]       # => [:"1", :%, :*]
@@ -342,8 +340,8 @@
 #
 # First, what's elsewhere. Class Array:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
+# *   Inherits from [class Object](rdoc-ref:Object@Whats-Here).
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats-Here), which
 #     provides dozens of additional methods.
 #
 # Here, class Array provides methods that are useful for:
@@ -806,72 +804,75 @@ class Array[unchecked out E]
 
   # <!--
   #   rdoc-file=array.c
-  #   - self[index] -> object or nil
-  #   - self[start, length] -> object or nil
+  #   - self[offset] -> object or nil
+  #   - self[offset, size] -> object or nil
   #   - self[range] -> object or nil
   #   - self[aseq] -> object or nil
-  #   - slice(index) -> object or nil
-  #   - slice(start, length) -> object or nil
-  #   - slice(range) -> object or nil
-  #   - slice(aseq) -> object or nil
   # -->
   # Returns elements from `self`; does not modify `self`.
   #
-  # In brief:
+  # **In Brief**
   #
   #     a = [:foo, 'bar', 2]
   #
-  #     # Single argument index: returns one element.
+  #     # Single argument offset: returns one element.
   #     a[0]     # => :foo          # Zero-based index.
   #     a[-1]    # => 2             # Negative index counts backwards from end.
   #
-  #     # Arguments start and length: returns an array.
+  #     # Arguments offset and size: returns an array.
   #     a[1, 2]  # => ["bar", 2]
-  #     a[-2, 2] # => ["bar", 2]    # Negative start counts backwards from end.
+  #     a[-2, 2] # => ["bar", 2]    # Negative offset counts backwards from end.
   #
   #     # Single argument range: returns an array.
   #     a[0..1]  # => [:foo, "bar"]
   #     a[0..-2] # => [:foo, "bar"] # Negative range-begin counts backwards from end.
   #     a[-2..2] # => ["bar", 2]    # Negative range-end counts backwards from end.
   #
-  # When a single integer argument `index` is given, returns the element at offset
-  # `index`:
+  # <strong>Argument `offset`</strong>
+  #
+  # When the single integer argument `offset` is given, returns the element at
+  # offset `offset`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0] # => :foo
   #     a[2] # => 2
   #     a # => [:foo, "bar", 2]
   #
-  # If `index` is negative, counts backwards from the end of `self`:
+  # If `offset` is negative, counts backwards from the end of `self`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[-1] # => 2
   #     a[-2] # => "bar"
   #
-  # If `index` is out of range, returns `nil`.
+  # If `offset` is out of range, returns `nil`.
   #
-  # When two Integer arguments `start` and `length` are given, returns a new array
-  # of size `length` containing successive elements beginning at offset `start`:
+  # <strong>Arguments `offset` and `size`</strong>
+  #
+  # When integer arguments `offset` and `size` are given, returns a new array of
+  # size `size` containing successive elements beginning at offset `offset`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0, 2] # => [:foo, "bar"]
   #     a[1, 2] # => ["bar", 2]
   #
-  # If <code>start + length</code> is greater than <code>self.length</code>,
-  # returns all elements from offset `start` to the end:
+  # If <code>offset + size</code> is greater than <code>self.size</code>, returns
+  # all elements from offset `offset` to the end:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0, 4] # => [:foo, "bar", 2]
   #     a[1, 3] # => ["bar", 2]
   #     a[2, 2] # => [2]
   #
-  # If <code>start == self.size</code> and <code>length >= 0</code>, returns a new
+  # If <code>offset == self.size</code> and <code>size >= 0</code>, returns a new
   # empty array.
   #
-  # If `length` is negative, returns `nil`.
+  # If `size` is negative, returns `nil`.
   #
-  # When a single Range argument `range` is given, treats <code>range.min</code>
-  # as `start` above and <code>range.size</code> as `length` above:
+  # <strong>Argument `range`</strong>
+  #
+  # When [bounded range](rdoc-ref:Range@Bounded+Ranges) argument `range` is given,
+  # treats <code>range.min</code> as `offset` above and <code>range.size</code> as
+  # `size` above:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0..1] # => [:foo, "bar"]
@@ -901,6 +902,36 @@ class Array[unchecked out E]
   #     a[4..1] # => nil
   #     a[4..0] # => nil
   #     a[4..-1] # => nil
+  #
+  # With [beginless range](rdoc-ref:Range@Beginless+Ranges) `range` given,
+  # includes elements up through <code>self[range.end]</code>:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[..0]              # => ["foo"]
+  #     a[..2]              # => ["foo", "bar", "baz"]
+  #     a[..5]              # => ["foo", "bar", "baz"]
+  #     a[..-1]             # => ["foo", "bar", "baz"]
+  #     a[..-3]             # => ["foo"]
+  #     a[..-5]             # => []
+  #
+  # With [endless range](rdoc-ref:Range@Endless+Ranges) `range` given, includes
+  # elements from <code>self[range.begin]</code>:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[0..]              # => ["foo", "bar", "baz"]
+  #     a[2..]              # => ["baz"]
+  #     a[4..]              # => nil
+  #     a[-1..]             # => ["baz"]
+  #     a[-3..]             # => ["foo", "bar", "baz"]
+  #     a[-5..]             # => nil
+  #
+  # With [unbounded range](rdoc-ref:Range@Unbounded+Ranges) `range` given, returns
+  # all elements:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[nil..nil]         # => ["foo", "bar", "baz"]
+  #
+  # <strong>Argument `aseq`</strong>
   #
   # When a single Enumerator::ArithmeticSequence argument `aseq` is given, returns
   # an array of elements corresponding to the indexes produced by the sequence.
@@ -1690,7 +1721,7 @@ class Array[unchecked out E]
           | () -> Enumerator[E, self]
 
   # <!--
-  #   rdoc-file=array.c
+  #   rdoc-file=array.rb
   #   - each_index {|index| ... } -> self
   #   - each_index -> new_enumerator
   # -->
@@ -2077,12 +2108,12 @@ class Array[unchecked out E]
 
   # <!--
   #   rdoc-file=array.c
-  #   - find_index(object) -> integer or nil
+  #   - find_index(object, offset: 0) -> integer or nil
   #   - find_index {|element| ... } -> integer or nil
-  #   - find_index -> new_enumerator
-  #   - index(object) -> integer or nil
+  #   - find_index(offset: 0) -> new_enumerator
+  #   - index(object, offset: 0) -> integer or nil
   #   - index {|element| ... } -> integer or nil
-  #   - index -> new_enumerator
+  #   - index(offset: 0) -> new_enumerator
   # -->
   # Returns the zero-based integer index of a specified element, or `nil`.
   #
@@ -2101,6 +2132,20 @@ class Array[unchecked out E]
   #     a.index {|element| element == 'bar' } # => 1
   #
   # Returns `nil` if the block never returns a truthy value.
+  #
+  # When `offset` is non-negative, begins the search at position `offset`; the
+  # returned index is relative to the beginning of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.index('bar', offset: 1) # => 1
+  #     a.index('bar', offset: 2) # => 3
+  #     a.index('bar', offset: 4) # => nil
+  #
+  # With negative integer argument `offset`, selects the search position by
+  # counting backward from the end of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.index('bar', offset: -2) # => 3
   #
   # With neither an argument nor a block given, returns a new Enumerator.
   #
@@ -2157,17 +2202,17 @@ class Array[unchecked out E]
   # `depth` levels:
   #
   #     a = [ 0, [ 1, [2, 3], 4 ], 5, {foo: 0}, Set.new([6, 7]) ]
-  #     a              # => [0, [1, [2, 3], 4], 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(0)   # => [0, [1, [2, 3], 4], 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(1  ) # => [0, 1, [2, 3], 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(1.1) # => [0, 1, [2, 3], 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(2)   # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(3)   # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
+  #     a              # => [0, [1, [2, 3], 4], 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(0)   # => [0, [1, [2, 3], 4], 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(1  ) # => [0, 1, [2, 3], 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(1.1) # => [0, 1, [2, 3], 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(2)   # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(3)   # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
   #
   # With `nil` or negative `depth`, flattens all levels.
   #
-  #     a.flatten     # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.flatten(-1) # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
+  #     a.flatten     # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.flatten(-1) # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
   #
   # Related: Array#flatten!; see also [Methods for
   # Converting](rdoc-ref:Array@Methods+for+Converting).
@@ -2194,16 +2239,16 @@ class Array[unchecked out E]
   # `depth` levels:
   #
   #     a = [ 0, [ 1, [2, 3], 4 ], 5, {foo: 0}, Set.new([6, 7]) ]
-  #     a                   # => [0, [1, [2, 3], 4], 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.dup.flatten!(1)   # => [0, 1, [2, 3], 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.dup.flatten!(1.1) # => [0, 1, [2, 3], 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.dup.flatten!(2)   # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.dup.flatten!(3)   # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
+  #     a                   # => [0, [1, [2, 3], 4], 5, {foo: 0}, Set[6, 7]]
+  #     a.dup.flatten!(1)   # => [0, 1, [2, 3], 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.dup.flatten!(1.1) # => [0, 1, [2, 3], 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.dup.flatten!(2)   # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.dup.flatten!(3)   # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
   #
   # With `nil` or negative argument `depth`, flattens all levels:
   #
-  #     a.dup.flatten!     # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
-  #     a.dup.flatten!(-1) # => [0, 1, 2, 3, 4, 5, {:foo=>0}, #<Set: {6, 7}>]
+  #     a.dup.flatten!     # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
+  #     a.dup.flatten!(-1) # => [0, 1, 2, 3, 4, 5, {foo: 0}, Set[6, 7]]
   #
   # Related: Array#flatten; see also [Methods for
   # Assigning](rdoc-ref:Array@Methods+for+Assigning).
@@ -2214,17 +2259,8 @@ class Array[unchecked out E]
   #   rdoc-file=array.c
   #   - freeze -> self
   # -->
-  # Freezes `self` (if not already frozen); returns `self`:
-  #
-  #     a = []
-  #     a.frozen? # => false
-  #     a.freeze
-  #     a.frozen? # => true
-  #
-  # No further changes may be made to `self`; raises FrozenError if a change is
-  # attempted.
-  #
-  # Related: Kernel#frozen?.
+  # Freezes `self`, preventing further modifications; see [Frozen
+  # Objects](rdoc-ref:frozen_objects.md).
   #
   def freeze: () -> self
 
@@ -2276,6 +2312,20 @@ class Array[unchecked out E]
   #     a.index {|element| element == 'bar' } # => 1
   #
   # Returns `nil` if the block never returns a truthy value.
+  #
+  # When `offset` is non-negative, begins the search at position `offset`; the
+  # returned index is relative to the beginning of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.index('bar', offset: 1) # => 1
+  #     a.index('bar', offset: 2) # => 3
+  #     a.index('bar', offset: 4) # => nil
+  #
+  # With negative integer argument `offset`, selects the search position by
+  # counting backward from the end of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.index('bar', offset: -2) # => 3
   #
   # With neither an argument nor a block given, returns a new Enumerator.
   #
@@ -2378,29 +2428,20 @@ class Array[unchecked out E]
   #   rdoc-file=array.c
   #   - join(separator = $,) -> new_string
   # -->
-  # Returns the new string formed by joining the converted elements of `self`; for
-  # each element `element`:
+  # Returns the new string formed by joining the string-converted elements of
+  # `self` with the given `separator` (defaults to <code>$,</code>):
   #
-  # *   Converts recursively using <code>element.join(separator)</code> if
-  #     `element` is a <code>kind_of?(Array)</code>.
-  # *   Otherwise, converts using <code>element.to_s</code>.
+  #     $,                  # => nil
+  #     %w[].join           # => ""
+  #     %w[foo].join        # => "foo"
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a.join              # => "foobarbaz"
+  #     a.join('|')         # => "foo|bar|baz"
+  #     a.join(' :|: ')     # => "foo :|: bar :|: baz"
   #
-  # With no argument given, joins using the output field separator,
-  # <code>$,</code>:
+  # Flattens and joins nested arrays:
   #
-  #     a = [:foo, 'bar', 2]
-  #     $, # => nil
-  #     a.join # => "foobar2"
-  #
-  # With string argument `separator` given, joins using that separator:
-  #
-  #     a = [:foo, 'bar', 2]
-  #     a.join("\n") # => "foo\nbar\n2"
-  #
-  # Joins recursively for nested arrays:
-  #
-  #     a = [:foo, [:bar, [:baz, :bat]]]
-  #     a.join # => "foobarbazbat"
+  #     [:foo, [:bar, [:baz, :bat]]].join # => "foobarbazbat"
   #
   # Related: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).
   #
@@ -2712,7 +2753,7 @@ class Array[unchecked out E]
   #   - pack(template, buffer: nil) -> string
   # -->
   # Formats each element in `self` into a binary string; returns that string. See
-  # [Packed Data](rdoc-ref:language/packed_data.rdoc).
+  # [Packed Data](rdoc-ref:language/packed_data.md).
   #
   def pack: (string fmt, ?buffer: String?) -> String
 
@@ -2832,7 +2873,7 @@ class Array[unchecked out E]
   # If no argument is given, returns an array of 1-element arrays, each containing
   # an element of `self`:
   #
-  #     a.product # => [[0], [1], [2]]
+  #     [0, 1, 2].product # => [[0], [1], [2]]
   #
   # With a block given, calls the block with each combination; returns `self`:
   #
@@ -2954,7 +2995,7 @@ class Array[unchecked out E]
   #
   # If a positive integer argument `size` is given, calls the block with each
   # `size`-tuple repeated combination of the elements of `self`. The number of
-  # combinations is <code>(size+1)(size+2)/2</code>.
+  # combinations is <code>(self.size+size-1)!/(size!*(self.size-1)!)</code>.
   #
   # Examples:
   #
@@ -3114,9 +3155,9 @@ class Array[unchecked out E]
 
   # <!--
   #   rdoc-file=array.c
-  #   - rindex(object) -> integer or nil
+  #   - rindex(object, offset: nil) -> integer or nil
   #   - rindex {|element| ... } -> integer or nil
-  #   - rindex -> new_enumerator
+  #   - rindex(offset: nil) -> new_enumerator
   # -->
   # Returns the index of the last element for which <code>object ==
   # element</code>.
@@ -3136,6 +3177,24 @@ class Array[unchecked out E]
   #     a.rindex {|element| element == 'bar' } # => 3
   #
   # Returns `nil` if the block never returns a truthy value.
+  #
+  # When `offset` is non-negative, begins the search backward at position
+  # `offset`; the returned index is relative to the beginning of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.rindex('bar', offset: 3) # => 3
+  #     a.rindex('bar', offset: 2) # => 1
+  #     a.rindex('bar', offset: 0) # => nil
+  #     a.rindex('bar', offset: 10) # => 3
+  #
+  # With negative integer argument `offset`, selects the search position by
+  # counting backward from the end of `self`:
+  #
+  #     a = [:foo, 'bar', 2, 'bar']
+  #     a.rindex('bar', offset: -1) # => 3
+  #     a.rindex('bar', offset: -2) # => 1
+  #     a.rindex('bar', offset: -3) # => 1
+  #     a.rindex('bar', offset: -4) # => nil
   #
   # When neither an argument nor a block is given, returns a new Enumerator.
   #
@@ -3413,61 +3472,68 @@ class Array[unchecked out E]
   # <!-- rdoc-file=array.c -->
   # Returns elements from `self`; does not modify `self`.
   #
-  # In brief:
+  # **In Brief**
   #
   #     a = [:foo, 'bar', 2]
   #
-  #     # Single argument index: returns one element.
+  #     # Single argument offset: returns one element.
   #     a[0]     # => :foo          # Zero-based index.
   #     a[-1]    # => 2             # Negative index counts backwards from end.
   #
-  #     # Arguments start and length: returns an array.
+  #     # Arguments offset and size: returns an array.
   #     a[1, 2]  # => ["bar", 2]
-  #     a[-2, 2] # => ["bar", 2]    # Negative start counts backwards from end.
+  #     a[-2, 2] # => ["bar", 2]    # Negative offset counts backwards from end.
   #
   #     # Single argument range: returns an array.
   #     a[0..1]  # => [:foo, "bar"]
   #     a[0..-2] # => [:foo, "bar"] # Negative range-begin counts backwards from end.
   #     a[-2..2] # => ["bar", 2]    # Negative range-end counts backwards from end.
   #
-  # When a single integer argument `index` is given, returns the element at offset
-  # `index`:
+  # <strong>Argument `offset`</strong>
+  #
+  # When the single integer argument `offset` is given, returns the element at
+  # offset `offset`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0] # => :foo
   #     a[2] # => 2
   #     a # => [:foo, "bar", 2]
   #
-  # If `index` is negative, counts backwards from the end of `self`:
+  # If `offset` is negative, counts backwards from the end of `self`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[-1] # => 2
   #     a[-2] # => "bar"
   #
-  # If `index` is out of range, returns `nil`.
+  # If `offset` is out of range, returns `nil`.
   #
-  # When two Integer arguments `start` and `length` are given, returns a new array
-  # of size `length` containing successive elements beginning at offset `start`:
+  # <strong>Arguments `offset` and `size`</strong>
+  #
+  # When integer arguments `offset` and `size` are given, returns a new array of
+  # size `size` containing successive elements beginning at offset `offset`:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0, 2] # => [:foo, "bar"]
   #     a[1, 2] # => ["bar", 2]
   #
-  # If <code>start + length</code> is greater than <code>self.length</code>,
-  # returns all elements from offset `start` to the end:
+  # If <code>offset + size</code> is greater than <code>self.size</code>, returns
+  # all elements from offset `offset` to the end:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0, 4] # => [:foo, "bar", 2]
   #     a[1, 3] # => ["bar", 2]
   #     a[2, 2] # => [2]
   #
-  # If <code>start == self.size</code> and <code>length >= 0</code>, returns a new
+  # If <code>offset == self.size</code> and <code>size >= 0</code>, returns a new
   # empty array.
   #
-  # If `length` is negative, returns `nil`.
+  # If `size` is negative, returns `nil`.
   #
-  # When a single Range argument `range` is given, treats <code>range.min</code>
-  # as `start` above and <code>range.size</code> as `length` above:
+  # <strong>Argument `range`</strong>
+  #
+  # When [bounded range](rdoc-ref:Range@Bounded+Ranges) argument `range` is given,
+  # treats <code>range.min</code> as `offset` above and <code>range.size</code> as
+  # `size` above:
   #
   #     a = [:foo, 'bar', 2]
   #     a[0..1] # => [:foo, "bar"]
@@ -3497,6 +3563,36 @@ class Array[unchecked out E]
   #     a[4..1] # => nil
   #     a[4..0] # => nil
   #     a[4..-1] # => nil
+  #
+  # With [beginless range](rdoc-ref:Range@Beginless+Ranges) `range` given,
+  # includes elements up through <code>self[range.end]</code>:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[..0]              # => ["foo"]
+  #     a[..2]              # => ["foo", "bar", "baz"]
+  #     a[..5]              # => ["foo", "bar", "baz"]
+  #     a[..-1]             # => ["foo", "bar", "baz"]
+  #     a[..-3]             # => ["foo"]
+  #     a[..-5]             # => []
+  #
+  # With [endless range](rdoc-ref:Range@Endless+Ranges) `range` given, includes
+  # elements from <code>self[range.begin]</code>:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[0..]              # => ["foo", "bar", "baz"]
+  #     a[2..]              # => ["baz"]
+  #     a[4..]              # => nil
+  #     a[-1..]             # => ["baz"]
+  #     a[-3..]             # => ["foo", "bar", "baz"]
+  #     a[-5..]             # => nil
+  #
+  # With [unbounded range](rdoc-ref:Range@Unbounded+Ranges) `range` given, returns
+  # all elements:
+  #
+  #     a = %w[foo bar baz] # => ["foo", "bar", "baz"]
+  #     a[nil..nil]         # => ["foo", "bar", "baz"]
+  #
+  # <strong>Argument `aseq`</strong>
   #
   # When a single Enumerator::ArithmeticSequence argument `aseq` is given, returns
   # an array of elements corresponding to the indexes produced by the sequence.
@@ -3814,7 +3910,7 @@ class Array[unchecked out E]
   # forms each sub-array into a key-value pair in the new hash:
   #
   #     a = [['foo', 'zero'], ['bar', 'one'], ['baz', 'two']]
-  #     a.to_h # => {"foo"=>"zero", "bar"=>"one", "baz"=>"two"}
+  #     a.to_h # => {"foo" => "zero", "bar" => "one", "baz" => "two"}
   #     [].to_h # => {}
   #
   # With a block given, the block must return a 2-element array; calls the block
@@ -3823,7 +3919,7 @@ class Array[unchecked out E]
   #
   #     a = ['foo', :bar, 1, [2, 3], {baz: 4}]
   #     a.to_h {|element| [element, element.class] }
-  #     # => {"foo"=>String, :bar=>Symbol, 1=>Integer, [2, 3]=>Array, {:baz=>4}=>Hash}
+  #     # => {"foo" => String, bar: Symbol, 1 => Integer, [2, 3] => Array, {baz: 4} => Hash}
   #
   # Related: see [Methods for Converting](rdoc-ref:Array@Methods+for+Converting).
   #
@@ -3862,7 +3958,7 @@ class Array[unchecked out E]
   #   - union(*other_arrays) -> new_array
   # -->
   # Returns a new array that is the union of the elements of `self` and all given
-  # arrays `other_arrays`; items are compared using <code>eql?</code>:
+  # arrays `other_arrays`; items are compared using <code>eql?</code> and `hash`:
   #
   #     [0, 1, 2, 3].union([4, 5], [6, 7]) # => [0, 1, 2, 3, 4, 5, 6, 7]
   #
@@ -3889,15 +3985,15 @@ class Array[unchecked out E]
   # duplicates, the first occurrence always being retained.
   #
   # With no block given, identifies and omits duplicate elements using method
-  # <code>eql?</code> to compare elements:
+  # <code>eql?</code> and `hash` to compare elements:
   #
   #     a = [0, 0, 1, 1, 2, 2]
   #     a.uniq # => [0, 1, 2]
   #
   # With a block given, calls the block for each element; identifies and omits
-  # "duplicate" elements using method <code>eql?</code> to compare *block return
-  # values*; that is, an element is a duplicate if its block return value is the
-  # same as that of a previous element:
+  # "duplicate" elements using method <code>eql?</code> and `hash` to compare
+  # *block return values*; that is, an element is a duplicate if its block return
+  # value is the same as that of a previous element:
   #
   #     a = ['a', 'aa', 'aaa', 'b', 'bb', 'bbb']
   #     a.uniq {|element| element.size } # => ["a", "aa", "aaa"]
@@ -3916,16 +4012,16 @@ class Array[unchecked out E]
   # retained; returns `self` if any elements removed, `nil` otherwise.
   #
   # With no block given, identifies and removes elements using method
-  # <code>eql?</code> to compare elements:
+  # <code>eql?</code> and `hash` to compare elements:
   #
   #     a = [0, 0, 1, 1, 2, 2]
   #     a.uniq! # => [0, 1, 2]
   #     a.uniq! # => nil
   #
   # With a block given, calls the block for each element; identifies and omits
-  # "duplicate" elements using method <code>eql?</code> to compare *block return
-  # values*; that is, an element is a duplicate if its block return value is the
-  # same as that of a previous element:
+  # "duplicate" elements using method <code>eql?</code> and `hash` to compare
+  # *block return values*; that is, an element is a duplicate if its block return
+  # value is the same as that of a previous element:
   #
   #     a = ['a', 'aa', 'aaa', 'b', 'bb', 'bbb']
   #     a.uniq! {|element| element.size } # => ["a", "aa", "aaa"]
@@ -4165,7 +4261,7 @@ class Array[unchecked out E]
   #   - self | other_array -> new_array
   # -->
   # Returns the union of `self` and `other_array`; duplicates are removed; order
-  # is preserved; items are compared using <code>eql?</code>:
+  # is preserved; items are compared using <code>eql?</code> and `hash`:
   #
   #     [0, 1] | [2, 3] # => [0, 1, 2, 3]
   #     [0, 1, 1] | [2, 2, 3] # => [0, 1, 2, 3]

@@ -42,8 +42,8 @@
 #
 # First, what's elsewhere. Class Struct:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here), which
 #     provides dozens of additional methods.
 #
 # See also Data, which is a somewhat similar, but stricter concept for defining
@@ -225,7 +225,7 @@ class Struct[E]
   #     PositionalOnly.new(0, 1)
   #     # => #<struct PositionalOnly foo=0, bar=1>
   #     PositionalOnly.new(bar: 1, foo: 0)
-  #     # => #<struct PositionalOnly foo={:foo=>1, :bar=>2}, bar=nil>
+  #     # => #<struct PositionalOnly foo={foo: 1, bar: 2}, bar=nil>
   #     # Note that no error is raised, but arguments treated as one hash value
   #
   #     # Same as not providing keyword_init:
@@ -271,8 +271,7 @@ class Struct[E]
   #   rdoc-file=struct.c
   #   - self == other -> true or false
   # -->
-  # Returns  `true` if and only if the following are true; otherwise returns
-  # `false`:
+  # Returns whether both the following are true:
   #
   # *   <code>other.class == self.class</code>.
   # *   For each member name `name`, <code>other.name == self.name</code>.
@@ -375,14 +374,14 @@ class Struct[E]
   #     Customer = Struct.new(:name, :address, :zip)
   #     joe = Customer.new("Joe Smith", "123 Maple, Anytown NC", 12345)
   #     h = joe.to_h
-  #     h # => {:name=>"Joe Smith", :address=>"123 Maple, Anytown NC", :zip=>12345}
+  #     h # => {name: "Joe Smith", address: "123 Maple, Anytown NC", zip: 12345}
   #
   # If a block is given, it is called with each name/value pair; the block should
   # return a 2-element array whose elements will become a key/value pair in the
   # returned hash:
   #
   #     h = joe.to_h{|name, value| [name.upcase, value.to_s.upcase]}
-  #     h # => {:NAME=>"JOE SMITH", :ADDRESS=>"123 MAPLE, ANYTOWN NC", :ZIP=>"12345"}
+  #     h # => {NAME: "JOE SMITH", ADDRESS: "123 MAPLE, ANYTOWN NC", ZIP: "12345"}
   #
   # Raises ArgumentError if the block returns an inappropriate value.
   #
@@ -620,8 +619,8 @@ class Struct[E]
   #
   #     Foo = Struct.new(:a)
   #     f = Foo.new(Foo.new({b: [1, 2, 3]}))
-  #     f.dig(:a) # => #<struct Foo a={:b=>[1, 2, 3]}>
-  #     f.dig(:a, :a) # => {:b=>[1, 2, 3]}
+  #     f.dig(:a) # => #<struct Foo a={b: [1, 2, 3]}>
+  #     f.dig(:a, :a) # => {b: [1, 2, 3]}
   #     f.dig(:a, :a, :b) # => [1, 2, 3]
   #     f.dig(:a, :a, :b, 0) # => 1
   #     f.dig(:b, 0) # => nil
@@ -629,8 +628,8 @@ class Struct[E]
   # Given integer argument `n`, returns the object that is specified by `n` and
   # `identifiers`:
   #
-  #     f.dig(0) # => #<struct Foo a={:b=>[1, 2, 3]}>
-  #     f.dig(0, 0) # => {:b=>[1, 2, 3]}
+  #     f.dig(0) # => #<struct Foo a={b: [1, 2, 3]}>
+  #     f.dig(0, 0) # => {b: [1, 2, 3]}
   #     f.dig(0, 0, :b) # => [1, 2, 3]
   #     f.dig(0, 0, :b, 0) # => 1
   #     f.dig(:b, 0) # => nil
@@ -658,12 +657,12 @@ class Struct[E]
   #     Customer = Struct.new(:name, :address, :zip)
   #     joe = Customer.new("Joe Smith", "123 Maple, Anytown NC", 12345)
   #     h = joe.deconstruct_keys([:zip, :address])
-  #     h # => {:zip=>12345, :address=>"123 Maple, Anytown NC"}
+  #     h # => {zip: 12345, address: "123 Maple, Anytown NC"}
   #
   # Returns all names and values if `array_of_names` is `nil`:
   #
   #     h = joe.deconstruct_keys(nil)
-  #     h # => {:name=>"Joseph Smith, Jr.", :address=>"123 Maple, Anytown NC", :zip=>12345}
+  #     h # => {name: "Joseph Smith, Jr.", address: "123 Maple, Anytown NC", zip: 12345}
   #
   def deconstruct_keys: (Array[index & Hash::_Key]? indices) -> Hash[index & Hash::_Key, E]
 end

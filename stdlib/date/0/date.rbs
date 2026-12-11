@@ -722,7 +722,8 @@ class Date
   # -->
   # Returns a date object pointing `other` days after self.  The other should be a
   # numeric value.  If the other is a fractional number, assumes its precision is
-  # at most nanosecond.
+  # at most nanosecond. Passing a fractional number to Date#+ is deprecated; use
+  # DateTime if you need a fractional day.
   #
   #     Date.new(2001,2,3) + 1    #=> #<Date: 2001-02-04 ...>
   #     DateTime.new(2001,2,3) + Rational(1,2)
@@ -741,7 +742,9 @@ class Date
   # If the other is a date object, returns a Rational whose value is the
   # difference between the two dates in days. If the other is a numeric value,
   # returns a date object pointing `other` days before self. If the other is a
-  # fractional number, assumes its precision is at most nanosecond.
+  # fractional number, assumes its precision is at most nanosecond. Passing a
+  # fractional number to Date#- is deprecated; use DateTime if you need a
+  # fractional day.
   #
   #     Date.new(2001,2,3) - 1   #=> #<Date: 2001-02-02 ...>
   #     DateTime.new(2001,2,3) - Rational(1,2)
@@ -923,7 +926,7 @@ class Date
   #
   #     Date.new(2001, 2, 3).asctime # => "Sat Feb  3 00:00:00 2001"
   #
-  # See [asctime](https://linux.die.net/man/3/asctime).
+  # See [asctime](https://man7.org/linux/man-pages/man3/asctime.3p.html).
   #
   def asctime: () -> String
 
@@ -935,7 +938,7 @@ class Date
   #
   #     Date.new(2001, 2, 3).asctime # => "Sat Feb  3 00:00:00 2001"
   #
-  # See [asctime](https://linux.die.net/man/3/asctime).
+  # See [asctime](https://man7.org/linux/man-pages/man3/asctime.3p.html).
   #
   def ctime: () -> String
 
@@ -1234,7 +1237,7 @@ class Date
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
-  #   - new_start(start = Date::ITALY]) -> new_date
+  #   - new_start(start = Date::ITALY) -> new_date
   # -->
   # Returns a copy of `self` with the given `start` value:
   #

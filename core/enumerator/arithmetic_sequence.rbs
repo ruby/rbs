@@ -52,10 +52,10 @@ class Enumerator::ArithmeticSequence < Enumerator[Numeric]
 
   # <!--
   #   rdoc-file=enumerator.c
-  #   - aseq.size -> num or nil
+  #   - aseq.size -> num
   # -->
   # Returns the number of elements in this arithmetic sequence if it is a finite
-  # sequence.  Otherwise, returns `nil`.
+  # sequence. Otherwise, returns Float::INFINITY.
   #
   def size: () -> (Integer | Float)
 

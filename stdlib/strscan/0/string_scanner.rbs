@@ -29,7 +29,7 @@
 # *   <code>match_values_cleared?(scanner)</code>:
 #      Returns whether the scanner's [match
 #     values](rdoc-ref:StringScanner@Match+Values) are cleared.
-# See examples at [helper methods](helper_methods.md).
+# See examples at [helper methods](doc/strscan/helper_methods.md).
 # ## The `StringScanner` Object
 # This code creates a `StringScanner` object
 # (we'll call it simply a *scanner*),
@@ -58,8 +58,8 @@
 #     *   Modifiable explicitly by methods #reset, #terminate, and
 #         #pos=(new_pos).
 #     *   Modifiable implicitly (various traversing methods, among others).
-#     More at [Byte
-#     Position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) below.
+#     More at [Byte Position](rdoc-ref:StringScanner@Byte+Position+Position)
+#     below.
 # *   A *target substring*,
 #      which is a trailing substring of the stored string;
 #      it extends from the current position to the end of the stored string:
@@ -163,8 +163,8 @@
 # The target substring is the part of the [stored
 # string](rdoc-ref:StringScanner@Stored+String)
 # that extends from the current [byte
-# position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) to the end of
-# the stored string;
+# position](rdoc-ref:StringScanner@Byte+Position+Position) to the end of the
+# stored string;
 # it is always either:
 # *   The entire stored string (byte position is zero).
 # *   A trailing substring of the stored string (byte position positive).
@@ -197,8 +197,8 @@
 # The target substring is set whenever:
 # *   The [stored string](rdoc-ref:StringScanner@Stored+String) is set (position
 #     reset to zero; target substring set to stored string).
-# *   The [byte position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
-#     is set (target substring adjusted accordingly).
+# *   The [byte position](rdoc-ref:StringScanner@Byte+Position+Position) is set
+#     (target substring adjusted accordingly).
 # ### Querying the Target Substring
 # This table summarizes (details and examples at the links):
 #   Method  |             Returns
@@ -504,9 +504,8 @@ class StringScanner
   #   rdoc-file=ext/strscan/strscan.c
   #   - beginning_of_line? -> true or false
   # -->
-  # Returns whether the
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) is at the
-  # beginning of a line;
+  # Returns whether the [position](rdoc-ref:StringScanner@Byte+Position+Position)
+  # is at the beginning of a line;
   # that is, at the beginning of the [stored
   # string](rdoc-ref:StringScanner@Stored+String)
   # or immediately after a newline:
@@ -560,14 +559,12 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - charpos()
+  #   - charpos -> character_position
   # -->
-  # call-seq:
-  #  charpos -> character_position
   # Returns the [character position](rdoc-ref:StringScanner@Character+Position)
   # (initially zero),
   # which may be different from the [byte
-  # position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  # position](rdoc-ref:StringScanner@Byte+Position+Position)
   # given by method #pos:
   #     scanner = StringScanner.new(HIRAGANA_TEXT)
   # scanner.string # => "こんにちは"
@@ -632,15 +629,14 @@ class StringScanner
   #   - check_until(pattern) -> substring or nil
   # -->
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
-  # anywhere (at any
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29))
+  # anywhere (at any [position](rdoc-ref:StringScanner@Byte+Position+Position))
   # in the [target substring](rdoc-ref:StringScanner@Target+Substring);
   # does not modify the [positions](rdoc-ref:StringScanner@Positions).
   # If the match succeeds:
   # *   Sets all [match values](rdoc-ref:StringScanner@Match+Values).
   # *   Returns the matched substring,
   #      which extends from the current
-  #     [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  #     [position](rdoc-ref:StringScanner@Byte+Position+Position)
   #      to the end of the matched substring.
   #     scanner = StringScanner.new('foobarbazbatbam')
   # scanner.pos = 6
@@ -702,8 +698,7 @@ class StringScanner
   #   rdoc-file=ext/strscan/strscan.c
   #   - eos? -> true or false
   # -->
-  # Returns whether the
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  # Returns whether the [position](rdoc-ref:StringScanner@Byte+Position+Position)
   # is at the end of the [stored string](rdoc-ref:StringScanner@Stored+String):
   #     scanner = StringScanner.new('foobarbaz')
   # scanner.eos? # => false
@@ -719,14 +714,13 @@ class StringScanner
   #   - exist?(pattern) -> byte_offset or nil
   # -->
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
-  # anywhere (at any
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29))
+  # anywhere (at any [position](rdoc-ref:StringScanner@Byte+Position+Position))
   # n the [target substring](rdoc-ref:StringScanner@Target+Substring);
   # does not modify the [positions](rdoc-ref:StringScanner@Positions).
   # If the match succeeds:
   # *   Returns a byte offset:
   #      the distance in bytes between the current
-  #     [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  #     [position](rdoc-ref:StringScanner@Byte+Position+Position)
   #      and the end of the matched substring.
   # *   Sets all [match values](rdoc-ref:StringScanner@Match+Values).
   #     scanner = StringScanner.new('foobarbazbatbam')
@@ -773,17 +767,15 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - get_byte()
+  #   - get_byte -> byte_as_character or nil
   # -->
-  # call-seq:
-  #  get_byte -> byte_as_character or nil
   # Returns the next byte, if available:
-  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+Position)
   #      is not at the end of the [stored
   #     string](rdoc-ref:StringScanner@Stored+String):
   #     *   Returns the next byte.
   #     *   Increments the [byte
-  #         position](rdoc-ref:StringScanner@Byte+Position+-28Position-29).
+  #         position](rdoc-ref:StringScanner@Byte+Position+Position).
   #     *   Adjusts the [character
   #         position](rdoc-ref:StringScanner@Character+Position).
   #         scanner = StringScanner.new(HIRAGANA_TEXT)
@@ -804,19 +796,17 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - getch()
+  #   - getch -> character or nil
   # -->
-  # call-seq:
-  #  getch -> character or nil
   # Returns the next (possibly multibyte) character,
   # if available:
-  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+Position)
   #      is at the beginning of a character:
   #     *   Returns the character.
   #     *   Increments the [character
   #         position](rdoc-ref:StringScanner@Character+Position) by 1.
   #     *   Increments the [byte
-  #         position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
+  #         position](rdoc-ref:StringScanner@Byte+Position+Position)
   #          by the size (in bytes) of the character.
   #         scanner = StringScanner.new(HIRAGANA_TEXT)
   # scanner.string                                # => "こんにちは"
@@ -827,8 +817,8 @@ class StringScanner
   # [scanner.getch, scanner.pos, scanner.charpos] # => ["は", 15, 5]
   # [scanner.getch, scanner.pos, scanner.charpos] # => [nil, 15, 5]
   #
-  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) is
-  #     within a multi-byte character
+  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+Position) is within
+  #     a multi-byte character
   #      (that is, not at its beginning),
   #      behaves like #get_byte (returns a 1-byte character):
   #         scanner.pos = 1
@@ -836,8 +826,8 @@ class StringScanner
   # [scanner.getch, scanner.pos, scanner.charpos] # => ["\x93", 3, 1]
   # [scanner.getch, scanner.pos, scanner.charpos] # => ["ん", 6, 2]
   #
-  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) is
-  #     at the end of the [stored string](rdoc-ref:StringScanner@Stored+String),
+  # *   If the [position](rdoc-ref:StringScanner@Byte+Position+Position) is at the
+  #     end of the [stored string](rdoc-ref:StringScanner@Stored+String),
   #      returns `nil` and does not modify the positions:
   #         scanner.terminate
   # [scanner.getch, scanner.pos, scanner.charpos] # => [nil, 15, 5]
@@ -849,8 +839,7 @@ class StringScanner
   #   - inspect -> string
   # -->
   # Returns a string representation of `self` that may show:
-  # 1.  The current
-  #     [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29).
+  # 1.  The current [position](rdoc-ref:StringScanner@Byte+Position+Position).
   # 2.  The size (in bytes) of the [stored
   #     string](rdoc-ref:StringScanner@Stored+String).
   # 3.  The substring preceding the current position.
@@ -872,7 +861,7 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - match?(pattern) -> updated_position or nil
+  #   - match?(pattern) -> match_size or nil
   # -->
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
   # at the beginning of the [target
@@ -977,8 +966,8 @@ class StringScanner
   #   rdoc-file=ext/strscan/strscan.c
   #   - named_captures -> hash
   # -->
-  # Returns the array of captured match values at indexes (1..)
-  # if the most recent match attempt succeeded, or nil otherwise;
+  # Returns a hash of named captures for the most recent regexp match,
+  # or an empty hash if there are no named captures;
   # see [Captured Match Values](rdoc-ref:StringScanner@Captured+Match+Values):
   #     scanner = StringScanner.new('Fri Dec 12 1975 14:39')
   # scanner.named_captures # => {}
@@ -1023,10 +1012,8 @@ class StringScanner
   def peek_byte: () -> Integer?
 
   # <!-- rdoc-file=ext/strscan/strscan.c -->
-  # call-seq:
-  #  pos -> byte_position
   # Returns the integer [byte
-  # position](rdoc-ref:StringScanner@Byte+Position+-28Position-29),
+  # position](rdoc-ref:StringScanner@Byte+Position+Position),
   # which may be different from the [character
   # position](rdoc-ref:StringScanner@Character+Position):
   #     scanner = StringScanner.new(HIRAGANA_TEXT)
@@ -1039,11 +1026,8 @@ class StringScanner
   def pointer: () -> Integer
 
   # <!-- rdoc-file=ext/strscan/strscan.c -->
-  # call-seq:
-  #  pos = n -> n
-  #  pointer = n -> n
-  # Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
-  # and the [character position](rdoc-ref:StringScanner@Positions);
+  # Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+Position) and
+  # the [character position](rdoc-ref:StringScanner@Positions);
   # returns `n`.
   # Does not affect [match values](rdoc-ref:StringScanner@Match+Values).
   # For non-negative `n`, sets the position to `n`:
@@ -1064,12 +1048,10 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - pos()
+  #   - pos -> byte_position
   # -->
-  # call-seq:
-  #  pos -> byte_position
   # Returns the integer [byte
-  # position](rdoc-ref:StringScanner@Byte+Position+-28Position-29),
+  # position](rdoc-ref:StringScanner@Byte+Position+Position),
   # which may be different from the [character
   # position](rdoc-ref:StringScanner@Character+Position):
   #     scanner = StringScanner.new(HIRAGANA_TEXT)
@@ -1083,13 +1065,11 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - pos=(p1)
+  #   - pos = n -> n
+  #   - pointer = n -> n
   # -->
-  # call-seq:
-  #  pos = n -> n
-  #  pointer = n -> n
-  # Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
-  # and the [character position](rdoc-ref:StringScanner@Positions);
+  # Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+Position) and
+  # the [character position](rdoc-ref:StringScanner@Positions);
   # returns `n`.
   # Does not affect [match values](rdoc-ref:StringScanner@Match+Values).
   # For non-negative `n`, sets the position to `n`:
@@ -1152,8 +1132,8 @@ class StringScanner
   #   rdoc-file=ext/strscan/strscan.c
   #   - reset -> self
   # -->
-  # Sets both [byte position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)
-  # and [character position](rdoc-ref:StringScanner@Character+Position) to zero,
+  # Sets both [byte position](rdoc-ref:StringScanner@Byte+Position+Position) and
+  # [character position](rdoc-ref:StringScanner@Character+Position) to zero,
   # and clears [match values](rdoc-ref:StringScanner@Match+Values);
   # returns +self+:
   #     scanner = StringScanner.new('foobarbaz')
@@ -1176,7 +1156,7 @@ class StringScanner
   # -->
   # Returns the 'rest' of the [stored
   # string](rdoc-ref:StringScanner@Stored+String) (all after the current
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)),
+  # [position](rdoc-ref:StringScanner@Byte+Position+Position)),
   # which is the [target substring](rdoc-ref:StringScanner@Target+Substring):
   #     scanner = StringScanner.new('foobarbaz')
   # scanner.rest # => "foobarbaz"
@@ -1221,17 +1201,15 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - scan(p1)
+  #   - scan(pattern) -> substring or nil
   # -->
-  # call-seq:
-  #  scan(pattern) -> substring or nil
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
   # at the beginning of the [target
   # substring](rdoc-ref:StringScanner@Target+Substring).
   # If the match succeeds:
   # *   Returns the matched substring.
   # *   Increments the [byte
-  #     position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) by
+  #     position](rdoc-ref:StringScanner@Byte+Position+Position) by
   #     <code>substring.bytesize</code>,
   #      and may increment the [character
   #     position](rdoc-ref:StringScanner@Character+Position).
@@ -1273,7 +1251,7 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - scan_byte -> integer_byte
+  #   - scan_byte -> integer_byte or nil
   # -->
   # Scans one byte and returns it as an integer. This method is not multibyte
   # character sensitive. See also: #getch.
@@ -1295,34 +1273,45 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/lib/strscan/strscan.rb
-  #   - scan_integer(base: 10)
+  #   - scan_integer(base: 10) -> integer or nil
   # -->
-  # If `base` isn't provided or is `10`, then it is equivalent to calling
-  # <code>#scan</code> with a `[+-]?d+` pattern, and returns an Integer or nil.
+  # Returns an integer scanned from `self`,
+  # beginning at the current position;
+  # returns `nil` if no such integer was available.
+  # When `base` is `10` (the default),
+  # equivalent to calling #scan with argument +pattern+
+  # as <code>'[+-]?\d+'</code>:
+  #     scanner = StringScanner.new('Form 27B/6')
+  # scanner.scan_integer # => nil # No integer at position 0.
+  # scanner.pos = 5
+  # scanner.scan_integer # => 27
+  # scanner.matched      # => "27"
+  # scanner.pos          # => 7
   #
-  # If `base` is `16`, then it is equivalent to calling <code>#scan</code> with a
-  # `[+-]?(0x)?[0-9a-fA-F]+` pattern, and returns an Integer or nil.
+  # When `base` is `16` (the only other value allowed),
+  # equivalent to calling #scan with argument `pattern`
+  # as <code>'[+-]?(0x)?[0-9a-fA-F]+'</code>:
+  #     scanner.pos = 5
+  # scanner.scan_integer(base: 16) # => 635
+  # scanner.matched                # => "27B"
+  # scanner.pos                    # => 8
   #
-  # The scanned string must be encoded with an ASCII compatible encoding,
-  # otherwise Encoding::CompatibilityError will be raised.
+  # Raises Encoding::CompatibilityError if `self` does not have
+  # an ASCII compatible encoding.
   #
   def scan_integer: (?base: Integer) -> Integer?
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - scan_until(p1)
+  #   - scan_until(pattern) -> substring or nil
   # -->
-  # call-seq:
-  #  scan_until(pattern) -> substring or nil
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
-  # anywhere (at any
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)) in the
-  # [target substring](rdoc-ref:StringScanner@Target+Substring).
+  # anywhere (at any [position](rdoc-ref:StringScanner@Byte+Position+Position)) in
+  # the [target substring](rdoc-ref:StringScanner@Target+Substring).
   # If the match attempt succeeds:
   # *   Sets [match values](rdoc-ref:StringScanner@Match+Values).
-  # *   Sets the [byte
-  #     position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) to the end
-  #     of the matched substring;
+  # *   Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+Position) to
+  #     the end of the matched substring;
   #      may adjust the [character
   #     position](rdoc-ref:StringScanner@Character+Position).
   # *   Returns the matched substring.
@@ -1395,16 +1384,14 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - skip(p1)
+  #   - skip(pattern) -> match_size or nil
   # -->
-  # call-seq:
-  #  skip(pattern) match_size or nil
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
   # at the beginning of the [target
   # substring](rdoc-ref:StringScanner@Target+Substring);
   # If the match succeeds:
   # *   Increments the [byte
-  #     position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) by
+  #     position](rdoc-ref:StringScanner@Byte+Position+Position) by
   #     substring.bytesize,
   #      and may increment the [character
   #     position](rdoc-ref:StringScanner@Character+Position).
@@ -1443,17 +1430,17 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - skip_until(p1)
+  #   - skip_until(pattern) -> matched_substring_size or nil
   # -->
-  # call-seq:
-  #  skip_until(pattern) -> matched_substring_size or nil
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
-  # anywhere (at any
-  # [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29)) in the
-  # [target substring](rdoc-ref:StringScanner@Target+Substring);
-  # does not modify the positions.
+  # anywhere (at any [position](rdoc-ref:StringScanner@Byte+Position+Position)) in
+  # the [target substring](rdoc-ref:StringScanner@Target+Substring).
   # If the match attempt succeeds:
   # *   Sets [match values](rdoc-ref:StringScanner@Match+Values).
+  # *   Sets the [byte position](rdoc-ref:StringScanner@Byte+Position+Position) to
+  #     the end of the matched substring;
+  #      may adjust the [character
+  #     position](rdoc-ref:StringScanner@Character+Position).
   # *   Returns the size of the matched substring.
   #     scanner = StringScanner.new(HIRAGANA_TEXT)
   # scanner.string           # => "こんにちは"
@@ -1484,6 +1471,7 @@ class StringScanner
   # If the match attempt fails:
   # *   Clears match values.
   # *   Returns `nil`.
+  # *   Does not update positions.
   #     scanner.skip_until(/nope/)     # => nil
   # match_values_cleared?(scanner) # => true
   #
@@ -1533,10 +1521,8 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
-  #   - terminate()
+  #   - terminate -> self
   # -->
-  # call-seq:
-  #  terminate -> self
   # Sets the scanner to end-of-string;
   # returns +self+:
   # *   Sets both [positions](rdoc-ref:StringScanner@Positions) to end-of-stream.
@@ -1567,8 +1553,8 @@ class StringScanner
   #   rdoc-file=ext/strscan/strscan.c
   #   - unscan -> self
   # -->
-  # Sets the [position](rdoc-ref:StringScanner@Byte+Position+-28Position-29) to
-  # its value previous to the recent successful
+  # Sets the [position](rdoc-ref:StringScanner@Byte+Position+Position) to its
+  # value previous to the recent successful
   # [match](rdoc-ref:StringScanner@Matching) attempt:
   #     scanner = StringScanner.new('foobarbaz')
   # scanner.scan(/foo/)

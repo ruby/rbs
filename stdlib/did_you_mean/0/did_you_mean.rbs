@@ -34,11 +34,11 @@
 #     # => KeyError: key not found: :fooo
 #     #    Did you mean?  :foo
 #
-# ## Disabling `did_you_mean`
+# ## Disabling DidYouMean
 #
-# Occasionally, you may want to disable the `did_you_mean` gem for e.g.
-# debugging issues in the error object itself. You can disable it entirely by
-# specifying <code>--disable-did_you_mean</code> option to the `ruby` command:
+# Occasionally, you may want to disable the DidYouMean gem for e.g. debugging
+# issues in the error object itself. You can disable it entirely by specifying
+# <code>--disable-did_you_mean</code> option to the `ruby` command:
 #
 #     $ ruby --disable-did_you_mean -e "1.zeor?"
 #     -e:1:in `<main>': undefined method `zeor?' for 1:Integer (NameError)

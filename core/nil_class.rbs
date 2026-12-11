@@ -56,7 +56,7 @@ class NilClass
   # -->
   # Returns `true` or `false`.
   #
-  # Like Object#==, if `object` is an instance of Object (and not an instance of
+  # Like Object#==, if `other` is an instance of Object (and not an instance of
   # one of its many subclasses).
   #
   # This method is commonly overridden by those subclasses, to provide meaningful

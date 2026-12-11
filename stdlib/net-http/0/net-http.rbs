@@ -14,9 +14,8 @@ module Net
   #
   # *   [Hypertext Transfer
   #     Protocol](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol).
-  # *   [Technical
-  #     overview](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Techni
-  #     cal_overview).
+  # *   [Technology](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Tec
+  #     hnology).
   #
   # ## About the Examples
   #
@@ -83,9 +82,8 @@ module Net
   # *   If performance is important, consider using sessions, which lower request
   #     overhead. This [session](rdoc-ref:Net::HTTP@Sessions) has multiple
   #     requests for [HTTP
-  #     methods](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Request
-  #     _methods) and [WebDAV
-  #     methods](https://en.wikipedia.org/wiki/WebDAV#Implementation):
+  #     methods](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Method)
+  #     and [WebDAV methods](https://en.wikipedia.org/wiki/WebDAV#Implementation):
   #
   #         Net::HTTP.start(hostname) do |http|
   #           # Session started automatically before block execution.
@@ -94,6 +92,7 @@ module Net
   #           body = 'Some text'
   #           http.post(path, body)  # Can also have a block.
   #           http.put(path, body)
+  #           http.query(path, body) # Can also have a block.
   #           http.delete(path)
   #           http.options(path)
   #           http.trace(path)
@@ -212,8 +211,8 @@ module Net
   # single request:
   #
   # *   [HTTP
-  #     methods](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Request
-  #     _methods):
+  #     methods](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Method)
+  #     :
   #
   #     *   #get, #request_get: GET.
   #     *   #head, #request_head: HEAD.
@@ -222,6 +221,7 @@ module Net
   #     *   #options: OPTIONS.
   #     *   #trace: TRACE.
   #     *   #patch: PATCH.
+  #     *   #query, #request_query: QUERY.
   #
   # *   [WebDAV methods](https://en.wikipedia.org/wiki/WebDAV#Implementation):
   #
@@ -462,8 +462,8 @@ module Net
   # has header <code>'Content-Range'</code>.
   #
   # Otherwise decompression (or not) depends on the value of header
-  # [Content-Encoding](https://en.wikipedia.org/wiki/List_of_HTTP_header_fields#co
-  # ntent-encoding-response-header):
+  # [Content-Encoding](https://en.wikipedia.org/wiki/List_of_HTTP_header_fields#Co
+  # ntent-Encoding_2):
   #
   # *   <code>'deflate'</code>, <code>'gzip'</code>, or <code>'x-gzip'</code>:
   #     decompresses the body and deletes the header.
@@ -475,7 +475,9 @@ module Net
   #
   # First, what's elsewhere. Class Net::HTTP:
   #
-  # *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
+  # *   Inherits from [class
+  #     Object](https://docs.ruby-lang.org/en/master/Object.html#class-object-what
+  #     s-here).
   #
   # This is a categorized summary of methods and attributes.
   #
@@ -561,6 +563,8 @@ module Net
   #     returns a response object.
   # *   [#put](rdoc-ref:Net::HTTP#put): Sends a PUT request and returns a response
   #     object.
+  # *   [#query](rdoc-ref:Net::HTTP#query): Sends a QUERY request and returns a
+  #     response object.
   # *   [#request](rdoc-ref:Net::HTTP#request): Sends a request and returns a
   #     response object.
   # *   [#request_get](rdoc-ref:Net::HTTP#request_get): Sends a GET request and
@@ -1116,8 +1120,8 @@ module Net
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets whether to determine the proxy from environment variable
-    # '<code>ENV['http_proxy']</code>'; see {Proxy Using
-    # [ENV]('http_proxy')}[Net::HTTP@Proxy+Using+-27ENV-5B-27http_proxy-27-5D-27].
+    # '<code>ENV['http_proxy']</code>'; see [Proxy Using
+    # ENV](rdoc-ref:Net::HTTP@Proxy+Using+ENVHTTPProxy).
     #
     attr_writer proxy_from_env: untyped
 
@@ -1246,6 +1250,11 @@ module Net
     # Net::ReadTimeout, IOError, EOFError, Errno::ECONNRESET, Errno::ECONNABORTED,
     # Errno::EPIPE, OpenSSL::SSL::SSLError, Timeout::Error. The initial value is 1.
     #
+    # A request whose body comes from an IO, set through
+    # Net::HTTPGenericRequest#body_stream= or as a value given to
+    # Net::HTTPHeader#set_form, is not retried: the first attempt may have read from
+    # the IO, so a retry would send only what is left.
+    #
     # Argument `retries` must be a non-negative numeric value:
     #
     #     http = Net::HTTP.new(hostname)
@@ -1357,15 +1366,16 @@ module Net
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns the available SSL ciphers. See
-    # [OpenSSL::SSL::SSLContext#ciphers=](OpenSSL::SSL::SSL::Context#ciphers=).
+    # [OpenSSL::SSL::SSLContext#ciphers=](rdoc-ref:OpenSSL::SSL::SSLContext#ciphers=
+    # ).
     #
     attr_accessor ciphers: untyped
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns the extra X509 certificates to be added to the certificate
     # chain. See
-    # [OpenSSL::SSL::SSLContext#add_certificate](OpenSSL::SSL::SSL::Context#add_cert
-    # ificate).
+    # [OpenSSL::SSL::SSLContext#add_certificate](rdoc-ref:OpenSSL::SSL::SSLContext#a
+    # dd_certificate).
     #
     attr_accessor extra_chain_cert: untyped
 
@@ -1381,22 +1391,22 @@ module Net
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns the SSL version. See
-    # [OpenSSL::SSL::SSLContext#ssl_version=](OpenSSL::SSL::SSL::Context#ssl_version
-    # =).
+    # [OpenSSL::SSL::SSLContext#ssl_version=](rdoc-ref:OpenSSL::SSL::SSLContext#ssl_
+    # version=).
     #
     attr_accessor ssl_version: untyped
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns the minimum SSL version. See
-    # [OpenSSL::SSL::SSLContext#min_version=](OpenSSL::SSL::SSL::Context#min_version
-    # =).
+    # [OpenSSL::SSL::SSLContext#min_version=](rdoc-ref:OpenSSL::SSL::SSLContext#min_
+    # version=).
     #
     attr_accessor min_version: untyped
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns the maximum SSL version. See
-    # [OpenSSL::SSL::SSLContext#max_version=](OpenSSL::SSL::SSL::Context#max_version
-    # =).
+    # [OpenSSL::SSL::SSLContext#max_version=](rdoc-ref:OpenSSL::SSL::SSLContext#max_
+    # version=).
     #
     attr_accessor max_version: untyped
 
@@ -1420,8 +1430,8 @@ module Net
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets or returns whether to verify that the server certificate is valid for the
     # hostname. See
-    # [OpenSSL::SSL::SSLContext#verify_hostname=](OpenSSL::SSL::SSL::Context#verify_
-    # hostname=).
+    # [OpenSSL::SSL::SSLContext#verify_hostname=](rdoc-ref:OpenSSL::SSL::SSLContext#
+    # verify_hostname).
     #
     attr_accessor verify_hostname: untyped
 
@@ -2795,6 +2805,11 @@ module Net
     #     res = Net::HTTP.get_response(hostname, '/todos/1')
     #     res.content_length # => nil
     #
+    # The value must consist of digits only. Multiple <code>'Content-Length'</code>
+    # values are accepted only when they are all identical; otherwise
+    # Net::HTTPHeaderSyntaxError is raised. See [RFC 9110 Section
+    # 8.6](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.6).
+    #
     def content_length: () -> (nil | Integer)
 
     # <!--
@@ -2823,14 +2838,19 @@ module Net
     #   rdoc-file=lib/net/http/header.rb
     #   - chunked?()
     # -->
-    # Returns `true` if field <code>'Transfer-Encoding'</code> exists and has value
-    # <code>'chunked'</code>, `false` otherwise; see [Transfer-Encoding response
+    # Returns `true` if field <code>'Transfer-Encoding'</code> exists and has
+    # <code>'chunked'</code> as its final transfer coding, `false` otherwise; see
+    # [Transfer-Encoding response
     # header](https://en.wikipedia.org/wiki/List_of_HTTP_header_fields#transfer-enco
     # ding-response-header):
     #
     #     res = Net::HTTP.get_response(hostname, '/todos/1')
     #     res['Transfer-Encoding'] # => "chunked"
     #     res.chunked?             # => true
+    #
+    # <code>'gzip, chunked'</code> is chunked but <code>'chunked, gzip'</code> is
+    # not, because only the final transfer coding frames the message. See [RFC 9112
+    # Section 6.3](https://www.rfc-editor.org/rfc/rfc9112.html#section-6.3).
     #
     def chunked?: () -> bool
 
@@ -3235,6 +3255,7 @@ module Net
   # *   Net::HTTP::Options
   # *   Net::HTTP::Trace
   # *   Net::HTTP::Patch
+  # *   Net::HTTP::Query
   #
   # Subclasses for WebDAV requests:
   #
@@ -3280,12 +3301,9 @@ module Net
   #
   # *   Request body: optional.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): yes.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): yes.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): yes.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): yes.
   #
   # Related:
   #
@@ -3319,12 +3337,9 @@ module Net
   #
   # *   Request body: optional.
   # *   Response body: no.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): yes.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): yes.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): yes.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): yes.
   #
   # Related:
   #
@@ -3360,12 +3375,9 @@ module Net
   #
   # *   Request body: yes.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): no.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): no.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): yes.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): no.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): no.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): yes.
   #
   # Related:
   #
@@ -3402,12 +3414,9 @@ module Net
   #
   # *   Request body: yes.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): no.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): no.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): no.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): no.
   #
   # Related:
   #
@@ -3442,12 +3451,9 @@ module Net
   #
   # *   Request body: optional.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): no.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): no.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): no.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): no.
   #
   # Related:
   #
@@ -3480,12 +3486,9 @@ module Net
   #
   # *   Request body: optional.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): yes.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): no.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): yes.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): no.
   #
   # Related:
   #
@@ -3518,12 +3521,9 @@ module Net
   #
   # *   Request body: no.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): yes.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): yes.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): no.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): yes.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): yes.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): no.
   #
   # Related:
   #
@@ -3559,12 +3559,9 @@ module Net
   #
   # *   Request body: yes.
   # *   Response body: yes.
-  # *   [Safe](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Safe_meth
-  #     ods): no.
-  # *   [Idempotent](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Ide
-  #     mpotent_methods): no.
-  # *   [Cacheable](https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol#Cach
-  #     eable_methods): no.
+  # *   [Safe](https://en.wikipedia.org/wiki/HTTP#Safe_method): no.
+  # *   [Idempotent](https://en.wikipedia.org/wiki/HTTP#Idempotent_method): no.
+  # *   [Cacheable](https://en.wikipedia.org/wiki/HTTP#Cacheable_method): no.
   #
   # Related:
   #

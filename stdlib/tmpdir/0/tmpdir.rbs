@@ -44,8 +44,8 @@ class Dir
   #     Dir.mktmpdir(nil, "/var/tmp") {|dir| dir is "/var/tmp/d..." }
   #
   # If a block is given, it is yielded with the path of the directory. The
-  # directory and its contents are removed using FileUtils.remove_entry before
-  # Dir.mktmpdir returns. The value of the block is returned.
+  # directory and its contents are removed using FileUtils.remove_entry with force
+  # before Dir.mktmpdir returns. The value of the block is returned.
   #
   #     Dir.mktmpdir {|dir|
   #       # use the directory...

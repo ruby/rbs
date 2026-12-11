@@ -574,18 +574,17 @@ class Addrinfo
   #
   def socktype: () -> Integer
 
-  # <!-- rdoc-file=ext/socket/raddrinfo.c -->
-  # returns the socket address as packed struct sockaddr string.
-  #
-  #     Addrinfo.tcp("localhost", 80).to_sockaddr
-  #     #=> "\x02\x00\x00P\x7F\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00"
+  # <!--
+  #   rdoc-file=ext/socket/raddrinfo.c
+  #   - addrinfo.to_s => string
+  # -->
+  # Deprecated at 1.9.2.  Do not use.
   #
   def to_s: () -> String
 
   # <!--
   #   rdoc-file=ext/socket/raddrinfo.c
   #   - addrinfo.to_sockaddr => string
-  #   - addrinfo.to_s => string
   # -->
   # returns the socket address as packed struct sockaddr string.
   #

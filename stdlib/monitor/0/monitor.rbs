@@ -114,7 +114,14 @@ class Monitor
   def wait_for_cond: (::MonitorMixin::ConditionVariable, Numeric? timeout) -> bool
 end
 
-# <!-- rdoc-file=ext/monitor/lib/monitor.rb -->
+# <!-- rdoc-file=lib/monitor.rb -->
+# # monitor.rb
+#
+# Copyright (C) 2001  Shugo Maeda <shugo@ruby-lang.org>
+#
+# This library is distributed under the terms of the Ruby license. You can
+# freely distribute/modify this library.
+#
 # In concurrent programming, a monitor is an object or module intended to be
 # used safely by more than one thread. The defining characteristic of a monitor
 # is that its methods are executed with mutual exclusion. That is, at each point
@@ -201,7 +208,7 @@ module MonitorMixin
   def self.extend_object: (untyped obj) -> untyped
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_enter()
   # -->
   # Enters exclusive section.
@@ -209,7 +216,7 @@ module MonitorMixin
   def mon_enter: () -> nil
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_exit()
   # -->
   # Leaves exclusive section.
@@ -217,7 +224,7 @@ module MonitorMixin
   def mon_exit: () -> nil
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_locked?()
   # -->
   # Returns true if this monitor is locked by any thread
@@ -225,7 +232,7 @@ module MonitorMixin
   def mon_locked?: () -> bool
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_owned?()
   # -->
   # Returns true if this monitor is locked by current thread.
@@ -233,7 +240,7 @@ module MonitorMixin
   def mon_owned?: () -> bool
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_synchronize(&b)
   # -->
   # Enters exclusive section and executes the block.  Leaves the exclusive section
@@ -242,7 +249,7 @@ module MonitorMixin
   def mon_synchronize: [T] () { () -> T } -> T
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_try_enter()
   # -->
   # Attempts to enter exclusive section.  Returns `false` if lock fails.
@@ -250,7 +257,7 @@ module MonitorMixin
   def mon_try_enter: () -> bool
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - new_cond()
   # -->
   # Creates a new MonitorMixin::ConditionVariable associated with the Monitor
@@ -265,7 +272,7 @@ module MonitorMixin
   #
   alias synchronize mon_synchronize
 
-  # <!-- rdoc-file=ext/monitor/lib/monitor.rb -->
+  # <!-- rdoc-file=lib/monitor.rb -->
   # For backward compatibility
   #
   alias try_mon_enter mon_try_enter
@@ -273,7 +280,7 @@ module MonitorMixin
   private
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - new(...)
   # -->
   # Use `extend MonitorMixin` or `include MonitorMixin` instead of this
@@ -283,7 +290,7 @@ module MonitorMixin
   def initialize: (*untyped) { (*untyped) -> untyped } -> void
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_check_owner()
   # -->
   # Ensures that the MonitorMixin is owned by the current thread, otherwise raises
@@ -292,7 +299,7 @@ module MonitorMixin
   def mon_check_owner: () -> nil
 
   # <!--
-  #   rdoc-file=ext/monitor/lib/monitor.rb
+  #   rdoc-file=lib/monitor.rb
   #   - mon_initialize()
   # -->
   # Initializes the MonitorMixin after being included in a class or when an object
