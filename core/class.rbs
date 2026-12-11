@@ -152,7 +152,7 @@ class Class < Module
   #     New subclass: Bar
   #     New subclass: Baz
   #
-  private def inherited: (Class subclass) -> void
+  private def inherited: (instance subclass) -> void
 
   # <!--
   #   rdoc-file=object.c
