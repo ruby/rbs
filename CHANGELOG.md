@@ -1,25 +1,16 @@
 # CHANGELOG
 
-## 4.3.0.pre.2 (2026-12-09)
+## 4.3.0 (2026-12-11)
+
+RBS 4.3 allows `singleton(C)` as a module self type, and adds the `--inline` option to the `rbs` command to load inline RBS declarations from Ruby files. `DefinitionBuilder` resolves the methods of a definition on demand, which saves memory and time with large signatures.
+
+Many core and standard library signatures get missing methods, arguments, and overloads, and more accurate types. This release also fixes an out-of-bounds read in the parser (#3108).
 
 ### Signature updates
+
+**Updated classes/modules/methods:** `ARGF`, `Addrinfo`, `Array`, `BasicSocket`, `Binding`, `Data`, `Date`, `Date::Error`, `DateTime`, `Digest`, `Digest::SHA2`, `Dir`, `ERB`, `ERB::Escape`, `ERB::Util`, `Encoding`, `Encoding::Converter`, `Enumerable`, `Enumerator`, `Enumerator::Lazy`, `Exception`, `Fcntl`, `Fiber`, `File`, `FileUtils`, `Find`, `Float`, `Forwardable`, `GC`, `Gem`, `Gem::Package`, `Gem::Package::TarHeader`, `Gem::Package::TarReader`, `Gem::Package::TarReader::Entry`, `Hash`, `IO`, `IO::Buffer`, `IPAddr`, `Integer`, `JSON`, `JSON::Coder`, `JSON::Fragment`, `JSON::GeneratorError`, `JSON::ParserError`, `Kernel`, `Marshal`, `MatchData`, `Method`, `Net::HTTP`, `Net::HTTPGenericRequest`, `Net::HTTPServerException`, `Net::ReadLimitExceeded`, `Numeric`, `Object`, `ObjectSpace`, `ObjectSpace::WeakMap`, `Open3`, `OpenSSL::BN`, `OpenSSL::Buffering`, `OpenSSL::Cipher`, `OpenSSL::Cipher::AuthTagError`, `OpenSSL::Cipher::Cipher`, `OpenSSL::Digest`, `OpenSSL::Digest::Digest`, `OpenSSL::OpenSSLError`, `OpenSSL::PKCS12`, `OpenSSL::PKCS7`, `OpenSSL::PKey`, `OpenSSL::PKey::DH`, `OpenSSL::PKey::DSA`, `OpenSSL::PKey::EC`, `OpenSSL::PKey::EC::Point`, `OpenSSL::PKey::PKey`, `OpenSSL::PKey::RSA`, `OpenSSL::Provider`, `OpenSSL::Provider::ProviderError`, `OpenSSL::SSL`, `OpenSSL::SSL::SSLContext`, `OpenSSL::SSL::SSLSocket`, `OpenSSL::SSL::SocketForwarder`, `OpenSSL::Timestamp::Request`, `OpenSSL::Timestamp::Response`, `OpenSSL::Timestamp::TokenInfo`, `OpenSSL::X509::Certificate`, `OpenSSL::X509::StoreContext`, `OpenURI`, `OptionParser`, `OptionParser::Arguable`, `PP`, `PP::ObjectMixin`, `PP::PPMethods`, `PTY::ChildExited`, `Pathname`, `PrettyPrint`, `Process`, `Process::Status`, `Process::Sys`, `Process::Tms`, `Psych`, `Psych::DBM`, `Psych::Nodes`, `Psych::Nodes::Alias`, `Psych::Nodes::Document`, `Psych::Nodes::Mapping`, `Psych::Nodes::Node`, `Psych::Nodes::Scalar`, `Psych::Nodes::Sequence`, `Psych::Nodes::Stream`, `Random`, `Random::Formatter`, `Range`, `Rational`, `Resolv`, `Resolv::DNS`, `SecureRandom`, `Set`, `Shellwords`, `Signal`, `Singleton`, `Singleton::SingletonClassMethods`, `Singleton::SingletonClassProperties`, `Singleton::SingletonInstanceMethods`, `Socket`, `Socket::Option`, `Socket::ResolutionError`, `String`, `StringIO`, `StringScanner`, `StringScanner::Error`, `Struct`, `SystemCallError`, `TCPServer`, `TCPSocket`, `TSort`, `Tempfile`, `Thread`, `Thread::Mutex`, `Thread::SizedQueue`, `Time`, `Timeout`, `Timeout::Error`, `UDPSocket`, `UNIXServer`, `URI`, `URI::FTP`, `URI::Generic`, `URI::LDAP`, `URI::MailTo`, `URI::RFC2396_Parser`, `URI::RFC2396_REGEXP::PATTERN`, `URI::RFC3986_Parser`, `URI::Util`, `URI::WS`, `URI::WSS`, `Warning`, `WeakRef`, `WeakRef::RefError`, `Zlib`, `Zlib::GzipReader`, `Zlib::GzipWriter`, `Zlib::InProgressError`
 
 * Fix return type of String#unicode_normalize ([#3391](https://github.com/ruby/rbs/pull/3391))
-
-### Library changes
-
-* Check calls with the signature of the receiver's class in `rbs test` ([#3385](https://github.com/ruby/rbs/pull/3385))
-
-### Miscellaneous
-
-* Call `super` in the `setup` of the IO nonblock and WeakRef tests ([#3392](https://github.com/ruby/rbs/pull/3392))
-
-## 4.3.0.pre.1 (2026-12-08)
-
-### Signature updates
-
-**Updated classes/modules/methods:** `ARGF`, `Addrinfo`, `Array`, `BasicSocket`, `Binding`, `Data`, `Date`, `Date::Error`, `DateTime`, `Digest`, `Digest::SHA2`, `Dir`, `ERB`, `ERB::Escape`, `ERB::Util`, `Encoding`, `Encoding::Converter`, `Enumerable`, `Enumerator`, `Enumerator::Lazy`, `Exception`, `Fcntl`, `Fiber`, `File`, `FileUtils`, `Find`, `Float`, `Forwardable`, `GC`, `Gem`, `Gem::Package`, `Gem::Package::TarHeader`, `Gem::Package::TarReader`, `Gem::Package::TarReader::Entry`, `Hash`, `IO`, `IO::Buffer`, `IPAddr`, `Integer`, `JSON`, `JSON::Coder`, `JSON::Fragment`, `JSON::GeneratorError`, `JSON::ParserError`, `Kernel`, `Marshal`, `MatchData`, `Method`, `Net::HTTP`, `Net::HTTPGenericRequest`, `Net::HTTPServerException`, `Net::ReadLimitExceeded`, `Numeric`, `Object`, `ObjectSpace`, `ObjectSpace::WeakMap`, `Open3`, `OpenSSL::BN`, `OpenSSL::Buffering`, `OpenSSL::Cipher`, `OpenSSL::Cipher::AuthTagError`, `OpenSSL::Cipher::Cipher`, `OpenSSL::Digest`, `OpenSSL::Digest::Digest`, `OpenSSL::OpenSSLError`, `OpenSSL::PKCS12`, `OpenSSL::PKCS7`, `OpenSSL::PKey`, `OpenSSL::PKey::DH`, `OpenSSL::PKey::DSA`, `OpenSSL::PKey::EC`, `OpenSSL::PKey::EC::Point`, `OpenSSL::PKey::PKey`, `OpenSSL::PKey::RSA`, `OpenSSL::Provider`, `OpenSSL::Provider::ProviderError`, `OpenSSL::SSL`, `OpenSSL::SSL::SSLContext`, `OpenSSL::SSL::SSLSocket`, `OpenSSL::SSL::SocketForwarder`, `OpenSSL::Timestamp::Request`, `OpenSSL::Timestamp::Response`, `OpenSSL::Timestamp::TokenInfo`, `OpenSSL::X509::Certificate`, `OpenSSL::X509::StoreContext`, `OpenURI`, `OptionParser`, `OptionParser::Arguable`, `PP`, `PP::ObjectMixin`, `PP::PPMethods`, `PTY::ChildExited`, `Pathname`, `PrettyPrint`, `Process`, `Process::Status`, `Process::Sys`, `Process::Tms`, `Psych`, `Psych::DBM`, `Psych::Nodes`, `Psych::Nodes::Alias`, `Psych::Nodes::Document`, `Psych::Nodes::Mapping`, `Psych::Nodes::Node`, `Psych::Nodes::Scalar`, `Psych::Nodes::Sequence`, `Psych::Nodes::Stream`, `Random`, `Random::Formatter`, `Range`, `Rational`, `Resolv`, `Resolv::DNS`, `SecureRandom`, `Set`, `Shellwords`, `Signal`, `Singleton`, `Singleton::SingletonClassMethods`, `Singleton::SingletonClassProperties`, `Singleton::SingletonInstanceMethods`, `Socket`, `Socket::Option`, `Socket::ResolutionError`, `StringIO`, `StringScanner`, `StringScanner::Error`, `Struct`, `SystemCallError`, `TCPServer`, `TCPSocket`, `TSort`, `Tempfile`, `Thread`, `Thread::Mutex`, `Thread::SizedQueue`, `Time`, `Timeout`, `Timeout::Error`, `UDPSocket`, `UNIXServer`, `URI`, `URI::FTP`, `URI::Generic`, `URI::LDAP`, `URI::MailTo`, `URI::RFC2396_Parser`, `URI::RFC2396_REGEXP::PATTERN`, `URI::RFC3986_Parser`, `URI::Util`, `URI::WS`, `URI::WSS`, `Warning`, `WeakRef`, `WeakRef::RefError`, `Zlib`, `Zlib::GzipReader`, `Zlib::GzipWriter`, `Zlib::InProgressError`
-
 * Fix the return type of `Enumerator.produce`'s `#each` ([#3378](https://github.com/ruby/rbs/pull/3378))
 * Fix Time argument types: String fields, to_int numbers, Time.at, utc_to_local-only zones ([#3372](https://github.com/ruby/rbs/pull/3372))
 * Accept _ToStr encodings, encoding options on IO.pipe, and generic IO#lineno= ([#3370](https://github.com/ruby/rbs/pull/3370))
@@ -147,6 +138,12 @@
 
 ### Library changes
 
+* Stop resolving absolute alias and interface names in the context ([#3399](https://github.com/ruby/rbs/pull/3399))
+* Unescape a one-digit hex escape at the end of a string ([#3398](https://github.com/ruby/rbs/pull/3398))
+* Stop parsing at a duplicated record key ([#3397](https://github.com/ruby/rbs/pull/3397))
+* Fix unescaping of unknown escapes and \8, \9 ([#3396](https://github.com/ruby/rbs/pull/3396))
+* Fix name location of quoted method names ([#3395](https://github.com/ruby/rbs/pull/3395))
+* Check calls with the signature of the receiver's class in `rbs test` ([#3385](https://github.com/ruby/rbs/pull/3385))
 * Share constant tables between contexts in `ConstantResolver` ([#3387](https://github.com/ruby/rbs/pull/3387))
 * Guard re-entry in `rbs test` hooks ([#3383](https://github.com/ruby/rbs/pull/3383))
 * Make `rbs test` hooks work on BasicObject subclasses ([#3382](https://github.com/ruby/rbs/pull/3382))
@@ -210,6 +207,7 @@
 
 ### Miscellaneous
 
+* Call `super` in the `setup` of the IO nonblock and WeakRef tests ([#3392](https://github.com/ruby/rbs/pull/3392))
 * Explain type arguments of class singleton types ([#3379](https://github.com/ruby/rbs/pull/3379))
 * Remove goodcheck ([#3344](https://github.com/ruby/rbs/pull/3344))
 * Stop leaking file descriptors in Net::HTTP and Pathname#sysopen tests ([#3334](https://github.com/ruby/rbs/pull/3334))
