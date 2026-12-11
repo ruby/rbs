@@ -66,7 +66,13 @@ module RBS
             namespace = type_name.namespace
 
             if namespace.empty?
-              resolve_type_name(type_name.name, context, names)
+              if type_name.absolute?
+                # The name is directly under the root, and it is not resolved in the context.
+                # The callers test the name before the cache, and it doesn't exist.
+                nil
+              else
+                resolve_type_name(type_name.name, context, names)
+              end
             else
               if namespace = resolve_namespace0(namespace.to_type_name, context, Set.new, names)
                 type_name = TypeName[namespace.to_namespace, type_name.name]

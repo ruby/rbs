@@ -795,6 +795,31 @@ singleton(::BasicObject)
     end
   end
 
+  def test_undefined_absolute_name_in_context
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        module Foo
+          interface _Bar
+          end
+
+          type baz = Integer
+
+          def bar: () -> ::_Bar
+
+          def baz: () -> ::baz
+        end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+        assert_match %r{a.rbs:7:17...7:23: Could not find ::_Bar \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+        assert_match %r{a.rbs:9:17...9:22: Could not find ::baz \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+      end
+    end
+  end
+
   def test_constant
     with_cli do |cli|
       assert_cli_success cli.run(%w(constant Pathname))

@@ -679,9 +679,10 @@ class RBS::Environment::TypeNameDependenciesTest < Test::Unit::TestCase
       end
     RBS
 
-    # `::_I` doesn't exist, and the resolver resolves the name in the context
-    assert_equal "() -> ::A::_I", method_type("::A::C", :foo)
+    # `::_I` doesn't exist, and the resolver doesn't resolve the name in the context
+    assert_equal "() -> ::_I", method_type("::A::C", :foo)
 
+    # The declaration has `::_I` whether it can be resolved or not, but `::_I` that `a.rbs` tested is added
     affected_paths = update("i.rbs" => <<~RBS)
       interface _I
       end
@@ -691,7 +692,7 @@ class RBS::Environment::TypeNameDependenciesTest < Test::Unit::TestCase
 
     affected_paths = update("i.rbs" => nil)
     assert_equal Set[Pathname("a.rbs")], affected_paths
-    assert_equal "() -> ::A::_I", method_type("::A::C", :foo)
+    assert_equal "() -> ::_I", method_type("::A::C", :foo)
   end
 
   def test_affected_paths__source_without_declarations
