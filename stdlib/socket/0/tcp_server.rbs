@@ -72,13 +72,15 @@ class TCPServer < TCPSocket
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # accept_nonblock should not raise an IO::WaitReadable exception, but return the
-  # symbol `:wait_readable` instead.
+  # symbol <code>:wait_readable</code> instead.
   #
   # ### See
   # *   TCPServer#accept
   # *   Socket#accept
   #
-  def accept_nonblock: (?exception: boolish) -> (TCPSocket | :wait_readable)
+  def accept_nonblock: () -> TCPSocket
+                     | (exception: true) -> TCPSocket
+                     | (exception: false) -> (TCPSocket | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/tcpserver.c
@@ -90,7 +92,6 @@ class TCPServer < TCPSocket
   #
   # ### Parameter
   # *   `backlog` - the maximum length of the queue for pending connections.
-  #
   #
   # ### Example 1
   #     require 'socket'
@@ -128,7 +129,6 @@ class TCPServer < TCPSocket
   # *   Errno::ENOBUFS - insufficient resources are available in the system to
   #     complete the call
   #
-  #
   # ### Windows Exceptions
   # On Windows systems the following system exceptions may be raised if the call
   # to *listen* fails:
@@ -148,12 +148,11 @@ class TCPServer < TCPSocket
   # *   Errno::EOPNOTSUPP - the referenced `socket` is not a type that supports
   #     the *listen* method
   #
-  #
   # ### See
   # *   listen manual pages on unix-based systems
   # *   listen function in Microsoft's Winsock functions reference
   #
-  def listen: (Integer backlog) -> void
+  def listen: (int backlog) -> 0
 
   # <!--
   #   rdoc-file=ext/socket/tcpserver.c
@@ -191,5 +190,5 @@ class TCPServer < TCPSocket
   # getaddrinfo() returns multiple addresses, TCPServer.new tries to create a
   # server socket for each address and returns first one that is successful.
   #
-  def initialize: (?String host, Integer port) -> untyped
+  def initialize: (?String? host, Integer | String port) -> void
 end

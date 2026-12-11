@@ -2,9 +2,9 @@
 # Class Struct provides a convenient way to create a simple class that can store
 # and fetch values.
 #
-# This example creates a subclass of `Struct`, `Struct::Customer`; the first
-# argument, a string, is the name of the subclass; the other arguments, symbols,
-# determine the *members* of the new subclass.
+# This example creates a subclass of `Struct`, <code>Struct::Customer</code>;
+# the first argument, a string, is the name of the subclass; the other
+# arguments, symbols, determine the *members* of the new subclass.
 #
 #     Customer = Struct.new('Customer', :name, :address, :zip)
 #     Customer.name       # => "Struct::Customer"
@@ -18,7 +18,7 @@
 #     methods # => [:zip, :address=, :zip=, :address, :name, :name=]
 #
 # An instance of the subclass may be created, and its members assigned values,
-# via method `::new`:
+# via method <code>::new</code>:
 #
 #     joe = Customer.new("Joe Smith", "123 Maple, Anytown NC", 12345)
 #     joe # => #<struct Struct::Customer name="Joe Smith", address="123 Maple, Anytown NC", zip=12345>
@@ -46,7 +46,6 @@
 # *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
 #     provides dozens of additional methods.
 #
-#
 # See also Data, which is a somewhat similar, but stricter concept for defining
 # immutable value objects.
 #
@@ -61,59 +60,52 @@
 # *   [Iterating](rdoc-ref:Struct@Methods+for+Iterating)
 # *   [Converting](rdoc-ref:Struct@Methods+for+Converting)
 #
-#
 # ### Methods for Creating a Struct Subclass
 #
 # *   ::new: Returns a new subclass of Struct.
 #
-#
 # ### Methods for Querying
 #
 # *   #hash: Returns the integer hash code.
-# *   #length, #size: Returns the number of members.
-#
+# *   #size (aliased as #length): Returns the number of members.
 #
 # ### Methods for Comparing
 #
-# *   #==: Returns whether a given object is equal to `self`, using `==` to
-#     compare member values.
-# *   #eql?: Returns whether a given object is equal to `self`, using `eql?` to
-#     compare member values.
-#
+# *   #==: Returns whether a given object is equal to `self`, using
+#     <code>==</code> to compare member values.
+# *   #eql?: Returns whether a given object is equal to `self`, using
+#     <code>eql?</code> to compare member values.
 #
 # ### Methods for Fetching
 #
 # *   #[]: Returns the value associated with a given member name.
-# *   #to_a, #values, #deconstruct: Returns the member values in `self` as an
-#     array.
+# *   #to_a (aliased as #values, #deconstruct): Returns the member values in
+#     `self` as an array.
 # *   #deconstruct_keys: Returns a hash of the name/value pairs for given member
 #     names.
 # *   #dig: Returns the object in nested objects that is specified by a given
 #     member name and additional arguments.
 # *   #members: Returns an array of the member names.
-# *   #select, #filter: Returns an array of member values from `self`, as
-#     selected by the given block.
+# *   #select (aliased as #filter): Returns an array of member values from
+#     `self`, as selected by the given block.
 # *   #values_at: Returns an array containing values for given member names.
-#
 #
 # ### Methods for Assigning
 #
 # *   #[]=: Assigns a given value to a given member name.
-#
 #
 # ### Methods for Iterating
 #
 # *   #each: Calls a given block with each member name.
 # *   #each_pair: Calls a given block with each member name/value pair.
 #
-#
 # ### Methods for Converting
 #
-# *   #inspect, #to_s: Returns a string representation of `self`.
+# *   #inspect (aliased as #to_s): Returns a string representation of `self`.
 # *   #to_h: Returns a hash of the member name/value pairs in `self`.
 #
-class Struct[Elem]
-  include Enumerable[Elem]
+class Struct[E]
+  include Enumerable[E]
 
   # The types that can be used when "indexing" into a `Struct` via `[]`, `[]=`, `dig`, and
   # `deconstruct_keys`.
@@ -127,22 +119,21 @@ class Struct[Elem]
   #   - Struct_subclass.new(*member_names) -> Struct_subclass_instance
   #   - Struct_subclass.new(**member_names) -> Struct_subclass_instance
   # -->
-  # `Struct.new` returns a new subclass of `Struct`.  The new subclass:
+  # <code>Struct.new</code> returns a new subclass of `Struct`.  The new subclass:
   #
   # *   May be anonymous, or may have the name given by `class_name`.
   # *   May have members as given by `member_names`.
   # *   May have initialization via ordinary arguments, or via keyword arguments
   #
-  #
-  # The new subclass has its own method `::new`; thus:
+  # The new subclass has its own method <code>::new</code>; thus:
   #
   #     Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
   #     f = Foo.new(0, 1)                   # => #<struct Struct::Foo foo=0, bar=1>
   #
-  # **\Class Name**
+  # **Class Name**
   #
   # With string argument `class_name`, returns a new subclass of `Struct` named
-  # `Struct::*class_name`*:
+  # <code>Struct::<em>class_name</em></code>:
   #
   #     Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
   #     Foo.name                            # => "Struct::Foo"
@@ -167,7 +158,7 @@ class Struct[Elem]
   #     dave # =>     #<struct Struct::Customer name="Dave", address="123 Main">
   #     dave.greeting # => "Hello Dave at 123 Main"
   #
-  # Output, from `Struct.new`:
+  # Output, from <code>Struct.new</code>:
   #
   #     "The new subclass is Struct::Customer"
   #
@@ -193,7 +184,7 @@ class Struct[Elem]
   #
   # A subclass returned by Struct.new has these singleton methods:
   #
-  # *   Method `::new ` creates an instance of the subclass:
+  # *   Method <code>::new </code> creates an instance of the subclass:
   #
   #         Foo.new          # => #<struct Struct::Foo foo=nil, bar=nil>
   #         Foo.new(0)       # => #<struct Struct::Foo foo=0, bar=nil>
@@ -206,23 +197,23 @@ class Struct[Elem]
   #         Foo.new(foo: 0, bar: 1, baz: 2)
   #         # Raises ArgumentError: unknown keywords: baz
   #
-  # *   Method `:inspect` returns a string representation of the subclass:
+  # *   Method <code>:inspect</code> returns a string representation of the
+  #     subclass:
   #
   #         Foo.inspect
   #         # => "Struct::Foo"
   #
-  # *   Method `::members` returns an array of the member names:
+  # *   Method <code>::members</code> returns an array of the member names:
   #
   #         Foo.members # => [:foo, :bar]
-  #
   #
   # **Keyword Argument**
   #
   # By default, the arguments for initializing an instance of the new subclass can
   # be both positional and keyword arguments.
   #
-  # Optional keyword argument `keyword_init:` allows to force only one type of
-  # arguments to be accepted:
+  # Optional keyword argument <code>keyword_init:</code> allows to force only one
+  # type of arguments to be accepted:
   #
   #     KeywordsOnly = Struct.new(:foo, :bar, keyword_init: true)
   #     KeywordsOnly.new(bar: 1, foo: 0)
@@ -246,6 +237,7 @@ class Struct[Elem]
   #
   def self.new: (string? classname, *interned fields, ?keyword_init: boolish?) ?{ (singleton(Struct)) [self: singleton(Struct)] -> void } -> untyped
               | (Symbol field1, *interned fields, ?keyword_init: boolish?) ?{ (singleton(Struct)) [self: singleton(Struct)] -> void } -> untyped
+              | (?keyword_init: boolish?) ?{ (singleton(Struct)) [self: singleton(Struct)] -> void } -> untyped
 
   # <!--
   #   rdoc-file=struct.c
@@ -262,8 +254,8 @@ class Struct[Elem]
   #   rdoc-file=struct.c
   #   - StructClass::keyword_init? -> true or falsy value
   # -->
-  # Returns `true` if the class was initialized with `keyword_init: true`.
-  # Otherwise returns `nil` or `false`.
+  # Returns `true` if the class was initialized with <code>keyword_init:
+  # true</code>. Otherwise returns `nil` or `false`.
   #
   # Examples:
   #     Foo = Struct.new(:a)
@@ -282,9 +274,8 @@ class Struct[Elem]
   # Returns  `true` if and only if the following are true; otherwise returns
   # `false`:
   #
-  # *   `other.class == self.class`.
-  # *   For each member name `name`, `other.name == self.name`.
-  #
+  # *   <code>other.class == self.class</code>.
+  # *   For each member name `name`, <code>other.name == self.name</code>.
   #
   # Examples:
   #
@@ -305,8 +296,8 @@ class Struct[Elem]
   # Returns `true` if and only if the following are true; otherwise returns
   # `false`:
   #
-  # *   `other.class == self.class`.
-  # *   For each member name `name`, `other.name.eql?(self.name)`.
+  # *   <code>other.class == self.class</code>.
+  # *   For each member name `name`, <code>other.name.eql?(self.name)</code>.
   #
   #         Customer = Struct.new(:name, :address, :zip)
   #         joe    = Customer.new("Joe Smith", "123 Maple, Anytown NC", 12345)
@@ -314,7 +305,6 @@ class Struct[Elem]
   #         joe_jr.eql?(joe) # => true
   #         joe_jr[:name] = 'Joe Smith, Jr.'
   #         joe_jr.eql?(joe) # => false
-  #
   #
   # Related: Object#==.
   #
@@ -373,7 +363,7 @@ class Struct[Elem]
   #
   # Related: #members.
   #
-  def to_a: () -> Array[Elem]
+  def to_a: () -> Array[E]
 
   # <!--
   #   rdoc-file=struct.c
@@ -396,8 +386,8 @@ class Struct[Elem]
   #
   # Raises ArgumentError if the block returns an inappropriate value.
   #
-  def to_h: () -> Hash[Symbol, Elem]
-          | [K, V] () { (Symbol key, Elem value) -> [K, V] } -> Hash[K, V]
+  def to_h: () -> Hash[Symbol, E]
+          | [K, V] () { (Symbol key, E value) -> [K, V] } -> Hash[K, V]
 
   # <!-- rdoc-file=struct.c -->
   # Returns the values in `self` as an array:
@@ -452,8 +442,8 @@ class Struct[Elem]
   #
   # Related: #each_pair.
   #
-  def each: () -> Enumerator[Elem, self]
-          | () { (Elem value) -> void } -> self
+  def each: () -> Enumerator[E, self]
+          | () { (E value) -> void } -> self
 
   # <!--
   #   rdoc-file=struct.c
@@ -476,8 +466,8 @@ class Struct[Elem]
   #
   # Related: #each.
   #
-  def each_pair: () -> Enumerator[[Symbol, Elem], self]
-               | () { ([Symbol, Elem] key_value) -> void } -> self
+  def each_pair: () -> Enumerator[[Symbol, E], self]
+               | () { ([Symbol, E] key_value) -> void } -> self
 
   # <!--
   #   rdoc-file=struct.c
@@ -495,15 +485,15 @@ class Struct[Elem]
   #
   # Raises NameError if `name` is not the name of a member.
   #
-  # With integer argument `n` given, returns `self.values[n]` if `n` is in range;
-  # see Array@Array+Indexes:
+  # With integer argument `n` given, returns <code>self.values[n]</code> if `n` is
+  # in range; see Array@Array+Indexes:
   #
   #     joe[2]  # => 12345
   #     joe[-2] # => "123 Maple, Anytown NC"
   #
   # Raises IndexError if `n` is out of range.
   #
-  def []: (index name_or_position) -> Elem
+  def []: (index name_or_position) -> E
 
   # <!--
   #   rdoc-file=struct.c
@@ -532,7 +522,7 @@ class Struct[Elem]
   #
   # Raises IndexError if `n` is out of range.
   #
-  def []=: (index name_or_position, Elem value) -> Elem
+  def []=: (index name_or_position, E value) -> E
 
   # <!--
   #   rdoc-file=struct.c
@@ -551,8 +541,8 @@ class Struct[Elem]
   #
   # With no block given, returns an Enumerator.
   #
-  def select: () -> Enumerator[Elem, Array[Elem]]
-            | () { (Elem value) -> boolish } -> Array[Elem]
+  def select: () -> Enumerator[E, Array[E]]
+            | () { (E value) -> boolish } -> Array[E]
 
   # <!-- rdoc-file=struct.c -->
   # With a block given, returns an array of values from `self` for which the block
@@ -602,7 +592,7 @@ class Struct[Elem]
   # Raises RangeError if any element of the range is negative and out of range;
   # see Array@Array+Indexes.
   #
-  def values_at: (*int | range[int?] positions) -> Array[Elem]
+  def values_at: (*int | range[int?] positions) -> Array[E]
 
   # <!--
   #   rdoc-file=struct.c
@@ -645,7 +635,7 @@ class Struct[Elem]
   #     f.dig(0, 0, :b, 0) # => 1
   #     f.dig(:b, 0) # => nil
   #
-  def dig: (index name_or_position) -> Elem
+  def dig: (index name_or_position) -> E
          | (index name_or_position, untyped, *untyped) -> untyped
 
   # <!-- rdoc-file=struct.c -->
@@ -675,5 +665,5 @@ class Struct[Elem]
   #     h = joe.deconstruct_keys(nil)
   #     h # => {:name=>"Joseph Smith, Jr.", :address=>"123 Maple, Anytown NC", :zip=>12345}
   #
-  def deconstruct_keys: (Array[index & Hash::_Key]? indices) -> Hash[index & Hash::_Key, Elem]
+  def deconstruct_keys: (Array[index & Hash::_Key]? indices) -> Hash[index & Hash::_Key, E]
 end

@@ -1,6 +1,6 @@
 # <!-- rdoc-file=lib/uri.rb -->
 # URI is a module providing classes to handle Uniform Resource Identifiers
-# ([RFC2396](http://tools.ietf.org/html/rfc2396)).
+# ([RFC2396](https://www.rfc-editor.org/rfc/rfc2396)).
 #
 # ## Features
 #
@@ -8,7 +8,6 @@
 # *   Flexibility to introduce custom URI schemes.
 # *   Flexibility to have an alternate URI::Parser (or just different patterns
 #     and regexp's).
-#
 #
 # ## Basic example
 #
@@ -48,15 +47,14 @@
 # A good place to view an RFC spec is http://www.ietf.org/rfc.html.
 #
 # Here is a list of all related RFC's:
-# *   [RFC822](http://tools.ietf.org/html/rfc822)
-# *   [RFC1738](http://tools.ietf.org/html/rfc1738)
-# *   [RFC2255](http://tools.ietf.org/html/rfc2255)
-# *   [RFC2368](http://tools.ietf.org/html/rfc2368)
-# *   [RFC2373](http://tools.ietf.org/html/rfc2373)
-# *   [RFC2396](http://tools.ietf.org/html/rfc2396)
-# *   [RFC2732](http://tools.ietf.org/html/rfc2732)
-# *   [RFC3986](http://tools.ietf.org/html/rfc3986)
-#
+# *   [RFC822](https://www.rfc-editor.org/rfc/rfc822)
+# *   [RFC1738](https://www.rfc-editor.org/rfc/rfc1738)
+# *   [RFC2255](https://www.rfc-editor.org/rfc/rfc2255)
+# *   [RFC2368](https://www.rfc-editor.org/rfc/rfc2368)
+# *   [RFC2373](https://www.rfc-editor.org/rfc/rfc2373)
+# *   [RFC2396](https://www.rfc-editor.org/rfc/rfc2396)
+# *   [RFC2732](https://www.rfc-editor.org/rfc/rfc2732)
+# *   [RFC3986](https://www.rfc-editor.org/rfc/rfc3986)
 #
 # ## Class tree
 #
@@ -65,31 +63,27 @@
 #     *   URI::FTP - (in uri/ftp.rb)
 #     *   URI::HTTP - (in uri/http.rb)
 #         *   URI::HTTPS - (in uri/https.rb)
-#
 #     *   URI::LDAP - (in uri/ldap.rb)
 #         *   URI::LDAPS - (in uri/ldaps.rb)
-#
 #     *   URI::MailTo - (in uri/mailto.rb)
-#
 # *   URI::Parser - (in uri/common.rb)
 # *   URI::REGEXP - (in uri/common.rb)
 #     *   URI::REGEXP::PATTERN - (in uri/common.rb)
-#
 # *   URI::Util - (in uri/common.rb)
 # *   URI::Error - (in uri/common.rb)
 #     *   URI::InvalidURIError - (in uri/common.rb)
 #     *   URI::InvalidComponentError - (in uri/common.rb)
 #     *   URI::BadURIError - (in uri/common.rb)
 #
-#
-#
 # ## Copyright Info
 #
 # Author
 # :   Akira Yamada <akira@ruby-lang.org>
+#
 # Documentation
 # :   Akira Yamada <akira@ruby-lang.org> Dmitry V. Sabanin <sdmitry@lrn.ru>
 #     Vincent Batts <vbatts@hashbangbash.com>
+#
 # License
 # :   Copyright (c) 2001 akira yamada <akira@ruby-lang.org> You can redistribute
 #     it and/or modify it under the same term as Ruby.
@@ -151,7 +145,7 @@ module URI
     #
     # At first, tries to create a new URI::Generic instance using
     # URI::Generic::build. But, if exception URI::InvalidComponentError is raised,
-    # then it does URI::Escape.escape all URI components and tries again.
+    # then it does URI::RFC2396_PARSER.escape all URI components and tries again.
     #
     def self.build2: (Array[nil | String | Integer]) -> URI::Generic
                    | ({ scheme: String?, userinfo: String?, host: String?, port: Integer?, registry: String?, path: String?, opaque: String?, query: String?, fragment: String? }) -> instance
@@ -182,24 +176,34 @@ module URI
     #
     # `scheme`
     # :   Protocol scheme, i.e. 'http','ftp','mailto' and so on.
+    #
     # `userinfo`
     # :   User name and password, i.e. 'sdmitry:bla'.
+    #
     # `host`
     # :   Server host name.
+    #
     # `port`
     # :   Server port.
+    #
     # `registry`
     # :   Registry of naming authorities.
+    #
     # `path`
     # :   Path on server.
+    #
     # `opaque`
     # :   Opaque part.
+    #
     # `query`
     # :   Query data.
+    #
     # `fragment`
     # :   Part of the URI after '#' character.
+    #
     # `parser`
     # :   Parser for internal use [URI::DEFAULT_PARSER by default].
+    #
     # `arg_check`
     # :   Check arguments [false by default].
     #
@@ -289,9 +293,9 @@ module URI
     # -->
     # Returns the parser to be used.
     #
-    # Unless a URI::Parser is defined, DEFAULT_PARSER is used.
+    # Unless the `parser` is defined, DEFAULT_PARSER is used.
     #
-    def parser: () -> untyped
+    def parser: () -> URI::RFC3986_Parser
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -313,7 +317,7 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - check_scheme(v)
     # -->
-    # Checks the scheme `v` component against the URI::Parser Regexp for :SCHEME.
+    # Checks the scheme `v` component against the `parser` Regexp for :SCHEME.
     #
     def check_scheme: (String? v) -> true
 
@@ -370,8 +374,8 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - check_user(v)
     # -->
-    # Checks the user `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :USERINFO.
+    # Checks the user `v` component for RFC2396 compliance and against the `parser`
+    # Regexp for :USERINFO.
     #
     # Can not have a registry or opaque component defined, with a user component
     # defined.
@@ -383,7 +387,7 @@ module URI
     #   - check_password(v, user = @user)
     # -->
     # Checks the password `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :USERINFO.
+    # `parser` Regexp for :USERINFO.
     #
     # Can not have a registry or opaque component defined, with a user component
     # defined.
@@ -420,7 +424,7 @@ module URI
     #
     #     uri = URI.parse("http://john:S3nsit1ve@my.example.com")
     #     uri.user = "sam"
-    #     uri.to_s  #=> "http://sam:V3ry_S3nsit1ve@my.example.com"
+    #     uri.to_s  #=> "http://sam@my.example.com"
     #
     def user=: (String? user) -> String?
 
@@ -485,10 +489,10 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - split_userinfo(ui)
     # -->
-    # Returns the userinfo `ui` as `[user, password]` if properly formatted as
-    # 'user:password'.
+    # Returns the userinfo `ui` as <code>[user, password]</code> if properly
+    # formatted as 'user:password'.
     #
-    def split_userinfo: (String ui) -> Array[String | nil]
+    def split_userinfo: (String? ui) -> Array[String | nil]
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -524,10 +528,44 @@ module URI
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
+    #   - authority()
+    # -->
+    # Returns the authority info (array of user, password, host and port), if any is
+    # set.  Or returns `nil`.
+    #
+    def authority: () -> [ String?, String?, String?, Integer? ]?
+
+    # <!--
+    #   rdoc-file=lib/uri/generic.rb
+    #   - decoded_user()
+    # -->
+    # Returns the user component after URI decoding.
+    #
+    def decoded_user: () -> String?
+
+    # <!--
+    #   rdoc-file=lib/uri/generic.rb
+    #   - decoded_password()
+    # -->
+    # Returns the password component after URI decoding.
+    #
+    def decoded_password: () -> String?
+
+    # <!--
+    #   rdoc-file=lib/uri/generic.rb
+    #   - set_authority(user, password, host, port = nil)
+    # -->
+    # Protected setter for the authority info (`user`, `password`, `host` and
+    # `port`).  If `port` is `nil`, `default_port` will be set.
+    #
+    def set_authority: (String? user, String? password, String? host, ?Integer? port) -> void
+
+    # <!--
+    #   rdoc-file=lib/uri/generic.rb
     #   - check_host(v)
     # -->
-    # Checks the host `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :HOST.
+    # Checks the host `v` component for RFC2396 compliance and against the `parser`
+    # Regexp for :HOST.
     #
     # Can not have a registry or opaque component defined, with a host component
     # defined.
@@ -607,8 +645,8 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - check_port(v)
     # -->
-    # Checks the port `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :PORT.
+    # Checks the port `v` component for RFC2396 compliance and against the `parser`
+    # Regexp for :PORT.
     #
     # Can not have a registry or opaque component defined, with a port component
     # defined.
@@ -666,8 +704,8 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - check_path(v)
     # -->
-    # Checks the path `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :ABS_PATH and :REL_PATH.
+    # Checks the path `v` component for RFC2396 compliance and against the `parser`
+    # Regexp for :ABS_PATH and :REL_PATH.
     #
     # Can not have a opaque component defined, with a path component defined.
     #
@@ -738,7 +776,7 @@ module URI
     #   - check_opaque(v)
     # -->
     # Checks the opaque `v` component for RFC2396 compliance and against the
-    # URI::Parser Regexp for :OPAQUE.
+    # `parser` Regexp for :OPAQUE.
     #
     # Can not have a host, port, user, or path component defined, with an opaque
     # component defined.
@@ -777,8 +815,7 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - fragment=(v)
     # -->
-    # Checks the fragment `v` component against the URI::Parser Regexp for
-    # :FRAGMENT.
+    # Checks the fragment `v` component against the `parser` Regexp for :FRAGMENT.
     #
     # ## Args
     #
@@ -809,7 +846,7 @@ module URI
     # ## Description
     #
     # URI has components listed in order of decreasing significance from left to
-    # right, see RFC3986 https://tools.ietf.org/html/rfc3986 1.2.3.
+    # right, see RFC3986 https://www.rfc-editor.org/rfc/rfc3986 1.2.3.
     #
     # ## Usage
     #
@@ -831,6 +868,8 @@ module URI
     # Returns true if URI has a scheme (e.g. http:// or https://) specified.
     #
     def absolute?: () -> bool
+
+    alias absolute absolute?
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -906,6 +945,8 @@ module URI
     #
     def merge: (URI::Generic | string oth) -> URI::Generic
 
+    alias + merge
+
     # :stopdoc:
     def route_from_path: (String src, String dst) -> String
 
@@ -934,7 +975,9 @@ module URI
     #     uri.route_from('http://my.example.com')
     #     #=> #<URI::Generic /main.rbx?page=1>
     #
-    def route_from: (String oth) -> URI::Generic
+    def route_from: (String | URI::Generic oth) -> URI::Generic
+
+    alias - route_from
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -958,7 +1001,7 @@ module URI
     #     uri.route_to('http://my.example.com/main.rbx?page=1')
     #     #=> #<URI::Generic /main.rbx?page=1>
     #
-    def route_to: (String oth) -> URI::Generic
+    def route_to: (String | URI::Generic oth) -> URI::Generic
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -976,7 +1019,7 @@ module URI
     # *   scheme and host are converted to lowercase,
     # *   an empty path component is set to "/".
     #
-    def normalize: () -> untyped
+    def normalize: () -> self
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -984,7 +1027,7 @@ module URI
     # -->
     # Destructive version of #normalize.
     #
-    def normalize!: () -> untyped
+    def normalize!: () -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -993,6 +1036,8 @@ module URI
     # Constructs String from URI.
     #
     def to_s: () -> String
+
+    alias to_str to_s
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -1006,6 +1051,7 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - hash()
     # -->
+    # Returns the hash value.
     #
     def hash: () -> Integer
 
@@ -1013,6 +1059,7 @@ module URI
     #   rdoc-file=lib/uri/generic.rb
     #   - eql?(oth)
     # -->
+    # Compares with *oth* for Hash.
     #
     def eql?: (URI::Generic oth) -> bool
 
@@ -1097,7 +1144,7 @@ module URI
     # http_proxy is not used too if the variable is case insensitive. CGI_HTTP_PROXY
     # can be used instead.
     #
-    def find_proxy: (?String env) -> (nil | URI::Generic)
+    def find_proxy: (?Hash[String, String] | RBS::Unnamed::ENVClass env) -> (nil | URI::Generic)
 
     def self.use_proxy?: (String hostname, String addr, Integer port, String no_proxy) -> bool
   end

@@ -125,6 +125,32 @@ RBS
     end
   end
 
+  def test_find_lower_bound
+    locator = locator(<<RBS)
+module Foo[A > Baz]
+  def bar: [X > Numeric] () -> X
+end
+RBS
+
+    locator.find(line: 1, column: 17).tap do |cs|
+      assert_equal 4, cs.size
+      assert_equal :name, cs[0]
+      assert_instance_of Types::ClassInstance, cs[1]
+      assert_instance_of AST::TypeParam, cs[2]
+      assert_instance_of AST::Declarations::Module, cs[3]
+    end
+
+    locator.find(line: 2, column: 18).tap do |cs|
+      assert_equal 6, cs.size
+      assert_equal :name, cs[0]
+      assert_instance_of Types::ClassInstance, cs[1]
+      assert_instance_of AST::TypeParam, cs[2]
+      assert_instance_of MethodType, cs[3]
+      assert_instance_of AST::Members::MethodDefinition, cs[4]
+      assert_instance_of AST::Declarations::Module, cs[5]
+    end
+  end
+
   def test_find_class_alias
     locator = locator(<<~RBS)
       class Foo = Object
@@ -142,6 +168,27 @@ RBS
       assert_equal 2, cs.size
       assert_equal :old_name, cs[0]
       assert_instance_of AST::Declarations::ModuleAlias, cs[1]
+    end
+  end
+
+  def test_find_module_singleton_self_type
+    locator = locator(<<RBS)
+module Foo : singleton(Bar), singleton(Baz)
+end
+RBS
+
+    locator.find(line: 1, column: 23).tap do |cs|
+      assert_equal 3, cs.size
+      assert_equal :name, cs[0]
+      assert_instance_of AST::Declarations::Module::SingletonSelf, cs[1]
+      assert_instance_of AST::Declarations::Module, cs[2]
+    end
+
+    locator.find(line: 1, column: 40).tap do |cs|
+      assert_equal 3, cs.size
+      assert_equal :name, cs[0]
+      assert_instance_of AST::Declarations::Module::SingletonSelf, cs[1]
+      assert_instance_of AST::Declarations::Module, cs[2]
     end
   end
 end

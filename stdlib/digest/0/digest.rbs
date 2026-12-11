@@ -51,11 +51,14 @@
 #
 # MD5
 # :   See RFC 1321 The MD5 Message-Digest Algorithm
+#
 # RIPEMD-160
 # :   As Digest::RMD160. See
 #     http://homes.esat.kuleuven.be/~bosselae/ripemd160.html.
+#
 # SHA1
 # :   See FIPS 180 Secure Hash Standard.
+#
 # SHA2 family
 # :   See FIPS 180 Secure Hash Standard which defines the following algorithms:
 #     *   SHA512
@@ -63,11 +66,14 @@
 #     *   SHA256
 #
 #
-#
 # The latest versions of the FIPS publications can be found here:
 # http://csrc.nist.gov/publications/PubsFIPS.html.
 #
 module Digest
+  # <!-- rdoc-file=ext/digest/lib/digest/version.rb -->
+  # The version string
+  #
+  VERSION: String
   # <!--
   #   rdoc-file=ext/digest/bubblebabble/bubblebabble.c
   #   - Digest.bubblebabble(string) -> bubblebabble_string
@@ -301,7 +307,7 @@ module Digest::Instance
   # uninitialized.  Do not call this method from outside.  Use #digest!() instead,
   # which ensures that internal data be reset for security reasons.
   #
-  def finish: () -> self
+  def finish: () -> String
 end
 
 # <!-- rdoc-file=ext/digest/digest.c -->
@@ -398,7 +404,7 @@ end
 #     };
 #
 #     rb_ivar_set(cDigest_SHA1, rb_intern("metadata"),
-#                 Data_Wrap_Struct(0, 0, 0, (void *)&sha1));
+#                 rb_digest_make_metadata(&sha1));
 #
 class Digest::Base < Digest::Class
   # <!-- rdoc-file=ext/digest/digest.c -->
@@ -469,6 +475,176 @@ end
 class Digest::SHA1 < Digest::Base
 end
 
+# <!-- rdoc-file=ext/digest/sha2/lib/sha2.rb -->
+# A meta digest provider class for SHA256, SHA384 and SHA512.
+#
+# FIPS 180-2 describes SHA2 family of digest algorithms. It defines three
+# algorithms:
+# *   one which works on chunks of 512 bits and returns a 256-bit digest
+#     (SHA256),
+# *   one which works on chunks of 1024 bits and returns a 384-bit digest
+#     (SHA384),
+# *   and one which works on chunks of 1024 bits and returns a 512-bit digest
+#     (SHA512).
+#
+# ## Examples
+#     require 'digest'
+#
+#     # Compute a complete digest
+#     Digest::SHA2.hexdigest 'abc'          # => "ba7816bf8..."
+#     Digest::SHA2.new(256).hexdigest 'abc' # => "ba7816bf8..."
+#     Digest::SHA256.hexdigest 'abc'        # => "ba7816bf8..."
+#
+#     Digest::SHA2.new(384).hexdigest 'abc' # => "cb00753f4..."
+#     Digest::SHA384.hexdigest 'abc'        # => "cb00753f4..."
+#
+#     Digest::SHA2.new(512).hexdigest 'abc' # => "ddaf35a19..."
+#     Digest::SHA512.hexdigest 'abc'        # => "ddaf35a19..."
+#
+#     # Compute digest by chunks
+#     sha2 = Digest::SHA2.new               # =>#<Digest::SHA2:256>
+#     sha2.update "ab"
+#     sha2 << "c"                           # alias for #update
+#     sha2.hexdigest                        # => "ba7816bf8..."
+#
+#     # Use the same object to compute another digest
+#     sha2.reset
+#     sha2 << "message"
+#     sha2.hexdigest                        # => "ab530a13e..."
+#
+class Digest::SHA2 < Digest::Class
+  # <!--
+  #   rdoc-file=ext/digest/lib/digest.rb
+  #   - base64digest(str, *args)
+  # -->
+  # Returns the base64 encoded hash value of a given *string*.  The return value
+  # is properly padded with '=' and contains no line feeds.
+  #
+  %a{annotate:rdoc:copy:Digest::Class.base64digest}
+  def self.base64digest: (string str, ?(256 | 384 | 512) bitlen) -> String
+
+  # <!--
+  #   rdoc-file=ext/digest/bubblebabble/bubblebabble.c
+  #   - Digest::Class.bubblebabble(string, ...) -> hash_string
+  # -->
+  # Returns the BubbleBabble encoded hash value of a given *string*.
+  #
+  %a{annotate:rdoc:copy:Digest::Class.bubblebabble}
+  def self.bubblebabble: (string, ?(256 | 384 | 512) bitlen) -> String
+
+  # <!--
+  #   rdoc-file=ext/digest/digest.c
+  #   - Digest::Class.digest(string, *parameters) -> hash_string
+  # -->
+  # Returns the hash value of a given *string*.  This is equivalent to
+  # Digest::Class.new(*parameters).digest(string), where extra *parameters*, if
+  # any, are passed through to the constructor and the *string* is passed to
+  # #digest().
+  #
+  %a{annotate:rdoc:copy:Digest::Class.digest}
+  def self.digest: (string, ?(256 | 384 | 512) bitlen) -> String
+
+  # <!--
+  #   rdoc-file=ext/digest/lib/digest.rb
+  #   - file(name, *args)
+  # -->
+  # Creates a digest object and reads a given file, *name*. Optional arguments are
+  # passed to the constructor of the digest class.
+  #
+  #     p Digest::SHA256.file("X11R6.8.2-src.tar.bz2").hexdigest
+  #     # => "f02e3c85572dc9ad7cb77c2a638e3be24cc1b5bea9fdbb0b0299c9668475c534"
+  #
+  %a{annotate:rdoc:copy:Digest::Class.file}
+  def self.file: (string name, ?(256 | 384 | 512) bitlen) -> instance
+
+  # <!--
+  #   rdoc-file=ext/digest/digest.c
+  #   - Digest::Class.hexdigest(string[, ...]) -> hash_string
+  # -->
+  # Returns the hex-encoded hash value of a given *string*.  This is almost
+  # equivalent to Digest.hexencode(Digest::Class.new(*parameters).digest(string)).
+  #
+  %a{annotate:rdoc:copy:Digest::Class.hexdigest}
+  def self.hexdigest: (string, ?(256 | 384 | 512) bitlen) -> String
+
+  # <!--
+  #   rdoc-file=ext/digest/sha2/lib/sha2.rb
+  #   - Digest::SHA2.new(bitlen = 256) -> digest_obj
+  # -->
+  # Create a new SHA2 hash object with a given bit length.
+  #
+  # Valid bit lengths are 256, 384 and 512.
+  #
+  def initialize: (?(256 | 384 | 512) bitlen) -> void
+
+  # <!--
+  #   rdoc-file=ext/digest/sha2/lib/sha2.rb
+  #   - digest_obj.reset -> digest_obj
+  # -->
+  # Reset the digest to the initial state and return self.
+  #
+  def reset: () -> self
+
+  # <!--
+  #   rdoc-file=ext/digest/sha2/lib/sha2.rb
+  #   - digest_obj.update(string) -> digest_obj
+  #   - digest_obj << string -> digest_obj
+  # -->
+  # Update the digest using a given *string* and return self.
+  #
+  def update: (String) -> self
+
+  # <!--
+  #   rdoc-file=ext/digest/digest.c
+  #   - digest_obj.instance_eval { finish } -> digest_obj
+  # -->
+  # Finishes the digest and returns the resulting hash value.
+  #
+  # This method is overridden by each implementation subclass and often made
+  # private, because some of those subclasses may leave internal data
+  # uninitialized.  Do not call this method from outside.  Use #digest!() instead,
+  # which ensures that internal data be reset for security reasons.
+  #
+  private def finish: () -> String
+
+  alias << update
+
+  # <!--
+  #   rdoc-file=ext/digest/sha2/lib/sha2.rb
+  #   - digest_obj.block_length -> Integer
+  # -->
+  # Return the block length of the digest in bytes.
+  #
+  #     Digest::SHA256.new.block_length * 8
+  #     # => 512
+  #     Digest::SHA384.new.block_length * 8
+  #     # => 1024
+  #     Digest::SHA512.new.block_length * 8
+  #     # => 1024
+  #
+  def block_length: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/digest/sha2/lib/sha2.rb
+  #   - digest_obj.digest_length -> Integer
+  # -->
+  # Return the length of the hash value (the digest) in bytes.
+  #
+  #     Digest::SHA256.new.digest_length * 8
+  #     # => 256
+  #     Digest::SHA384.new.digest_length * 8
+  #     # => 384
+  #     Digest::SHA512.new.digest_length * 8
+  #     # => 512
+  #
+  # For example, digests produced by Digest::SHA256 will always be 32 bytes (256
+  # bits) in size.
+  #
+  def digest_length: () -> Integer
+
+  def initialize_copy: (untyped) -> untyped
+end
+
 # <!-- rdoc-file=ext/digest/md5/md5init.c -->
 # A class for calculating message digests using the MD5 Message-Digest Algorithm
 # by RSA Data Security, Inc., described in RFC1321.
@@ -521,12 +697,33 @@ end
 class Digest::RMD160 < Digest::Base
 end
 
+# <!-- rdoc-file=ext/digest/sha2/sha2init.c -->
+# Classes for calculating message digests using the SHA-256/384/512 Secure Hash
+# Algorithm(s) by NIST (the US' National Institute of Standards and Technology),
+# described in FIPS PUB 180-2.
+#
+# See SHA2.
+#
 class Digest::SHA256 < Digest::Base
 end
 
+# <!-- rdoc-file=ext/digest/sha2/sha2init.c -->
+# Classes for calculating message digests using the SHA-256/384/512 Secure Hash
+# Algorithm(s) by NIST (the US' National Institute of Standards and Technology),
+# described in FIPS PUB 180-2.
+#
+# See SHA2.
+#
 class Digest::SHA384 < Digest::Base
 end
 
+# <!-- rdoc-file=ext/digest/sha2/sha2init.c -->
+# Classes for calculating message digests using the SHA-256/384/512 Secure Hash
+# Algorithm(s) by NIST (the US' National Institute of Standards and Technology),
+# described in FIPS PUB 180-2.
+#
+# See SHA2.
+#
 class Digest::SHA512 < Digest::Base
 end
 

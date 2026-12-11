@@ -31,18 +31,19 @@
 #     pp(obj1, obj2, ...) #=> [obj1, obj2, ...]
 #     pp()                #=> nil
 #
-# Output `obj(s)` to `$>` in pretty printed format.
+# Output <code>obj(s)</code> to <code>$></code> in pretty printed format.
 #
-# It returns `obj(s)`.
+# It returns <code>obj(s)</code>.
 #
 # ## Output Customization
 #
 # To define a customized pretty printing function for your classes, redefine
-# method `#pretty_print(pp)` in the class. Note that `require 'pp'` is needed
-# before redefining `#pretty_print(pp)`.
+# method <code>#pretty_print(pp)</code> in the class. Note that <code>require
+# 'pp'</code> is needed before redefining <code>#pretty_print(pp)</code>.
 #
-# `#pretty_print` takes the `pp` argument, which is an instance of the PP class.
-# The method uses #text, #breakable, #nest, #group and #pp to print the object.
+# <code>#pretty_print</code> takes the `pp` argument, which is an instance of
+# the PP class. The method uses #text, #breakable, #nest, #group and #pp to
+# print the object.
 #
 # ## Pretty-Print JSON
 #
@@ -52,10 +53,15 @@
 # Tanaka Akira <akr@fsij.org>
 #
 class PP < PrettyPrint
-  interface _PrettyPrint
-    def pretty_print: (untyped q) -> untyped
+  # <!-- rdoc-file=lib/pp.rb -->
+  # The version string
+  #
+  VERSION: String
 
-    def pretty_print_cycle: (untyped q) -> untyped
+  interface _PrettyPrint
+    def pretty_print: (untyped q) -> void
+
+    def pretty_print_cycle: (untyped q) -> void
 
     def is_a?: (Module) -> bool
   end
@@ -72,6 +78,9 @@ class PP < PrettyPrint
     def group: (?Integer indent, ?String open_obj, ?String close_obj, ?Integer open_width, ?Integer close_width) { () -> untyped } -> void
   end
 
+  # <!-- rdoc-file=lib/pp.rb -->
+  # Module that defines helper methods for pretty_print.
+  #
   module PPMethods : _PPMethodsRequired
     # <!--
     #   rdoc-file=lib/pp.rb
@@ -118,7 +127,15 @@ class PP < PrettyPrint
     # Object#pretty_print_cycle is used when `obj` is already printed, a.k.a the
     # object reference chain has a cycle.
     #
-    def pp: (_PrettyPrint obj) -> untyped
+    def pp: (_PrettyPrint obj) -> void
+
+    # <!--
+    #   rdoc-file=lib/pp.rb
+    #   - pp_hash_pair(k, v)
+    # -->
+    # A pretty print for a pair of Hash
+    #
+    def pp_hash_pair: (untyped k, untyped v) -> void
 
     # <!--
     #   rdoc-file=lib/pp.rb
@@ -186,7 +203,7 @@ class PP < PrettyPrint
     # -->
     # A present standard failsafe for pretty printing any given Object
     #
-    def pp_object: (untyped obj) -> untyped
+    def pp_object: (untyped obj) -> void
 
     # <!--
     #   rdoc-file=lib/pp.rb
@@ -194,7 +211,7 @@ class PP < PrettyPrint
     # -->
     # A pretty print for a Hash
     #
-    def pp_hash: (untyped obj) -> untyped
+    def pp_hash: (untyped obj) -> void
   end
   include PPMethods
 
@@ -203,13 +220,13 @@ class PP < PrettyPrint
   end
 
   module ObjectMixin : BasicObject
-    def pretty_print: (PP q) -> untyped
+    def pretty_print: (PP q) -> void
 
-    def pretty_print_cycle: (PP q) -> untyped
+    def pretty_print_cycle: (PP q) -> void
 
     def pretty_print_instance_variables: () -> Array[Symbol]
 
-    def pretty_print_inspect: () -> untyped
+    def pretty_print_inspect: () -> String
   end
 
   # <!--
@@ -221,7 +238,6 @@ class PP < PrettyPrint
   # 2.  Otherwise, or it could not get the value, the `COLUMN` environment
   #     variable is assumed to be set to the width.
   # 3.  If `COLUMN` is not set to a non-zero number, 80 is assumed.
-  #
   #
   # And finally, returns the above width value - 1.
   # *   This -1 is for Windows command prompt, which moves the cursor to the next
@@ -235,12 +251,13 @@ class PP < PrettyPrint
   # -->
   # Outputs `obj` to `out` in pretty printed format of `width` columns in width.
   #
-  # If `out` is omitted, `$>` is assumed. If `width` is omitted, the width of
-  # `out` is assumed (see width_for).
+  # If `out` is omitted, <code>$></code> is assumed. If `width` is omitted, the
+  # width of `out` is assumed (see width_for).
   #
   # PP.pp returns `out`.
   #
-  def self.pp: (_PrettyPrint obj, ?_LeftShift out, ?Integer width) -> untyped
+  def self.pp: (_PrettyPrint obj) -> IO
+             | [T < _LeftShift] (_PrettyPrint obj, T out, ?Integer width) -> T
 
   # <!--
   #   rdoc-file=lib/pp.rb
@@ -250,7 +267,8 @@ class PP < PrettyPrint
   #
   # PP.singleline_pp returns `out`.
   #
-  def self.singleline_pp: (_PrettyPrint obj, ?_LeftShift out) -> untyped
+  def self.singleline_pp: (_PrettyPrint obj) -> IO
+                        | [T < _LeftShift] (_PrettyPrint obj, T out) -> T
   def self.mcall: (untyped obj, Module mod, interned meth, *untyped args) ?{ (*untyped, **untyped) -> untyped } -> untyped
 
   # <!--

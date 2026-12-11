@@ -1,7 +1,6 @@
 require_relative "test_helper"
 
-WARNING_CATEGORIES = %i[deprecated experimental]
-WARNING_CATEGORIES << :performance if RUBY_VERSION >= '3.3'
+WARNING_CATEGORIES = %i[deprecated experimental performance] + (RUBY_VERSION >= "3.4" ? %i[strict_unused_block] : [])
 
 class WarningSingletonTest < Test::Unit::TestCase
   include TestHelper
@@ -33,6 +32,13 @@ class WarningSingletonTest < Test::Unit::TestCase
     refute_send_type "(_ToSym, Rational) -> Rational",
         Warning, :[]=, ToSym.new(WARNING_CATEGORIES.first), 1r
   end
+
+  def test_categories
+    if_ruby("3.4"...) do
+      assert_send_type "() -> Array[Symbol]",
+                       Warning, :categories
+    end
+  end
 end
 
 class WarningTest < Test::Unit::TestCase
@@ -56,8 +62,6 @@ class WarningTest < Test::Unit::TestCase
 
     assert_send_type "(::String) -> nil",
         TestClass.new, :warn, 'message'
-
-    omit_if(RUBY_VERSION < "3.0")
 
     WARNING_CATEGORIES.each do |category|
       assert_send_type "(::String, category: #{category.inspect}) -> nil",

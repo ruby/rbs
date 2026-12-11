@@ -15,6 +15,27 @@ class FiberSingletonTest < Test::Unit::TestCase
       "(Symbol) -> Integer",
       Fiber, :[], :key
     )
+
+    if_ruby("3.4"...) do
+      with_interned :key do |key|
+        assert_send_type(
+          "(interned, Integer) -> Integer",
+          Fiber, :[]=, key, 123
+        )
+
+        assert_send_type(
+          "(interned) -> Integer",
+          Fiber, :[], key
+        )
+      end
+    end
+  end
+
+  def test_blocking
+    if_ruby("3.2"...) do
+      assert_send_type "() { (Fiber) -> 42 } -> 42",
+                        Fiber, :blocking do 42 end
+    end
   end
 
   def test_blocking?
@@ -184,6 +205,35 @@ class FiberTest < Test::Unit::TestCase
     f, :raise, StandardError, 'Error!'
     assert_send_type "(singleton(StandardError), String, Array[String]) -> untyped",
     f, :raise, StandardError, 'Error!', caller
+
+    if_ruby("3.4"..., skip: false) do
+      assert_send_type(
+        "(singleton(StandardError), String, Array[Thread::Backtrace::Location]) -> untyped",
+        f, :raise, StandardError, 'Error!', caller_locations
+      )
+      assert_send_type(
+        "(singleton(StandardError), String, nil) -> untyped",
+        f, :raise, StandardError, 'Error!', nil
+      )
+    end
+
+    if_ruby("4.0"..., skip: false) do
+      assert_send_type "(cause: StandardError) -> nil",
+                       f, :raise, cause: StandardError.new
+      assert_send_type "(String, cause: StandardError) -> nil",
+                       f, :raise, "Error!", cause: StandardError.new
+      assert_send_type "(StandardError, cause: StandardError) -> nil",
+                       f, :raise, StandardError.new, cause: StandardError.new
+    end
+
+    assert_send_type "(singleton(StandardError), ToS) -> untyped",
+                     f, :raise, StandardError, ToS.new('Error!')
+    assert_send_type "(singleton(FiberTest::DataError), data: Integer) -> untyped",
+                     f, :raise, DataError, data: 42
+  end
+
+  class DataError < StandardError
+    def initialize(data) = super(data.inspect)
   end
 
   def test_resume
@@ -199,6 +249,31 @@ class FiberTest < Test::Unit::TestCase
                       f, :resume, 10, :foo
   end
 
+  def test_storage
+    Fiber.new(storage: nil) do
+      assert_send_type '() -> nil',
+                       Fiber.current, :storage
+    end.resume
+
+    Fiber.new(storage: { foo: 1 }) do
+      assert_send_type '() -> Hash[Symbol, Integer]',
+                       Fiber.current, :storage
+    end.resume
+  end
+
+  def test_storage=
+    verbose, $VERBOSE = $VERBOSE, nil
+
+    Fiber.new do
+      assert_send_type '(Hash[Symbol, Integer]) -> Hash[Symbol, Integer]',
+                       Fiber.current, :storage=, { foo: 1 }
+      assert_send_type '(nil) -> nil',
+                       Fiber.current, :storage=, nil
+    end.resume
+  ensure
+    $VERBOSE = verbose
+  end
+
   def test_transfer
     f = Fiber.new{}
     assert_send_type '() -> untyped',
@@ -209,5 +284,14 @@ class FiberTest < Test::Unit::TestCase
     f = Fiber.new{}
     assert_send_type '(untyped, untyped) -> untyped',
                      f, :transfer, 1, 'foo'
+  end
+
+  def test_kill
+    f = Fiber.new { Fiber.yield }
+    f.resume
+    assert_send_type '() -> Fiber',
+                     f, :kill
+    assert_send_type '() -> Fiber',
+                     Fiber.new {}, :kill
   end
 end

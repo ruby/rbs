@@ -22,12 +22,7 @@ module RBS
 
   module DetailedMessageable
     def detailed_message(highlight: false, **)
-      msg = if Exception.method_defined?(:detailed_message)
-        super
-      else
-        # Failback to `#message` in Ruby 3.1 or earlier
-        "#{message} (#{self.class.name})"
-      end
+      msg = super
 
       return msg unless location
 
@@ -41,7 +36,7 @@ module RBS
       io.puts msg
       io.puts
       io.print "\e[1m" if highlight
-      io.puts "  #{location.buffer.lines[location.end_line - 1]}"
+      io.puts "  #{location.buffer.top_buffer.lines[location.end_line - 1]}"
       io.puts "  #{indent}#{marker}"
       io.print "\e[m" if highlight
       io.string
@@ -93,7 +88,7 @@ module RBS
       params =
         case
         when type_name.class?
-          decl = env.normalized_module_class_entry(type_name) or raise
+          decl = env.module_class_entry(type_name, normalized: true) or raise
           decl.type_params
         when type_name.interface?
           env.interface_decls.fetch(type_name).decl.type_params
@@ -222,7 +217,14 @@ module RBS
 
     def self.check!(self_type, env:)
       self_name = env.normalize_type_name(self_type.name)
-      (env.module_name?(self_name) || env.interface_name?(self_name)) or raise new(type_name: self_type.name, location: self_type.location)
+      found =
+        case self_type
+        when AST::Declarations::Module::SingletonSelf
+          env.module_name?(self_name)
+        else
+          env.module_name?(self_name) || env.interface_name?(self_name)
+        end
+      found or raise new(type_name: self_type.name, location: self_type.location)
     end
   end
 
@@ -322,6 +324,30 @@ module RBS
     end
   end
 
+  class VariableDuplicationError < DefinitionError
+    include DetailedMessageable
+
+    attr_reader :type_name
+    attr_reader :variable_name
+    attr_reader :location
+
+    def initialize(type_name:, variable_name:, location:)
+      @type_name = type_name
+      @variable_name = variable_name
+      @location = location
+
+      super "#{Location.to_string location}: Duplicated #{kind} variable name `#{variable_name}` in `#{type_name}`"
+    end
+  end
+
+  class InstanceVariableDuplicationError < VariableDuplicationError
+    def kind = 'instance'
+  end
+
+  class ClassInstanceVariableDuplicationError < VariableDuplicationError
+    def kind = 'class instance'
+  end
+
   class UnknownMethodAliasError < DefinitionError
     include DetailedMessageable
 
@@ -347,7 +373,7 @@ module RBS
     def initialize(name:, entry:)
       @name = name
       @entry = entry
-      super "#{Location.to_string entry.primary.decl.location}: Superclass mismatch: #{name}"
+      super "#{Location.to_string entry.primary_decl.location}: Superclass mismatch: #{name}"
     end
   end
 
@@ -384,10 +410,11 @@ module RBS
     attr_reader :name
     attr_reader :decl
 
-    def initialize(name:, decl:)
+    def initialize(name:, decl:, location: nil)
       @name = name
       @decl = decl
-      super "#{Location.to_string decl.location}: Generic parameters mismatch: #{name}"
+      location ||= decl.location
+      super "#{Location.to_string location}: Generic parameters mismatch: #{name}"
     end
   end
 
@@ -450,7 +477,7 @@ module RBS
       @type_name = type_name
       @member = member
 
-      super "#{Location.to_string member.location}: Cannot #{mixin_name} a class `#{member.name}` in the definition of `#{type_name}`"
+      super "#{Location.to_string member.location}: Cannot #{mixin_name} a class `#{member_name(member)}` in the definition of `#{type_name}`"
     end
 
     def location
@@ -458,23 +485,43 @@ module RBS
     end
 
     def self.check!(type_name:, env:, member:)
-      if env.class_decl?(member.name)
+      name = case member
+             when AST::Members::Include, AST::Members::Extend, AST::Members::Prepend
+               member.name
+             when AST::Ruby::Members::IncludeMember, AST::Ruby::Members::ExtendMember, AST::Ruby::Members::PrependMember
+               member.module_name
+             else
+               raise "Unknown member type: #{member.class}"
+             end
+
+      if env.class_decl?(name)
         raise new(type_name: type_name, member: member)
       end
     end
 
     private
 
+    def member_name(member)
+      case member
+      when AST::Members::Include, AST::Members::Extend, AST::Members::Prepend
+        member.name
+      when AST::Ruby::Members::IncludeMember, AST::Ruby::Members::ExtendMember, AST::Ruby::Members::PrependMember
+        member.module_name
+      else
+        raise "Unknown member type: #{member.class}"
+      end
+    end
+
     def mixin_name
       case member
-      when AST::Members::Prepend
+      when AST::Members::Prepend, AST::Ruby::Members::PrependMember
         "prepend"
-      when AST::Members::Include
+      when AST::Members::Include, AST::Ruby::Members::IncludeMember
         "include"
-      when AST::Members::Extend
+      when AST::Members::Extend, AST::Ruby::Members::ExtendMember
         "extend"
       else
-        raise
+        raise "Unknown member type: #{member.class}"
       end
     end
   end
@@ -563,17 +610,6 @@ module RBS
 
     def location
       @alias_entry.decl.location
-    end
-  end
-
-  class WillSyntaxError < DefinitionError
-    include DetailedMessageable
-
-    attr_reader :location
-
-    def initialize(message, location:)
-      super "#{Location.to_string(location)}: #{message}"
-      @location = location
     end
   end
 

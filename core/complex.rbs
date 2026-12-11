@@ -6,16 +6,16 @@
 #
 # The rectangular coordinates of a complex number are called the *real* and
 # *imaginary* parts; see [Complex number
-# definition](https://en.wikipedia.org/wiki/Complex_number#Definition).
+# definition](https://en.wikipedia.org/wiki/Complex_number#Definition_and_basic_
+# operations).
 #
 # You can create a Complex object from rectangular coordinates with:
 #
-# *   A [complex literal](rdoc-ref:doc/syntax/literals.rdoc@Complex+Literals).
+# *   A [complex literal](rdoc-ref:syntax/literals.rdoc@Complex+Literals).
 # *   Method Complex.rect.
 # *   Method Kernel#Complex, either with numeric arguments or with certain
 #     string arguments.
 # *   Method String#to_c, for certain strings.
-#
 #
 # Note that each of the stored parts may be a an instance one of the classes
 # Complex, Float, Integer, or Rational; they may be retrieved:
@@ -23,18 +23,16 @@
 # *   Separately, with methods Complex#real and Complex#imaginary.
 # *   Together, with method Complex#rect.
 #
-#
 # The corresponding (computed) polar values may be retrieved:
 #
 # *   Separately, with methods Complex#abs and Complex#arg.
 # *   Together, with method Complex#polar.
 #
-#
 # ## Polar Coordinates
 #
 # The polar coordinates of a complex number are called the *absolute* and
 # *argument* parts; see [Complex polar
-# plane](https://en.wikipedia.org/wiki/Complex_number#Polar_complex_plane).
+# plane](https://en.wikipedia.org/wiki/Complex_number#Polar_form).
 #
 # In this class, the argument part in expressed
 # [radians](https://en.wikipedia.org/wiki/Radian) (not
@@ -46,18 +44,99 @@
 # *   Method Kernel#Complex, with certain string arguments.
 # *   Method String#to_c, for certain strings.
 #
-#
 # Note that each of the stored parts may be a an instance one of the classes
 # Complex, Float, Integer, or Rational; they may be retrieved:
 #
 # *   Separately, with methods Complex#abs and Complex#arg.
 # *   Together, with method Complex#polar.
 #
-#
 # The corresponding (computed) rectangular values may be retrieved:
 #
 # *   Separately, with methods Complex#real and Complex#imag.
 # *   Together, with method Complex#rect.
+#
+# ## What's Here
+#
+# First, what's elsewhere:
+#
+# *   Class Complex inherits (directly or indirectly) from classes
+#     [Numeric](rdoc-ref:Numeric@What-27s+Here) and
+#     [Object](rdoc-ref:Object@What-27s+Here).
+# *   Includes (indirectly) module
+#     [Comparable](rdoc-ref:Comparable@What-27s+Here).
+#
+# Here, class Complex has methods for:
+#
+# ### Creating Complex Objects
+#
+# *   ::polar: Returns a new Complex object based on given polar coordinates.
+# *   ::rect (and its alias ::rectangular): Returns a new Complex object based
+#     on given rectangular coordinates.
+#
+# ### Querying
+#
+# *   #abs (and its alias #magnitude): Returns the absolute value for `self`.
+# *   #arg (and its aliases #angle and #phase): Returns the argument (angle) for
+#     `self` in radians.
+# *   #denominator: Returns the denominator of `self`.
+# *   #finite?: Returns whether both <code>self.real</code> and
+#     <code>self.image</code> are finite.
+# *   #hash: Returns the integer hash value for `self`.
+# *   #imag (and its alias #imaginary): Returns the imaginary value for `self`.
+# *   #infinite?: Returns whether <code>self.real</code> or
+#     <code>self.image</code> is infinite.
+# *   #numerator: Returns the numerator of `self`.
+# *   #polar: Returns the array <code>[self.abs, self.arg]</code>.
+# *   #inspect: Returns a string representation of `self`.
+# *   #real: Returns the real value for `self`.
+# *   #real?: Returns `false`; for compatibility with Numeric#real?.
+# *   #rect (and its alias #rectangular): Returns the array <code>[self.real,
+#     self.imag]</code>.
+#
+# ### Comparing
+#
+# *   #<=>: Returns whether `self` is less than, equal to, or greater than the
+#     given argument.
+# *   #==: Returns whether `self` is equal to the given argument.
+#
+# ### Converting
+#
+# *   #rationalize: Returns a Rational object whose value is exactly or
+#     approximately equivalent to that of <code>self.real</code>.
+# *   #to_c: Returns `self`.
+# *   #to_d: Returns the value as a BigDecimal object.
+# *   #to_f: Returns the value of <code>self.real</code> as a Float, if
+#     possible.
+# *   #to_i: Returns the value of <code>self.real</code> as an Integer, if
+#     possible.
+# *   #to_r: Returns the value of <code>self.real</code> as a Rational, if
+#     possible.
+# *   #to_s: Returns a string representation of `self`.
+#
+# ### Performing Complex Arithmetic
+#
+# *   #*: Returns the product of `self` and the given numeric.
+# *   #**: Returns `self` raised to power of the given numeric.
+# *   #+: Returns the sum of `self` and the given numeric.
+# *   #-: Returns the difference of `self` and the given numeric.
+# *   #-@: Returns the negation of `self`.
+# *   #/: Returns the quotient of `self` and the given numeric.
+# *   #abs2: Returns square of the absolute value (magnitude) for `self`.
+# *   #conj (and its alias #conjugate): Returns the conjugate of `self`.
+# *   #fdiv: Returns <code>Complex.rect(self.real/numeric,
+#     self.imag/numeric)</code>.
+#
+# ### Working with JSON
+#
+# *   ::json_create: Returns a new Complex object, deserialized from the given
+#     serialized hash.
+# *   #as_json: Returns a serialized hash constructed from `self`.
+# *   #to_json: Returns a JSON string representing `self`.
+#
+# These methods are provided by the [JSON gem](https://github.com/ruby/json). To
+# make these methods available:
+#
+#     require 'json/add/complex'
 #
 class Complex < Numeric
   # <!--
@@ -75,10 +154,7 @@ class Complex < Numeric
   #
   def self.polar: (Numeric, ?Numeric) -> Complex
 
-  # <!--
-  #   rdoc-file=complex.c
-  #   - Complex.rect(real, imag = 0) -> complex
-  # -->
+  # <!-- rdoc-file=complex.c -->
   # Returns a new Complex object formed from the arguments, each of which must be
   # an instance of Numeric, or an instance of one of its subclasses: Complex,
   # Float, Integer, Rational; see [Rectangular
@@ -111,81 +187,90 @@ class Complex < Numeric
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex * numeric -> new_complex
+  #   - self * other -> numeric
   # -->
-  # Returns the product of `self` and `numeric`:
+  # Returns the numeric product of `self` and `other`:
   #
-  #     Complex(2, 3)  * Complex(2, 3)  # => (-5+12i)
-  #     Complex(900)   * Complex(1)     # => (900+0i)
-  #     Complex(-2, 9) * Complex(-9, 2) # => (0-85i)
-  #     Complex(9, 8)  * 4              # => (36+32i)
-  #     Complex(20, 9) * 9.8            # => (196.0+88.2i)
+  #     Complex.rect(9, 8)  * 4                   # => (36+32i)
+  #     Complex.rect(20, 9) * 9.8                 # => (196.0+88.2i)
+  #     Complex.rect(2, 3)  * Complex.rect(2, 3)  # => (-5+12i)
+  #     Complex.rect(900)   * Complex.rect(1)     # => (900+0i)
+  #     Complex.rect(-2, 9) * Complex.rect(-9, 2) # => (0-85i)
+  #     Complex.rect(9, 8)  * Rational(2, 3)      # => ((6/1)+(16/3)*i)
   #
   def *: (Numeric) -> Complex
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex ** numeric -> new_complex
+  #   - self ** exponent -> complex
   # -->
-  # Returns `self` raised to power `numeric`:
+  # Returns `self` raised to the power `exponent`:
   #
-  #     Complex('i') ** 2             # => (-1+0i)
-  #     Complex(-8) ** Rational(1, 3) # => (1.0000000000000002+1.7320508075688772i)
+  #     Complex.rect(0, 1) ** 2            # => (-1+0i)
+  #     Complex.rect(-8) ** Rational(1, 3) # => (1.0000000000000002+1.7320508075688772i)
   #
   def **: (Numeric) -> Complex
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex + numeric -> new_complex
+  #   - self + other -> numeric
   # -->
-  # Returns the sum of `self` and `numeric`:
+  # Returns the sum of `self` and `other`:
   #
-  #     Complex(2, 3)  + Complex(2, 3)  # => (4+6i)
-  #     Complex(900)   + Complex(1)     # => (901+0i)
-  #     Complex(-2, 9) + Complex(-9, 2) # => (-11+11i)
-  #     Complex(9, 8)  + 4              # => (13+8i)
-  #     Complex(20, 9) + 9.8            # => (29.8+9i)
+  #     Complex(1, 2) + 0  # => (1+2i)
+  #     Complex(1, 2) + 1  # => (2+2i)
+  #     Complex(1, 2) + -1 # => (0+2i)
+  #
+  #     Complex(1, 2) + 1.0  # => (2.0+2i)
+  #
+  #     Complex(1, 2) + Complex(2, 1)     # => (3+3i)
+  #     Complex(1, 2) + Complex(2.0, 1.0) # => (3.0+3.0i)
+  #
+  #     Complex(1, 2) + Rational(1, 1) # => ((2/1)+2i)
+  #     Complex(1, 2) + Rational(1, 2) # => ((3/2)+2i)
+  #
+  # For a computation involving Floats, the result may be inexact (see Float#+):
+  #
+  #     Complex(1, 2) + 3.14 # => (4.140000000000001+2i)
   #
   def +: (Numeric) -> Complex
 
-  def +@: () -> Complex
-
   # <!--
   #   rdoc-file=complex.c
-  #   - complex - numeric -> new_complex
+  #   - self - other -> complex
   # -->
-  # Returns the difference of `self` and `numeric`:
+  # Returns the difference of `self` and `other`:
   #
-  #     Complex(2, 3)  - Complex(2, 3)  # => (0+0i)
-  #     Complex(900)   - Complex(1)     # => (899+0i)
-  #     Complex(-2, 9) - Complex(-9, 2) # => (7+7i)
-  #     Complex(9, 8)  - 4              # => (5+8i)
-  #     Complex(20, 9) - 9.8            # => (10.2+9i)
+  #     Complex.rect(2, 3)  - Complex.rect(2, 3)  # => (0+0i)
+  #     Complex.rect(900)   - Complex.rect(1)     # => (899+0i)
+  #     Complex.rect(-2, 9) - Complex.rect(-9, 2) # => (7+7i)
+  #     Complex.rect(9, 8)  - 4                   # => (5+8i)
+  #     Complex.rect(20, 9) - 9.8                 # => (10.2+9i)
   #
   def -: (Numeric) -> Complex
 
   # <!--
   #   rdoc-file=complex.c
-  #   - -complex -> new_complex
+  #   - -self -> complex
   # -->
-  # Returns the negation of `self`, which is the negation of each of its parts:
+  # Returns `self`, negated, which is the negation of each of its parts:
   #
-  #     -Complex(1, 2)   # => (-1-2i)
-  #     -Complex(-1, -2) # => (1+2i)
+  #     -Complex.rect(1, 2)   # => (-1-2i)
+  #     -Complex.rect(-1, -2) # => (1+2i)
   #
   def -@: () -> Complex
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex / numeric -> new_complex
+  #   - self / other -> complex
   # -->
-  # Returns the quotient of `self` and `numeric`:
+  # Returns the quotient of `self` and `other`:
   #
-  #     Complex(2, 3)  / Complex(2, 3)  # => ((1/1)+(0/1)*i)
-  #     Complex(900)   / Complex(1)     # => ((900/1)+(0/1)*i)
-  #     Complex(-2, 9) / Complex(-9, 2) # => ((36/85)-(77/85)*i)
-  #     Complex(9, 8)  / 4              # => ((9/4)+(2/1)*i)
-  #     Complex(20, 9) / 9.8            # => (2.0408163265306123+0.9183673469387754i)
+  #     Complex.rect(2, 3)  / Complex.rect(2, 3)  # => (1+0i)
+  #     Complex.rect(900)   / Complex.rect(1)     # => (900+0i)
+  #     Complex.rect(-2, 9) / Complex.rect(-9, 2) # => ((36/85)-(77/85)*i)
+  #     Complex.rect(9, 8)  / 4                   # => ((9/4)+2i)
+  #     Complex.rect(20, 9) / 9.8                 # => (2.0408163265306123+0.9183673469387754i)
   #
   def /: (Numeric) -> Complex
 
@@ -195,28 +280,31 @@ class Complex < Numeric
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex <=> object -> -1, 0, 1, or nil
+  #   - self <=> other -> -1, 0, 1, or nil
   # -->
+  # Compares `self` and `other`.
+  #
   # Returns:
   #
-  # *   `self.real <=> object.real` if both of the following are true:
+  # *   <code>self.real <=> other.real</code> if both of the following are true:
   #
-  #     *   `self.imag == 0`.
-  #     *   `object.imag == 0`. # Always true if object is numeric but not
-  #         complex.
-  #
+  #     *   <code>self.imag == 0</code>.
+  #     *   <code>other.imag == 0</code> (always true if `other` is numeric but
+  #         not complex).
   #
   # *   `nil` otherwise.
   #
-  #
   # Examples:
   #
-  #     Complex(2) <=> 3             # => -1
-  #     Complex(2) <=> 2             # => 0
-  #     Complex(2) <=> 1             # => 1
-  #     Complex(2, 1) <=> 1          # => nil # self.imag not zero.
-  #     Complex(1) <=> Complex(1, 1) # => nil # object.imag not zero.
-  #     Complex(1) <=> 'Foo'         # => nil # object.imag not defined.
+  #     Complex.rect(2) <=> 3                  # => -1
+  #     Complex.rect(2) <=> 2                  # => 0
+  #     Complex.rect(2) <=> 1                  # => 1
+  #     Complex.rect(2, 1) <=> 1               # => nil # self.imag not zero.
+  #     Complex.rect(1) <=> Complex.rect(1, 1) # => nil # object.imag not zero.
+  #     Complex.rect(1) <=> 'Foo'              # => nil # object.imag not defined.
+  #
+  # Class Complex includes module Comparable, each of whose methods uses
+  # Complex#<=> for comparison.
   #
   def <=>: (untyped) -> Integer?
 
@@ -224,9 +312,10 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - complex == object -> true or false
   # -->
-  # Returns `true` if `self.real == object.real` and `self.imag == object.imag`:
+  # Returns `true` if <code>self.real == object.real</code> and <code>self.imag ==
+  # object.imag</code>:
   #
-  #     Complex(2, 3)  == Complex(2.0, 3.0)      # => true
+  #     Complex.rect(2, 3)  == Complex.rect(2.0, 3.0) # => true
   #
   def ==: (untyped) -> bool
 
@@ -304,21 +393,23 @@ class Complex < Numeric
   def coerce: (Numeric) -> [ Complex, Complex ]
 
   # <!-- rdoc-file=complex.c -->
-  # Returns the conjugate of `self`, `Complex.rect(self.imag, self.real)`:
+  # Returns the conjugate of `self`, <code>Complex.rect(self.imag,
+  # self.real)</code>:
   #
   #     Complex.rect(1, 2).conj # => (1-2i)
   #
-  def conj: () -> Complex
+  def conj: () -> self
 
   # <!--
   #   rdoc-file=complex.c
   #   - conj -> complex
   # -->
-  # Returns the conjugate of `self`, `Complex.rect(self.imag, self.real)`:
+  # Returns the conjugate of `self`, <code>Complex.rect(self.imag,
+  # self.real)</code>:
   #
   #     Complex.rect(1, 2).conj # => (1-2i)
   #
-  def conjugate: () -> Complex
+  def conjugate: () -> self
 
   # <!--
   #   rdoc-file=complex.c
@@ -326,11 +417,11 @@ class Complex < Numeric
   # -->
   # Returns the denominator of `self`, which is the [least common
   # multiple](https://en.wikipedia.org/wiki/Least_common_multiple) of
-  # `self.real.denominator` and `self.imag.denominator`:
+  # <code>self.real.denominator</code> and <code>self.imag.denominator</code>:
   #
   #     Complex.rect(Rational(1, 2), Rational(2, 3)).denominator # => 6
   #
-  # Note that `n.denominator` of a non-rational numeric is `1`.
+  # Note that <code>n.denominator</code> of a non-rational numeric is `1`.
   #
   # Related: Complex#numerator.
   #
@@ -340,17 +431,13 @@ class Complex < Numeric
 
   def divmod: (Numeric) -> bot
 
-  def dup: () -> self
-
-  def eql?: (untyped) -> bool
-
   # <!--
   #   rdoc-file=complex.c
   #   - fdiv(numeric) -> new_complex
   # -->
-  # Returns `Complex(self.real/numeric, self.imag/numeric)`:
+  # Returns <code>Complex.rect(self.real/numeric, self.imag/numeric)</code>:
   #
-  #     Complex(11, 22).fdiv(3) # => (3.6666666666666665+7.333333333333333i)
+  #     Complex.rect(11, 22).fdiv(3) # => (3.6666666666666665+7.333333333333333i)
   #
   def fdiv: (Numeric) -> Complex
 
@@ -358,11 +445,11 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - finite? -> true or false
   # -->
-  # Returns `true` if both `self.real.finite?` and `self.imag.finite?` are true,
-  # `false` otherwise:
+  # Returns `true` if both <code>self.real.finite?</code> and
+  # <code>self.imag.finite?</code> are true, `false` otherwise:
   #
-  #     Complex(1, 1).finite?               # => true
-  #     Complex(Float::INFINITY, 0).finite? # => false
+  #     Complex.rect(1, 1).finite?               # => true
+  #     Complex.rect(Float::INFINITY, 0).finite? # => false
   #
   # Related: Numeric#finite?, Float#finite?.
   #
@@ -379,17 +466,30 @@ class Complex < Numeric
   # Two Complex objects created from the same values will have the same hash value
   # (and will compare using #eql?):
   #
-  #     Complex(1, 2).hash == Complex(1, 2).hash # => true
+  #     Complex.rect(1, 2).hash == Complex.rect(1, 2).hash # => true
   #
   def hash: () -> Integer
 
+  # <!--
+  #   rdoc-file=numeric.c
+  #   - i -> complex
+  # -->
+  # Returns <code>Complex(0, self)</code>:
+  #
+  #     2.i              # => (0+2i)
+  #     -2.i             # => (0-2i)
+  #     2.0.i            # => (0+2.0i)
+  #     Rational(1, 2).i # => (0+(1/2)*i)
+  #     Complex(3, 4).i  # Raises NoMethodError.
+  #
+  %a{annotate:rdoc:copy:Numeric#i}
   def i: () -> bot
 
   # <!-- rdoc-file=complex.c -->
   # Returns the imaginary value for `self`:
   #
-  #     Complex(7).imaginary      #=> 0
-  #     Complex(9, -4).imaginary  #=> -4
+  #     Complex.rect(7).imag     # => 0
+  #     Complex.rect(9, -4).imag # => -4
   #
   # If `self` was created with [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
@@ -405,8 +505,8 @@ class Complex < Numeric
   # -->
   # Returns the imaginary value for `self`:
   #
-  #     Complex(7).imaginary      #=> 0
-  #     Complex(9, -4).imaginary  #=> -4
+  #     Complex.rect(7).imag     # => 0
+  #     Complex.rect(9, -4).imag # => -4
   #
   # If `self` was created with [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
@@ -420,11 +520,11 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - infinite? -> 1 or nil
   # -->
-  # Returns `1` if either `self.real.infinite?` or `self.imag.infinite?` is true,
-  # `nil` otherwise:
+  # Returns `1` if either <code>self.real.infinite?</code> or
+  # <code>self.imag.infinite?</code> is true, `nil` otherwise:
   #
-  #     Complex(Float::INFINITY, 0).infinite? # => 1
-  #     Complex(1, 1).infinite?               # => nil
+  #     Complex.rect(Float::INFINITY, 0).infinite? # => 1
+  #     Complex.rect(1, 1).infinite?               # => nil
   #
   # Related: Numeric#infinite?, Float#infinite?.
   #
@@ -436,15 +536,13 @@ class Complex < Numeric
   # -->
   # Returns a string representation of `self`:
   #
-  #     Complex(2).inspect                      # => "(2+0i)"
-  #     Complex('-8/6').inspect                 # => "((-4/3)+0i)"
-  #     Complex('1/2i').inspect                 # => "(0+(1/2)*i)"
-  #     Complex(0, Float::INFINITY).inspect     # => "(0+Infinity*i)"
-  #     Complex(Float::NAN, Float::NAN).inspect # => "(NaN+NaN*i)"
+  #     Complex.rect(2).inspect                      # => "(2+0i)"
+  #     Complex.rect(-8, 6).inspect                  # => "(-8+6i)"
+  #     Complex.rect(0, Rational(1, 2)).inspect      # => "(0+(1/2)*i)"
+  #     Complex.rect(0, Float::INFINITY).inspect     # => "(0+Infinity*i)"
+  #     Complex.rect(Float::NAN, Float::NAN).inspect # => "(NaN+NaN*i)"
   #
   def inspect: () -> String
-
-  def integer?: () -> bool
 
   # <!-- rdoc-file=complex.c -->
   # Returns the absolute value (magnitude) for `self`; see [polar
@@ -464,8 +562,6 @@ class Complex < Numeric
 
   def negative?: () -> bot
 
-  def nonzero?: () -> self?
-
   # <!--
   #   rdoc-file=complex.c
   #   - numerator -> new_complex
@@ -475,13 +571,13 @@ class Complex < Numeric
   # denominator](https://en.wikipedia.org/wiki/Lowest_common_denominator) of the
   # two:
   #
-  #     c = Complex(Rational(2, 3), Rational(3, 4)) # => ((2/3)+(3/4)*i)
-  #     c.numerator                                 # => (8+9i)
+  #     c = Complex.rect(Rational(2, 3), Rational(3, 4)) # => ((2/3)+(3/4)*i)
+  #     c.numerator                                      # => (8+9i)
   #
   # In this example, the lowest common denominator of the two parts is 12; the two
   # converted parts may be thought of as Rational(8, 12) and Rational(9, 12),
   # whose numerators, respectively, are 8 and 9; so the returned value of
-  # `c.numerator` is `Complex(8, 9)`.
+  # <code>c.numerator</code> is <code>Complex.rect(8, 9)</code>.
   #
   # Related: Complex#denominator.
   #
@@ -505,7 +601,7 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - polar -> array
   # -->
-  # Returns the array `[self.abs, self.arg]`:
+  # Returns the array <code>[self.abs, self.arg]</code>:
   #
   #     Complex.polar(1, 2).polar # => [1.0, 2.0]
   #
@@ -523,15 +619,15 @@ class Complex < Numeric
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex / numeric -> new_complex
+  #   - self / other -> complex
   # -->
-  # Returns the quotient of `self` and `numeric`:
+  # Returns the quotient of `self` and `other`:
   #
-  #     Complex(2, 3)  / Complex(2, 3)  # => ((1/1)+(0/1)*i)
-  #     Complex(900)   / Complex(1)     # => ((900/1)+(0/1)*i)
-  #     Complex(-2, 9) / Complex(-9, 2) # => ((36/85)-(77/85)*i)
-  #     Complex(9, 8)  / 4              # => ((9/4)+(2/1)*i)
-  #     Complex(20, 9) / 9.8            # => (2.0408163265306123+0.9183673469387754i)
+  #     Complex.rect(2, 3)  / Complex.rect(2, 3)  # => (1+0i)
+  #     Complex.rect(900)   / Complex.rect(1)     # => (900+0i)
+  #     Complex.rect(-2, 9) / Complex.rect(-9, 2) # => ((36/85)-(77/85)*i)
+  #     Complex.rect(9, 8)  / 4                   # => ((9/4)+2i)
+  #     Complex.rect(20, 9) / 9.8                 # => (2.0408163265306123+0.9183673469387754i)
   #
   def quo: (Numeric) -> Complex
 
@@ -540,29 +636,30 @@ class Complex < Numeric
   #   - rationalize(epsilon = nil) -> rational
   # -->
   # Returns a Rational object whose value is exactly or approximately equivalent
-  # to that of `self.real`.
+  # to that of <code>self.real</code>.
   #
   # With no argument `epsilon` given, returns a Rational object whose value is
-  # exactly equal to that of `self.real.rationalize`:
+  # exactly equal to that of <code>self.real.rationalize</code>:
   #
-  #     Complex(1, 0).rationalize              # => (1/1)
-  #     Complex(1, Rational(0, 1)).rationalize # => (1/1)
-  #     Complex(3.14159, 0).rationalize        # => (314159/100000)
+  #     Complex.rect(1, 0).rationalize              # => (1/1)
+  #     Complex.rect(1, Rational(0, 1)).rationalize # => (1/1)
+  #     Complex.rect(3.14159, 0).rationalize        # => (314159/100000)
   #
   # With argument `epsilon` given, returns a Rational object whose value is
-  # exactly or approximately equal to that of `self.real` to the given precision:
+  # exactly or approximately equal to that of <code>self.real</code> to the given
+  # precision:
   #
-  #     Complex(3.14159, 0).rationalize(0.1)          # => (16/5)
-  #     Complex(3.14159, 0).rationalize(0.01)         # => (22/7)
-  #     Complex(3.14159, 0).rationalize(0.001)        # => (201/64)
-  #     Complex(3.14159, 0).rationalize(0.0001)       # => (333/106)
-  #     Complex(3.14159, 0).rationalize(0.00001)      # => (355/113)
-  #     Complex(3.14159, 0).rationalize(0.000001)     # => (7433/2366)
-  #     Complex(3.14159, 0).rationalize(0.0000001)    # => (9208/2931)
-  #     Complex(3.14159, 0).rationalize(0.00000001)   # => (47460/15107)
-  #     Complex(3.14159, 0).rationalize(0.000000001)  # => (76149/24239)
-  #     Complex(3.14159, 0).rationalize(0.0000000001) # => (314159/100000)
-  #     Complex(3.14159, 0).rationalize(0.0)          # => (3537115888337719/1125899906842624)
+  #     Complex.rect(3.14159, 0).rationalize(0.1)          # => (16/5)
+  #     Complex.rect(3.14159, 0).rationalize(0.01)         # => (22/7)
+  #     Complex.rect(3.14159, 0).rationalize(0.001)        # => (201/64)
+  #     Complex.rect(3.14159, 0).rationalize(0.0001)       # => (333/106)
+  #     Complex.rect(3.14159, 0).rationalize(0.00001)      # => (355/113)
+  #     Complex.rect(3.14159, 0).rationalize(0.000001)     # => (7433/2366)
+  #     Complex.rect(3.14159, 0).rationalize(0.0000001)    # => (9208/2931)
+  #     Complex.rect(3.14159, 0).rationalize(0.00000001)   # => (47460/15107)
+  #     Complex.rect(3.14159, 0).rationalize(0.000000001)  # => (76149/24239)
+  #     Complex.rect(3.14159, 0).rationalize(0.0000000001) # => (314159/100000)
+  #     Complex.rect(3.14159, 0).rationalize(0.0)          # => (3537115888337719/1125899906842624)
   #
   # Related: Complex#to_r.
   #
@@ -574,8 +671,8 @@ class Complex < Numeric
   # -->
   # Returns the real value for `self`:
   #
-  #     Complex(7).real      #=> 7
-  #     Complex(9, -4).real  #=> 9
+  #     Complex.rect(7).real     # => 7
+  #     Complex.rect(9, -4).real # => 9
   #
   # If `self` was created with [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
@@ -594,16 +691,19 @@ class Complex < Numeric
   def real?: () -> false
 
   # <!-- rdoc-file=complex.c -->
-  # Returns a new Complex object formed from the arguments, each of which must be
-  # an instance of Numeric, or an instance of one of its subclasses: Complex,
-  # Float, Integer, Rational; see [Rectangular
-  # Coordinates](rdoc-ref:Complex@Rectangular+Coordinates):
+  # Returns the array <code>[self.real, self.imag]</code>:
   #
-  #     Complex.rect(3)             # => (3+0i)
-  #     Complex.rect(3, Math::PI)   # => (3+3.141592653589793i)
-  #     Complex.rect(-3, -Math::PI) # => (-3-3.141592653589793i)
+  #     Complex.rect(1, 2).rect # => [1, 2]
   #
-  # Complex.rectangular is an alias for Complex.rect.
+  # See [Rectangular Coordinates](rdoc-ref:Complex@Rectangular+Coordinates).
+  #
+  # If `self` was created with [polar
+  # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
+  # computed, and may be inexact:
+  #
+  #     Complex.polar(1.0, 1.0).rect # => [0.5403023058681398, 0.8414709848078965]
+  #
+  # Complex#rectangular is an alias for Complex#rect.
   #
   def rect: () -> [ Numeric, Numeric ]
 
@@ -611,7 +711,7 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - rect -> array
   # -->
-  # Returns the array `[self.real, self.imag]`:
+  # Returns the array <code>[self.real, self.imag]</code>:
   #
   #     Complex.rect(1, 2).rect # => [1, 2]
   #
@@ -645,13 +745,13 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - to_f -> float
   # -->
-  # Returns the value of `self.real` as a Float, if possible:
+  # Returns the value of <code>self.real</code> as a Float, if possible:
   #
-  #     Complex(1, 0).to_f              # => 1.0
-  #     Complex(1, Rational(0, 1)).to_f # => 1.0
+  #     Complex.rect(1, 0).to_f              # => 1.0
+  #     Complex.rect(1, Rational(0, 1)).to_f # => 1.0
   #
-  # Raises RangeError if `self.imag` is not exactly zero (either `Integer(0)` or
-  # `Rational(0, *n*)`).
+  # Raises RangeError if <code>self.imag</code> is not exactly zero (either
+  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>).
   #
   def to_f: () -> Float
 
@@ -659,29 +759,29 @@ class Complex < Numeric
   #   rdoc-file=complex.c
   #   - to_i -> integer
   # -->
-  # Returns the value of `self.real` as an Integer, if possible:
+  # Returns the value of <code>self.real</code> as an Integer, if possible:
   #
-  #     Complex(1, 0).to_i              # => 1
-  #     Complex(1, Rational(0, 1)).to_i # => 1
+  #     Complex.rect(1, 0).to_i              # => 1
+  #     Complex.rect(1, Rational(0, 1)).to_i # => 1
   #
-  # Raises RangeError if `self.imag` is not exactly zero (either `Integer(0)` or
-  # `Rational(0, *n*)`).
+  # Raises RangeError if <code>self.imag</code> is not exactly zero (either
+  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>).
   #
   def to_i: () -> Integer
-
-  alias to_int to_i
 
   # <!--
   #   rdoc-file=complex.c
   #   - to_r -> rational
   # -->
-  # Returns the value of `self.real` as a Rational, if possible:
+  # Returns the value of <code>self.real</code> as a Rational, if possible:
   #
-  #     Complex(1, 0).to_r              # => (1/1)
-  #     Complex(1, Rational(0, 1)).to_r # => (1/1)
+  #     Complex.rect(1, 0).to_r              # => (1/1)
+  #     Complex.rect(1, Rational(0, 1)).to_r # => (1/1)
+  #     Complex.rect(1, 0.0).to_r            # => (1/1)
   #
-  # Raises RangeError if `self.imag` is not exactly zero (either `Integer(0)` or
-  # `Rational(0, *n*)`).
+  # Raises RangeError if <code>self.imag</code> is not exactly zero (either
+  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>) and
+  # <code>self.imag.to_r</code> is not exactly zero.
   #
   # Related: Complex#rationalize.
   #
@@ -693,21 +793,19 @@ class Complex < Numeric
   # -->
   # Returns a string representation of `self`:
   #
-  #     Complex(2).to_s                      # => "2+0i"
-  #     Complex('-8/6').to_s                 # => "-4/3+0i"
-  #     Complex('1/2i').to_s                 # => "0+1/2i"
-  #     Complex(0, Float::INFINITY).to_s     # => "0+Infinity*i"
-  #     Complex(Float::NAN, Float::NAN).to_s # => "NaN+NaN*i"
+  #     Complex.rect(2).to_s                      # => "2+0i"
+  #     Complex.rect(-8, 6).to_s                  # => "-8+6i"
+  #     Complex.rect(0, Rational(1, 2)).to_s      # => "0+1/2i"
+  #     Complex.rect(0, Float::INFINITY).to_s     # => "0+Infinity*i"
+  #     Complex.rect(Float::NAN, Float::NAN).to_s # => "NaN+NaN*i"
   #
   def to_s: () -> String
 
   def truncate: (?Integer) -> bot
-
-  def zero?: () -> bool
 end
 
 # <!-- rdoc-file=complex.c -->
-# Equivalent to `Complex(0, 1)`:
+# Equivalent to <code>Complex.rect(0, 1)</code>:
 #
 #     Complex::I # => (0+1i)
 #

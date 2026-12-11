@@ -146,6 +146,10 @@ class MethodInstanceTest < Test::Unit::TestCase
                       params.method(:no_kwargs), :parameters
     assert_send_type  '() -> ::Method::param_types',
                       params.method(:shorthand), :parameters
+    assert_send_type  '() -> ::Method::param_types',
+                      1.method(:+), :parameters
+    assert_send_type  '() -> ::Method::param_types',
+                      [].method(:push), :parameters
   end
 
   def test_receiver
@@ -154,8 +158,10 @@ class MethodInstanceTest < Test::Unit::TestCase
   end
 
   def test_source_location
-    assert_send_type  '() -> [String, Integer]',
-                      METHOD, :source_location
+    if_ruby(..."4.1") do
+      assert_send_type  '() -> [String, Integer]',
+                        METHOD, :source_location
+    end
     assert_send_type  '() -> nil',
                       method(:__id__), :source_location
   end

@@ -3,8 +3,6 @@ require "test_helper"
 require "rbs/test"
 require "logger"
 
-return unless Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('2.7.0')
-
 RSPEC_MOCK = -> { double('foo') }
 
 class RBS::Test::TypeCheckTest < Test::Unit::TestCase
@@ -12,6 +10,9 @@ class RBS::Test::TypeCheckTest < Test::Unit::TestCase
   include RBS
 
   def test_type_check
+    omit_on_truffle_ruby! "Type checking a block-less `loop` Enumerator behaves differently on TruffleRuby"
+    omit_on_jruby! "Type checking a block-less `loop` Enumerator behaves differently on JRuby"
+
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
 class Array[Elem]
@@ -30,7 +31,6 @@ end
 EOF
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Integer,
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -51,6 +51,7 @@ EOF
         assert typecheck.value(String, parse_type("singleton(::String)"))
         assert typecheck.value(String, parse_type("singleton(::Object)"))
         refute typecheck.value(String, parse_type("singleton(::Integer)"))
+        refute typecheck.value(BasicObject.new, parse_type("singleton(::BasicObject)"))
 
         assert typecheck.value(3, parse_type("::M::t"))
         assert typecheck.value(3, parse_type("::M::s"))
@@ -60,6 +61,8 @@ EOF
 
         assert typecheck.value([1,2,3].each, parse_type("Enumerator[Integer, Array[Integer]]"))
         assert typecheck.value(loop, parse_type("Enumerator[nil, bot]"))
+        assert typecheck.value(loop, parse_type("Enumerator[nil, untyped]"))
+        refute typecheck.value(loop, parse_type("Enumerator[nil, nil]"))
         assert typecheck.value([].each, parse_type("Enumerator[String, Array[String]]"))
         assert typecheck.value([].each, parse_type("Enumerator[Integer, Array[Integer]]"))
 
@@ -67,6 +70,11 @@ EOF
         assert typecheck.value(false, parse_type("bool"))
         refute typecheck.value(nil, parse_type("bool"))
         refute typecheck.value("", parse_type("bool"))
+        refute typecheck.value(BasicObject.new, parse_type("bool"))
+
+        assert typecheck.value([1], parse_type("[Integer]"))
+        refute typecheck.value([], parse_type("[Integer]"))
+        refute typecheck.value([1, 2], parse_type("[Integer]"))
       end
     end
   end
@@ -127,7 +135,6 @@ EOF
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
         typecheck = Test::TypeCheck.new(
-          self_class: Integer,
           builder: builder,
           sample_size: 100,
           unchecked_classes: []
@@ -260,9 +267,7 @@ EOF
     SignatureManager.new do |manager|
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Integer,
-          instance_class: Integer,
-          class_class: Integer.singleton_class,
+          context: Test::TypeCheck::InstanceContext.of(30),
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -277,6 +282,164 @@ EOF
     end
   end
 
+  class Base; end
+  class Sub < Base; end
+
+  def test_receiver_context
+    # Instance method call: `self` and `instance` are the receiver's class, `class` is its singleton class
+    context = Test::TypeCheck::InstanceContext.of(Sub.new)
+    assert_equal Test::TypeCheck::InstanceContext.new(Sub), context
+    assert_equal Sub, context.klass
+    assert_equal Sub, context.self_class
+    assert_equal Sub, context.instance_class
+    assert_equal Sub.singleton_class, context.class_class
+
+    # Singleton method call: `instance` is the receiver itself, `self` and `class` are its singleton class
+    context = Test::TypeCheck::SingletonContext.of(Sub)
+    assert_equal Test::TypeCheck::SingletonContext.new(Sub), context
+    assert_equal Sub, context.klass
+    assert_equal Sub.singleton_class, context.self_class
+    assert_equal Sub, context.instance_class
+    assert_equal Sub.singleton_class, context.class_class
+
+    # Works with BasicObject receivers
+    context = Test::TypeCheck::InstanceContext.of(BasicObject.new)
+    assert_equal BasicObject, context.klass
+  end
+
+  def test_type_check_receiver_context_on_subclass
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        singleton = Test::TypeCheck.new(context: Test::TypeCheck::SingletonContext.new(Sub), builder: builder, sample_size: 100, unchecked_classes: [])
+        assert singleton.value(Sub.new, parse_type("instance"))
+        refute singleton.value(Base.new, parse_type("instance"))
+        assert singleton.value(Sub, parse_type("self"))
+        refute singleton.value(Base, parse_type("self"))
+        assert singleton.value(Sub, parse_type("class"))
+        refute singleton.value(Base, parse_type("class"))
+
+        instance = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Sub.new), builder: builder, sample_size: 100, unchecked_classes: [])
+        assert instance.value(Sub.new, parse_type("self"))
+        refute instance.value(Base.new, parse_type("self"))
+        assert instance.value(Sub.new, parse_type("instance"))
+        refute instance.value(Base.new, parse_type("instance"))
+        assert instance.value(Sub, parse_type("class"))
+        refute instance.value(Base, parse_type("class"))
+      end
+    end
+  end
+
+  def test_type_check_owner
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+        method_type = parse_method_type("() -> ::String")
+        trace = Test::CallTrace.new(method_name: :foo, method_call: Test::ArgumentsReturn.return(arguments: [], value: 1), block_calls: [], block_given: false)
+
+        # The owner is the subject of the errors
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Sub.new), owner: Base, builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal [Base], typecheck.method_call(:foo, method_type, trace, errors: []).map(&:klass)
+
+        # The owner defaults to the self class of the context
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::SingletonContext.of(Sub), builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal Sub.singleton_class, typecheck.owner
+      end
+    end
+  end
+
+  def test_type_check_error_receiver_note
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+        method_type = parse_method_type("() -> ::String")
+        trace = Test::CallTrace.new(method_name: :foo, method_call: Test::ArgumentsReturn.return(arguments: [], value: 1), block_calls: [], block_given: false)
+        messages = ->(typecheck) { typecheck.method_call(:foo, method_type, trace, errors: []).map { Test::Errors.to_string(_1) } }
+
+        # The receiver class is noted when it differs from the owner
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Sub.new), owner: Base, builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal ["[RBS::Test::TypeCheckTest::Base#foo] ReturnTypeError: expected `::String` but returns `1` (receiver: RBS::Test::TypeCheckTest::Sub)"], messages[typecheck]
+
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::SingletonContext.of(Sub), owner: Base.singleton_class, builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal ["[RBS::Test::TypeCheckTest::Base.foo] ReturnTypeError: expected `::String` but returns `1` (receiver: RBS::Test::TypeCheckTest::Sub)"], messages[typecheck]
+
+        # No note when the receiver class is the owner
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Base.new), owner: Base, builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal ["[RBS::Test::TypeCheckTest::Base#foo] ReturnTypeError: expected `::String` but returns `1`"], messages[typecheck]
+
+        # Anonymous classes are shown with `inspect`
+        anonymous = Class.new(Base)
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(anonymous.new), owner: Base, builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal ["[RBS::Test::TypeCheckTest::Base#foo] ReturnTypeError: expected `::String` but returns `1` (receiver: #{anonymous.inspect})"], messages[typecheck]
+
+        # Without a context, the tag has only the method name
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
+        assert_equal ["[foo] ReturnTypeError: expected `::String` but returns `1`"], messages[typecheck]
+      end
+    end
+  end
+
+  def test_type_check_without_context
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        typecheck = Test::TypeCheck.new(builder: DefinitionBuilder.new(env: env), sample_size: 100, unchecked_classes: [])
+
+        assert_nil typecheck.context
+        assert_nil typecheck.self_class
+
+        # `self`, `instance`, and `class` cannot be checked without a receiver
+        assert_raises(Test::TypeCheck::NoReceiverContextError) { typecheck.value(30, parse_type("self")) }
+        assert_raises(Test::TypeCheck::NoReceiverContextError) { typecheck.value(30, parse_type("instance")) }
+        assert_raises(Test::TypeCheck::NoReceiverContextError) { typecheck.value(Integer, parse_type("class")) }
+        assert typecheck.value(30, parse_type("::Integer"))
+      end
+    end
+  end
+
+  def test_type_check_legacy_classes
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+        Test::TypeCheck.instance_variable_set(:@legacy_classes_warned, nil)
+
+        typecheck = nil
+        _, err = capture_output do
+          typecheck = Test::TypeCheck.new(
+            self_class: Integer,
+            instance_class: Integer,
+            class_class: Integer.singleton_class,
+            builder: builder,
+            sample_size: 100,
+            unchecked_classes: []
+          )
+        end
+
+        assert_match(/#{Regexp.escape(__FILE__)}:\d+: warning: `RBS::Test::TypeCheck.new` with `self_class:`, `instance_class:`, or `class_class:` is deprecated/, err)
+        assert_equal Integer, typecheck.self_class
+        assert_equal Integer, typecheck.owner
+        assert typecheck.value(30, parse_type("self"))
+        assert typecheck.value(30, parse_type("instance"))
+        assert typecheck.value(Integer, parse_type("class"))
+
+        # Warns only once
+        _, err = capture_output do
+          typecheck = Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        end
+        assert_empty err
+
+        # `instance` and `class` default to `Object` and `Module`, as before
+        assert typecheck.value("30", parse_type("instance"))
+        assert typecheck.value(String, parse_type("class"))
+        refute typecheck.value("30", parse_type("self"))
+
+        assert_raises(ArgumentError) do
+          Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(30), self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        end
+      end
+    end
+  end
+
   def test_type_check_absent
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
@@ -285,7 +448,6 @@ end
 EOF
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Integer,
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -302,7 +464,7 @@ EOF
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
 
-        typecheck = Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         assert typecheck.value([], parse_type("::Array[::Integer]"))
         assert typecheck.value([1], parse_type("::Array[::Integer]"))
@@ -319,7 +481,7 @@ EOF
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
 
-        typecheck = Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         assert typecheck.value({}, parse_type("::Hash[::Integer, ::String]"))
         assert typecheck.value(Array.new(100) {|i| [i, i.to_s] }.to_h, parse_type("::Hash[::Integer, ::String]"))
@@ -330,11 +492,14 @@ EOF
   end
 
   def test_type_check_enumerator_sampling
+    omit_on_truffle_ruby! "Type checking a block-less `loop` Enumerator behaves differently on TruffleRuby"
+    omit_on_jruby! "Type checking a block-less `loop` Enumerator behaves differently on JRuby"
+
     SignatureManager.new do |manager|
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
 
-        typecheck = Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         assert typecheck.value([1,2,3].each, parse_type("Enumerator[Integer, Array[Integer]]"))
         assert typecheck.value(Array.new(400, 3).each, parse_type("Enumerator[Integer, Array[Integer]]"))
@@ -342,6 +507,26 @@ EOF
         refute typecheck.value((Array.new(99, 1) + Array.new(401, "a")).each, parse_type("Enumerator[Integer, Array[Integer]]"))
 
         assert typecheck.value(loop, parse_type("Enumerator[nil, bot]"))
+      end
+    end
+  end
+
+  def test_type_check_enumerator_without_iterating
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [], iterate_enumerators: false)
+
+        log = []
+        enum = Enumerator.new { |y| log << :produced; y << "a" }
+        assert typecheck.value(enum, parse_type("Enumerator[String, void]"))
+        assert_empty log
+
+        # Checked by the class only
+        assert typecheck.value([1, 2].each, parse_type("Enumerator[String, void]"))
+        assert typecheck.value(Enumerator.new { |y| loop { y << 1 } }, parse_type("Enumerator[Integer, void]"))
+        refute typecheck.value([1, 2], parse_type("Enumerator[Integer, void]"))
       end
     end
   end
@@ -369,7 +554,6 @@ type foo = String | Integer
 EOF
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Object,
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -422,7 +606,7 @@ EOF
     SignatureManager.new do |manager|
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Object.singleton_class,
+          context: Test::TypeCheck::SingletonContext.new(Object),
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -458,7 +642,7 @@ EOF
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
 
-        typecheck = Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: 100, unchecked_classes: [])
+        typecheck = Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         assert typecheck.value({foo: 'foo', bar: 0, baz: :baz }, parse_type("{:foo => String, :bar => Integer, :baz => Symbol}"))
         assert typecheck.value({foo: 'foo', bar: 0, baz: :baz }, parse_type("{foo: String, bar: Integer, baz: Symbol}"))
@@ -488,7 +672,6 @@ type foo = String | Integer
 EOF
       manager.build do |env|
         typecheck = Test::TypeCheck.new(
-          self_class: Object,
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
@@ -625,56 +808,65 @@ EOF
     end
   end
 
-  def test_is_double
-    omit unless has_gem?("rspec")
-    omit if skip_minitest?
-
+  def test_is_double__rspec
     require "rspec/mocks/standalone"
-    require "minitest/mock"
 
     SignatureManager.new do |manager|
       manager.build do |env|
-        minitest_typecheck = Test::TypeCheck.new(
-          self_class: Integer,
-          builder: DefinitionBuilder.new(env: env),
-          sample_size: 100,
-          unchecked_classes: ['Minitest::Mock']
-        )
-
         rspec_typecheck = Test::TypeCheck.new(
-          self_class: Integer,
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: ['RSpec::Mocks::Double']
         )
 
         no_mock_typecheck = Test::TypeCheck.new(
-          self_class: Integer,
+          builder: DefinitionBuilder.new(env: env),
+          sample_size: 100,
+          unchecked_classes: []
+        )
+
+        rspec_mock = RSPEC_MOCK[]
+
+        assert rspec_typecheck.is_double? rspec_mock
+        refute no_mock_typecheck.is_double? rspec_mock
+
+        refute rspec_typecheck.is_double? 1
+        refute rspec_typecheck.is_double? 'hi'
+        refute rspec_typecheck.is_double? nil
+      end
+    end
+  end
+
+  def test_is_double__minitest
+    # Minitest is optional dependency to make ruby-lsp-test-discovery work correctly.
+    # Omit this test when minitest is unavailable, or `NO_MINITEST` env var is set.
+    omit unless has_gem?("minitest-mock") && has_gem?("minitest")
+    omit if skip_minitest?
+
+    require "minitest/mock"
+
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        minitest_typecheck = Test::TypeCheck.new(
+          builder: DefinitionBuilder.new(env: env),
+          sample_size: 100,
+          unchecked_classes: ['Minitest::Mock']
+        )
+
+        no_mock_typecheck = Test::TypeCheck.new(
           builder: DefinitionBuilder.new(env: env),
           sample_size: 100,
           unchecked_classes: []
         )
 
         minitest_mock = ::Minitest::Mock.new
-        rspec_mock = RSPEC_MOCK[]
 
         assert minitest_typecheck.is_double? minitest_mock
-        assert rspec_typecheck.is_double? rspec_mock
-
-        refute minitest_typecheck.is_double? rspec_mock
-        refute rspec_typecheck.is_double? minitest_mock
+        refute no_mock_typecheck.is_double? minitest_mock
 
         refute minitest_typecheck.is_double? 1
         refute minitest_typecheck.is_double? 'hi'
         refute minitest_typecheck.is_double? nil
-
-        refute rspec_typecheck.is_double? 1
-        refute rspec_typecheck.is_double? 'hi'
-        refute rspec_typecheck.is_double? nil
-
-        refute no_mock_typecheck.is_double? minitest_mock
-        refute no_mock_typecheck.is_double? minitest_mock
-
       end
     end
   end
@@ -692,7 +884,7 @@ EOF
       manager.build do |env|
         builder = DefinitionBuilder.new(env: env)
 
-        typecheck = Test::TypeCheck.new(self_class: Object, builder: builder, sample_size: 100, unchecked_classes: [])
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Object.new), builder: builder, sample_size: 100, unchecked_classes: [])
 
         builder.build_instance(type_name("::Foo")).tap do |foo|
           typecheck.overloaded_call(
@@ -752,6 +944,54 @@ EOF
             end
           ensure
             RBS.logger_output = nil
+          end
+        end
+      end
+    end
+  end
+
+  def test_type_overload_implicitly_returns_nil
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class Foo
+  def one: %a{implicitly-returns-nil} (Integer) -> String
+
+  def two: %a{implicitly-returns-nil} (Integer) -> String
+         | (Integer) { () -> void } -> self
+
+  %a{implicitly-returns-nil}
+  def three: (Integer) -> String
+
+  def four: (Integer) -> String
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        typecheck = Test::TypeCheck.new(context: Test::TypeCheck::InstanceContext.of(Object.new), builder: builder, sample_size: 100, unchecked_classes: [])
+
+        builder.build_instance(type_name("::Foo")).tap do |foo|
+          call = ->(name) do
+            typecheck.overloaded_call(
+              foo.methods[name],
+              name,
+              Test::CallTrace.new(
+                method_name: name,
+                method_call: Test::ArgumentsReturn.return(arguments: [1], value: nil),
+                block_calls: [],
+                block_given: false
+              ),
+              errors: []
+            )
+          end
+
+          assert_empty call[:one]
+          assert_empty call[:two]
+          assert_empty call[:three]
+
+          call[:four].tap do |errors|
+            assert_equal 1, errors.size
+            assert_instance_of RBS::Test::Errors::ReturnTypeError, errors[0]
           end
         end
       end

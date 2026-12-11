@@ -6,8 +6,8 @@ module RBS
       # ```rb
       # table = RBS::ConstantResolver::Table.new(env)
       #
-      # table.children(TypeName("::Object"))                # -> { ... }  Returns a hash of name and constants.
-      # table.children(TypeName("::File::PATH_SEPARATOR"))  # -> nil      Returns nil because the constant is not a module.
+      # table.children(TypeName.parse("::Object"))                # -> { ... }  Returns a hash of name and constants.
+      # table.children(TypeName.parse("::File::PATH_SEPARATOR"))  # -> nil      Returns nil because the constant is not a module.
       #
       # table.toplevel                                      # -> { ... }  Returns a hash of top level constants.
       # ```
@@ -40,10 +40,36 @@ module RBS
         def constant_of_constant: (TypeName name, Environment::ConstantEntry) -> Constant
       end
 
+      # ContextConstants is the set of constants available from a context.
+      #
+      # It keeps the tables it is made of by reference instead of merging them into one `Hash`,
+      # because most of the constants are common to all contexts.
+      #
+      class ContextConstants
+        # The constant of the module itself
+        attr_reader own: Hash[Symbol, Constant]
+
+        # The constants under the modules of the context, from the innermost one
+        attr_reader lexical: Array[Hash[Symbol, Constant]]
+
+        # The constants under the ancestors of the module, without the ones `base` has
+        attr_reader inherited: Hash[Symbol, Constant]
+
+        # The constants under `::Object` and the toplevel constants
+        attr_reader base: Hash[Symbol, Constant]
+
+        def initialize: (own: Hash[Symbol, Constant], lexical: Array[Hash[Symbol, Constant]], inherited: Hash[Symbol, Constant], base: Hash[Symbol, Constant]) -> void
+
+        def []: (Symbol name) -> Constant?
+
+        def to_h: () -> Hash[Symbol, Constant]
+      end
+
       attr_reader builder: DefinitionBuilder
       attr_reader table: Table
-      attr_reader context_constants_cache: Hash[context, Hash[Symbol, Constant]?]
+      attr_reader context_constants_cache: Hash[context, ContextConstants]
       attr_reader child_constants_cache: Hash[TypeName, Hash[Symbol, Constant]]
+      attr_reader inherited_constants_cache: Hash[TypeName, Hash[Symbol, Constant]]
 
       def initialize: (builder: DefinitionBuilder) -> void
 
@@ -78,13 +104,21 @@ module RBS
 
       private
 
-      def load_context_constants: (context) -> void
+      @base_constants: Hash[Symbol, Constant]?
+
+      @toplevel_inserted: bool?
+
+      def context_constants: (context) -> ContextConstants?
+
+      def load_context_constants: (context) -> ContextConstants?
 
       def load_child_constants: (TypeName) -> void
 
-      def constants_from_context: (context, constants: Hash[Symbol, Constant]) -> bool
+      def lexical_constants: (context) -> Array[Hash[Symbol, Constant]]?
 
-      def constants_from_ancestors: (TypeName, constants: Hash[Symbol, Constant]) -> void
+      def base_constants: () -> Hash[Symbol, Constant]
+
+      def inherited_constants: (TypeName) -> Hash[Symbol, Constant]
 
       def constants_itself: (context, constants: Hash[Symbol, Constant]) -> void
     end

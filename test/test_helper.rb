@@ -28,6 +28,55 @@ end
 
 class Test::Unit::TestCase
   prepend TestSkip
+
+  # Omit *all* test cases defined in this class when running on TruffleRuby.
+  #
+  # Call it at the class body level for features that are known not to work on
+  # TruffleRuby (e.g. those relying on `RubyVM::AbstractSyntaxTree` or
+  # `TracePoint` events that TruffleRuby does not implement):
+  #
+  #     class RBS::RuntimePrototypeTest < Test::Unit::TestCase
+  #       omit_on_truffle_ruby! "RubyVM::AbstractSyntaxTree is not available"
+  #       # ...
+  #     end
+  def self.omit_on_truffle_ruby!(reason = "Not supported on TruffleRuby")
+    return unless RUBY_ENGINE == "truffleruby"
+
+    setup { omit(reason) }
+  end
+
+  # Omit the running test case when running on TruffleRuby.
+  #
+  # Use it inside a test method when only a few cases of an otherwise supported
+  # class fail on TruffleRuby:
+  #
+  #     def test_something
+  #       omit_on_truffle_ruby!
+  #       # ...
+  #     end
+  def omit_on_truffle_ruby!(reason = "Not supported on TruffleRuby")
+    omit(reason) if RUBY_ENGINE == "truffleruby"
+  end
+
+  # Omit *all* test cases defined in this class when running on JRuby.
+  #
+  # On JRuby the parser runs in WebAssembly (see lib/rbs/wasm). Use this at the
+  # class body level for features that depend on the C extension or on APIs JRuby
+  # does not implement.
+  def self.omit_on_jruby!(reason = "Not supported on JRuby")
+    return unless RUBY_ENGINE == "jruby"
+
+    setup { omit(reason) }
+  end
+
+  # Omit the running test case when running on JRuby.
+  #
+  # Use it inside a test method when only a few cases of an otherwise supported
+  # class fail on JRuby (e.g. those exercising parser features not yet wired
+  # through the WebAssembly bridge, such as `lex` or `parse_type_params`).
+  def omit_on_jruby!(reason = "Not supported on JRuby")
+    omit(reason) if RUBY_ENGINE == "jruby"
+  end
 end
 
 module TestHelper
@@ -77,10 +126,12 @@ module TestHelper
 
   class SignatureManager
     attr_reader :files
+    attr_reader :ruby_files
     attr_reader :system_builtin
 
     def initialize(system_builtin: false)
       @files = {}
+      @ruby_files = {}
       @system_builtin = system_builtin
 
       files[Pathname("builtin.rbs")] = BUILTINS unless system_builtin
@@ -159,6 +210,10 @@ SIG
       files[Pathname(path)] = content
     end
 
+    def add_ruby_file(path, content)
+      ruby_files[Pathname(path)] = content
+    end
+
     def build
       Dir.mktmpdir do |tmpdir|
         tmppath = Pathname(tmpdir)
@@ -179,7 +234,19 @@ SIG
         loader = RBS::EnvironmentLoader.new(core_root: root)
         loader.add(path: tmppath)
 
-        yield RBS::Environment.from_loader(loader).resolve_type_names, tmppath
+        env = RBS::Environment.from_loader(loader)
+
+        ruby_files.each do |path, content|
+          buffer = RBS::Buffer.new(name: path, content: content)
+          prism = Prism.parse(content)
+          result = RBS::InlineParser.parse(buffer, prism)
+          source = RBS::Source::Ruby.new(buffer, prism, result.declarations, result.diagnostics)
+          env.add_source(source)
+        end
+
+        env = env.resolve_type_names
+
+        yield env, tmppath
       end
     end
   end
@@ -208,6 +275,8 @@ SIG
       end
 
       yield last
+    else
+      assert_block("assert_any! cannot hold for empty collection") { false }
     end
   end
 
@@ -222,7 +291,7 @@ SIG
   end
 
   def assert_sampling_check(builder, sample_size, array)
-    checker = RBS::Test::TypeCheck.new(self_class: Integer, builder: builder, sample_size: sample_size, unchecked_classes: [])
+    checker = RBS::Test::TypeCheck.new(builder: builder, sample_size: sample_size, unchecked_classes: [])
 
     sample = checker.each_sample(array).to_a
 
@@ -238,7 +307,7 @@ SIG
     end
 
     def no_argument_error?(method_name)
-      method = @builder.build_interface(TypeName(@interface)).methods[method_name]
+      method = @builder.build_interface(RBS::TypeName.parse(@interface)).methods[method_name]
       method.defs.any? do |type_def|
         type_def.member.overloads.all? do |overload|
           fun = overload.method_type.type

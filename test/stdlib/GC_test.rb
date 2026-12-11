@@ -15,6 +15,25 @@ class GCSingletonTest < Test::Unit::TestCase
                       'GC::OPTS'
   end
 
+  def test_config
+    if_ruby("3.4"...) do
+      assert_send_type(
+        "() -> Hash[Symbol, untyped]",
+        GC, :config
+      )
+
+      assert_send_type(
+        "(Hash[Symbol, untyped]) -> Hash[Symbol, untyped]",
+        GC, :config, {}
+      )
+
+      assert_send_type(
+        "(nil) -> Hash[Symbol, untyped]",
+        GC, :config, nil
+      )
+    end
+  end
+
   def test_count
     assert_send_type  '() -> Integer',
                       GC, :count
@@ -30,18 +49,18 @@ class GCSingletonTest < Test::Unit::TestCase
   end
 
   def test_enable
-    was_enabled = GC.enable
+    was_disabled = GC.enable
 
     assert_send_type  '() -> bool',
                       GC, :enable
   ensure
-    GC.disable unless was_enabled
+    GC.disable if was_disabled
   end
 
   def test_start
     assert_send_type  '() -> nil',
                       GC, :start
-    
+
     # Don't test all combinations of passing args or not, just use them all
     with_boolish do |boolish|
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',
@@ -62,6 +81,10 @@ class GCSingletonTest < Test::Unit::TestCase
 
   def test_stress_and_stress=
     old_stress = GC.stress
+    # Stress mode runs a full GC on every allocation, and the assertions below allocate
+    # heavily while parsing and type checking. Only the types of the return values matter
+    # here, so keep GC disabled and let stress mode stay inert.
+    was_disabled = GC.disable
 
     assert_send_type  '() -> (Integer | bool)',
                       GC, :stress
@@ -78,6 +101,7 @@ class GCSingletonTest < Test::Unit::TestCase
     end
   ensure
     GC.stress = old_stress
+    GC.enable unless was_disabled
   end
 
   def test_total_time
@@ -163,7 +187,7 @@ class GCIncludeTest < Test::Unit::TestCase
   def test_garbage_collect
     assert_send_type  '() -> nil',
                       Foo, :garbage_collect
-    
+
     # Don't test all combinations of passing args or not, just use them all
     with_boolish do |boolish|
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',

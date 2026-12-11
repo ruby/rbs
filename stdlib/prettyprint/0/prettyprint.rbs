@@ -9,17 +9,14 @@
 # *   optional width argument for PrettyPrint#text
 # *   PrettyPrint#breakable
 #
-#
 # There are several candidate uses:
 # *   text formatting using proportional fonts
 # *   multibyte characters which has columns different to number of bytes
 # *   non-string formatting
 #
-#
 # ## Bugs
 # *   Box based formatting?
 # *   Other (better) model/algorithm?
-#
 #
 # Report any bugs at http://bugs.ruby-lang.org
 #
@@ -34,6 +31,11 @@
 # Tanaka Akira <akr@fsij.org>
 #
 class PrettyPrint
+  # <!-- rdoc-file=lib/prettyprint.rb -->
+  # The version string
+  #
+  VERSION: String
+
   interface _Output
     def <<: (String) -> void
   end
@@ -199,8 +201,8 @@ class PrettyPrint
   #
   # If `sep` is not specified, " " is used.
   #
-  # If `width` is not specified, `sep.length` is used. You will have to specify
-  # this when `sep` is a multibyte character, for example.
+  # If `width` is not specified, <code>sep.length</code> is used. You will have to
+  # specify this when `sep` is a multibyte character, for example.
   #
   def fill_breakable: (?String sep, ?Integer width) -> void
 
@@ -213,8 +215,8 @@ class PrettyPrint
   #
   # If `sep` is not specified, " " is used.
   #
-  # If `width` is not specified, `sep.length` is used. You will have to specify
-  # this when `sep` is a multibyte character, for example.
+  # If `width` is not specified, <code>sep.length</code> is used. You will have to
+  # specify this when `sep` is a multibyte character, for example.
   #
   def breakable: (?String sep, ?Integer width) -> void
 
@@ -228,9 +230,9 @@ class PrettyPrint
   # If `indent` is specified, the method call is regarded as nested by
   # nest(indent) { ... }.
   #
-  # If `open_obj` is specified, `text open_obj, open_width` is called before
-  # grouping. If `close_obj` is specified, `text close_obj, close_width` is called
-  # after grouping.
+  # If `open_obj` is specified, <code>text open_obj, open_width</code> is called
+  # before grouping. If `close_obj` is specified, <code>text close_obj,
+  # close_width</code> is called after grouping.
   #
   def group: (?::Integer indent, ?::String open_obj, ?::String close_obj, ?Integer open_width, ?Integer close_width) { () -> untyped } -> Integer
 
@@ -315,7 +317,6 @@ class PrettyPrint
   # *   #group
   # *   #flush
   # *   #first?
-  #
   #
   # but instead, the output has no line breaks
   #

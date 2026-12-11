@@ -43,7 +43,7 @@ RBS
       type_decl = decls[0]
 
       assert_instance_of Declarations::TypeAlias, type_decl
-      assert_equal TypeName("optional"), type_decl.name
+      assert_equal RBS::TypeName.parse("optional"), type_decl.name
       assert_equal [:A], type_decl.type_params.each.map(&:name)
       assert_equal parse_type("A?", variables: [:A]), type_decl.type
       assert_equal "[A]", type_decl.location[:type_params].source
@@ -56,7 +56,7 @@ end
 RBS
       decls[0].members[0].tap do |type_decl|
         assert_instance_of Declarations::TypeAlias, type_decl
-        assert_equal TypeName("bar"), type_decl.name
+        assert_equal RBS::TypeName.parse("bar"), type_decl.name
         assert_equal [], type_decl.type_params.each.map(&:name)
         assert_instance_of Types::ClassInstance, type_decl.type
         assert_nil type_decl.location[:type_params]
@@ -205,7 +205,7 @@ RBS
           assert_equal "(untyped) -> Integer", o2.method_type.location.source
 
           assert_equal(
-            [AST::TypeParam.new(name: :X, variance: :invariant, upper_bound: nil, location: nil)],
+            [AST::TypeParam.new(name: :X, variance: :invariant, upper_bound: nil, lower_bound: nil, default_type: nil, unchecked: false, location: nil)],
             o3.method_type.type_params
           )
           assert_instance_of Types::Block, o3.method_type.block
@@ -827,6 +827,24 @@ end
     end
   end
 
+  def test_annotation_strip_whitespace
+    Parser.parse_signature(<<~SIG).tap do |_, _, decls|
+      %a{}
+      %a{   }
+      %a{ ä }
+      %a{ä}
+      class Hello end
+    SIG
+
+      decls[0].yield_self do |decl|
+        assert_equal "", decl.annotations[0].string
+        assert_equal "", decl.annotations[1].string
+        assert_equal "ä", decl.annotations[2].string
+        assert_equal "ä", decl.annotations[3].string
+      end
+    end
+  end
+
   def test_attributes
     Parser.parse_signature(<<~SIG).tap do |_, _, decls|
       class Hello
@@ -1005,7 +1023,7 @@ end
     assert_valid_signature do
       <<-EOS
 class X
-  def foo: (type: untyped, class: untyped, module: untyped, if: untyped, include: untyped, yield: untyped, def: untyped, self: untyped, instance: untyped, any: untyped, void: void) -> untyped
+  def foo: (type: untyped, class: untyped, module: untyped, if: untyped, include: untyped, yield: untyped, def: untyped, self: untyped, instance: untyped, any: untyped, void: untyped) -> untyped
   def bar: (untyped `type`, void: untyped `void`) -> untyped
 end
       EOS
@@ -1151,6 +1169,37 @@ EOF
 This is a method.
 EOF
       end
+    end
+  end
+
+  def test_comment_with_crlf
+    # The CR of a CRLF line ending is not part of the comment, but a bare CR inside a line is.
+    Parser.parse_signature("# foo\r\n  # bar\r\n#baz\r\nclass Foo\r\nend\r\n").yield_self do |_, _, (foo_decl)|
+      assert_equal "foo\nbar\nbaz\n", foo_decl.comment.string
+    end
+
+    Parser.parse_signature("# a\rb\nclass Foo end").yield_self do |_, _, (foo_decl)|
+      assert_equal "a\rb\n", foo_decl.comment.string
+    end
+  end
+
+  def test_comment_string_is_reconstructed_from_location
+    Parser.parse_signature(<<-EOF).yield_self do |_, _, (foo_decl)|
+# Doc for Foo.
+class Foo
+  #
+  #  indented, blank, and tab lines
+  #\tkeep the tab
+  def bar: () -> void
+end
+EOF
+
+      comment = foo_decl.comment
+      assert_nil comment.instance_variable_get(:@string)
+      assert_equal "Doc for Foo.\n", comment.string
+      assert_same comment.string, comment.string
+
+      assert_equal "\n indented, blank, and tab lines\n\tkeep the tab\n", foo_decl.members[0].comment.string
     end
   end
 
@@ -1328,15 +1377,15 @@ module Baz::Baz: Object
 end
 EOF
       decls[0].tap do |decl|
-        assert_equal TypeName("Foo"), decl.name
+        assert_equal RBS::TypeName.parse("Foo"), decl.name
       end
 
       decls[1].tap do |decl|
-        assert_equal TypeName("::Bar"), decl.name
+        assert_equal RBS::TypeName.parse("::Bar"), decl.name
       end
 
       decls[2].tap do |decl|
-        assert_equal TypeName("Baz::Baz"), decl.name
+        assert_equal RBS::TypeName.parse("Baz::Baz"), decl.name
       end
     end
   end
@@ -1366,6 +1415,18 @@ end
         assert_equal "bar", foo.location[:name].source
         assert_equal "self?.", foo.location[:kind].source
         assert_equal "...", foo.location[:overloading].source
+      end
+    end
+  end
+
+  def test_method_location_quoted_name
+    Parser.parse_signature(<<-EOF).tap do |_, _, decls|
+module A
+  def `foo`: () -> void
+end
+    EOF
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:name].source
       end
     end
   end
@@ -1667,6 +1728,20 @@ end
         assert_equal "bar", foo.location[:old_name].source
         assert_equal "self.", foo.location[:new_kind].source
         assert_equal "self.", foo.location[:old_kind].source
+      end
+    end
+  end
+
+  def test_alias_location_quoted_name
+    Parser.parse_signature(<<-RBS).tap do |_, _, decls|
+module A
+  alias `foo` `bar`
+end
+    RBS
+
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:new_name].source
+        assert_equal "`bar`", foo.location[:old_name].source
       end
     end
   end
@@ -2009,7 +2084,7 @@ end
     end
   end
 
-  def test_generics_bound
+  def test_generics_upper_bound
     Parser.parse_signature(<<-EOF).tap do |_, _, decls|
 class Foo[X < _Each[Y]?, Y]
   def foo: [X < Array[Y]] (X) -> X
@@ -2025,13 +2100,18 @@ end
           refute_predicate param, :unchecked?
           assert_nil param.upper_bound
           assert_equal parse_type("_Each[Y]?", variables: [:Y]), param.upper_bound_type
+          assert_nil param.lower_bound
+          assert_nil param.lower_bound_type
         end
 
         decl.type_params[1].tap do |param|
           assert_equal :Y, param.name
           assert_equal :invariant, param.variance
           refute_predicate param, :unchecked?
+          assert_nil param.upper_bound
           assert_nil param.upper_bound_type
+          assert_nil param.lower_bound
+          assert_nil param.lower_bound_type
         end
 
         decl.members[0].tap do |member|
@@ -2041,11 +2121,59 @@ end
             refute_predicate param, :unchecked?
             assert_equal parse_type("Array[Y]", variables: [:Y]), param.upper_bound
             assert_equal parse_type("Array[Y]", variables: [:Y]), param.upper_bound_type
+            assert_nil param.lower_bound
+            assert_nil param.lower_bound_type
           end
         end
       end
     end
   end
+
+  def test_generics_lower_bound
+    Parser.parse_signature(<<-EOF).tap do |_, _, decls|
+class Foo[X > _Each[Y]?, Y]
+  def foo: [X > Array[Y]] (X) -> X
+end
+    EOF
+      decls[0].tap do |decl|
+        assert_instance_of Declarations::Class, decl
+
+        assert_equal 2, decl.type_params.size
+        decl.type_params[0].tap do |param|
+          assert_equal :X, param.name
+          assert_equal :invariant, param.variance
+          refute_predicate param, :unchecked?
+          assert_nil param.lower_bound
+          assert_equal parse_type("_Each[Y]?", variables: [:Y]), param.lower_bound_type
+          assert_nil param.upper_bound
+          assert_nil param.upper_bound_type
+        end
+
+        decl.type_params[1].tap do |param|
+          assert_equal :Y, param.name
+          assert_equal :invariant, param.variance
+          refute_predicate param, :unchecked?
+          assert_nil param.lower_bound
+          assert_nil param.lower_bound_type
+          assert_nil param.upper_bound
+          assert_nil param.upper_bound_type
+        end
+
+        decl.members[0].tap do |member|
+          member.overloads[0].method_type.type_params[0].tap do |param|
+            assert_equal :X, param.name
+            assert_equal :invariant, param.variance
+            refute_predicate param, :unchecked?
+            assert_equal parse_type("Array[Y]", variables: [:Y]), param.lower_bound
+            assert_equal parse_type("Array[Y]", variables: [:Y]), param.lower_bound_type
+            assert_nil param.upper_bound
+            assert_nil param.upper_bound_type
+          end
+        end
+      end
+    end
+  end
+
 
   def test_generics_default
     Parser.parse_signature(<<-EOF).tap do |_, _, decls|
@@ -2086,8 +2214,8 @@ end
       decls[0].tap do |decl|
         assert_instance_of Declarations::ModuleAlias, decl
 
-        assert_equal TypeName("RBS::Kernel"), decl.new_name
-        assert_equal TypeName("Kernel"), decl.old_name
+        assert_equal RBS::TypeName.parse("RBS::Kernel"), decl.new_name
+        assert_equal RBS::TypeName.parse("Kernel"), decl.old_name
         assert_equal "module", decl.location[:keyword].source
         assert_equal "RBS::Kernel", decl.location[:new_name].source
         assert_equal "=", decl.location[:eq].source
@@ -2104,8 +2232,8 @@ end
       decls[0].tap do |decl|
         assert_instance_of Declarations::ClassAlias, decl
 
-        assert_equal TypeName("RBS::Object"), decl.new_name
-        assert_equal TypeName("Object"), decl.old_name
+        assert_equal RBS::TypeName.parse("RBS::Object"), decl.new_name
+        assert_equal RBS::TypeName.parse("Object"), decl.old_name
         assert_equal "class", decl.location[:keyword].source
         assert_equal "RBS::Object", decl.location[:new_name].source
         assert_equal "=", decl.location[:eq].source
@@ -2132,7 +2260,7 @@ end
         assert_equal 1, use.clauses.size
 
         use.clauses[0].tap do |clause|
-          assert_equal TypeName("RBS::Namespace"), clause.type_name
+          assert_equal RBS::TypeName.parse("RBS::Namespace"), clause.type_name
           assert_equal :NS, clause.new_name
           assert_equal "RBS::Namespace as NS", clause.location.source
           assert_equal "RBS::Namespace", clause.location[:type_name].source
@@ -2145,7 +2273,7 @@ end
         assert_equal 2, use.clauses.size
 
         use.clauses[0].tap do |clause|
-          assert_equal TypeName("RBS::TypeName"), clause.type_name
+          assert_equal RBS::TypeName.parse("RBS::TypeName"), clause.type_name
           assert_nil clause.new_name
           assert_equal "RBS::TypeName", clause.location[:type_name].source
           assert_nil clause.location[:keyword]
@@ -2153,7 +2281,7 @@ end
         end
 
         use.clauses[1].tap do |clause|
-          assert_equal Namespace("RBS::AST::Declarations::"), clause.namespace
+          assert_equal RBS::Namespace.parse("RBS::AST::Declarations::"), clause.namespace
           assert_equal "RBS::AST::Declarations::", clause.location[:namespace].source
           assert_equal "*", clause.location[:star].source
         end
@@ -2169,6 +2297,1102 @@ end
 
         use RBS::Namespace as NS
       RBS
+    end
+  end
+
+  def test_resolved_directive
+    Parser.parse_signature(<<~RBS).tap do |_, dirs, _|
+        # resolve-type-names: false
+
+        module Baz
+        end
+      RBS
+
+      assert_equal 1, dirs.size
+      dirs[0].tap do
+        assert_instance_of RBS::AST::Directives::ResolveTypeNames, _1
+        assert_false _1.value
+        assert_equal "resolve-type-names: false", _1.location.source
+        assert_equal "resolve-type-names", _1.location[:keyword].source
+        assert_equal ":", _1.location[:colon].source
+        assert_equal "false", _1.location[:value].source
+      end
+    end
+
+    Parser.parse_signature(<<~RBS).tap do |_, dirs, _|
+        #resolve-type-names : true
+
+        module Baz
+        end
+      RBS
+
+      assert_equal 1, dirs.size
+      dirs[0].tap do
+        assert_instance_of RBS::AST::Directives::ResolveTypeNames, _1
+        assert_true _1.value
+        assert_equal "resolve-type-names : true", _1.location.source
+        assert_equal "resolve-type-names", _1.location[:keyword].source
+        assert_equal ":", _1.location[:colon].source
+        assert_equal "true", _1.location[:value].source
+      end
+    end
+
+    Parser.parse_signature(<<~RBS).tap do |_, dirs, _|
+        # This is a comment
+        # resolve-type-names: false
+
+        module Baz
+        end
+      RBS
+
+      assert_empty dirs
+    end
+  end
+
+  def test_class_module_alias__annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        %a{module}
+        module Foo = Kernel
+
+        %a{class} class Bar = Object
+      RBS
+
+      assert_equal 2, decls.size
+      decls[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::ModuleAlias, decl
+        assert_equal ["module"], decl.annotations.map(&:string)
+      end
+      decls[1].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::ClassAlias, decl
+        assert_equal ["class"], decl.annotations.map(&:string)
+      end
+    end
+  end
+
+  def test_global__annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        %a{annotation}
+        $FOO: String
+      RBS
+
+      assert_equal 1, decls.size
+      decls[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Global, decl
+        assert_equal ["annotation"], decl.annotations.map(&:string)
+      end
+    end
+  end
+
+  def test_constant__annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        %a{annotation}
+        FOO: String
+      RBS
+
+      assert_equal 1, decls.size
+      decls[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        assert_equal ["annotation"], decl.annotations.map(&:string)
+      end
+    end
+  end
+
+  def test_constant__comment_and_annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        # Comment above annotation
+        %a{deprecated}
+        Foo::BAR: String
+
+        %a{deprecated}
+        # Comment below annotation
+        Foo::BAZ: String
+
+        # Comment without annotation
+        Foo::QUX: String
+      RBS
+
+      assert_equal 3, decls.size
+
+      decls[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        assert_equal "Comment above annotation\n", decl.comment&.string
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      decls[1].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        # Same as class, module, and other declarations
+        assert_nil decl.comment
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      decls[2].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        assert_equal "Comment without annotation\n", decl.comment&.string
+        assert_empty decl.annotations
+      end
+    end
+  end
+
+  def test_nested_constant__comment_and_annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        module M
+          # Comment above annotation
+          %a{deprecated}
+          BAR: String
+
+          %a{deprecated}
+          # Comment below annotation
+          BAZ: String
+
+          # Comment without annotation
+          QUX: String
+        end
+      RBS
+
+      members = decls[0].members
+      assert_equal 3, members.size
+
+      members[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        assert_equal "Comment above annotation\n", decl.comment&.string
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      members[1].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        # Same as class, module, and other declarations
+        assert_nil decl.comment
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      members[2].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Constant, decl
+        assert_equal "Comment without annotation\n", decl.comment&.string
+        assert_empty decl.annotations
+      end
+    end
+  end
+
+  def test_global__comment_and_annotation
+    Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+        # Comment above annotation
+        %a{deprecated}
+        $bar: String
+
+        %a{deprecated}
+        # Comment below annotation
+        $baz: String
+
+        # Comment without annotation
+        $qux: String
+      RBS
+
+      assert_equal 3, decls.size
+
+      decls[0].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Global, decl
+        assert_equal "Comment above annotation\n", decl.comment&.string
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      decls[1].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Global, decl
+        # Same as class, module, and other declarations
+        assert_nil decl.comment
+        assert_equal ["deprecated"], decl.annotations.map(&:string)
+      end
+      decls[2].tap do |decl|
+        assert_instance_of RBS::AST::Declarations::Global, decl
+        assert_equal "Comment without annotation\n", decl.comment&.string
+        assert_empty decl.annotations
+      end
+    end
+  end
+
+  def test__method_type__untyped_function_and_block
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature(<<~RBS).tap do |_, _, decls|
+          class Foo
+            def foo: (?) { () -> void } -> void
+          end
+        RBS
+      end
+    end
+  end
+
+  def test_inline_keyword__rbs
+    Parser.parse_signature(<<~RBS)
+      class Foo
+        @rbs: untyped
+        self.@rbs: untyped
+
+        attr_reader rbs (@rbs): untyped
+        attr_reader self.rbs (@rbs): untyped
+      end
+    RBS
+  end
+
+  def test_inline_keyword__skip
+    Parser.parse_signature(<<~RBS)
+      class Foo
+        def skip: (untyped skip) -> void
+        attr_reader skip: untyped
+
+        type skip = untyped
+
+        @foo: Array[skip]
+      end
+    RBS
+  end
+
+  def test_inline_keyword__return
+    Parser.parse_signature(<<~RBS)
+      class Foo
+        def return: (untyped return) -> void
+        attr_reader return: untyped
+
+        type return = untyped
+
+        @foo: Array[return]
+      end
+    RBS
+  end
+
+  def test_generics__default_type_void
+    Parser.parse_signature(<<~RBS)
+      class Foo[T = void]
+      end
+    RBS
+  end
+
+  def test_context_syntax_error_method
+    assert_nothing_raised do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          def foo: () -> void
+          def foo: (Array[void]) -> void
+          def foo: (self) -> self
+          def foo: (class) -> class
+          def foo: (instance) -> instance
+          def foo: () -> A[void, self, class, instance]
+        end
+      RBS
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          def foo: (void) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 12], ex.location.start_loc
+    assert_equal [2, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          def foo: ([void]) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 13], ex.location.start_loc
+    assert_equal [2, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          def foo: () -> ^(void) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 19], ex.location.start_loc
+    assert_equal [2, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          def foo: () { () -> ^(void) -> void } -> void
+        end
+      RBS
+    end
+    assert_equal [2, 24], ex.location.start_loc
+    assert_equal [2, 28], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_interface
+    assert_nothing_raised do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () -> void
+          def foo: () { () -> void } -> ^() -> void
+          def foo: (Array[void]) -> void
+          def foo: (self) -> self
+        end
+      RBS
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: (void) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 12], ex.location.start_loc
+    assert_equal [2, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () { (void) -> void } -> void
+        end
+      RBS
+    end
+    assert_equal [2, 17], ex.location.start_loc
+    assert_equal [2, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: ([void]) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 13], ex.location.start_loc
+    assert_equal [2, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () -> ^(void) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 19], ex.location.start_loc
+    assert_equal [2, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () -> class
+        end
+      RBS
+    end
+    assert_equal [2, 17], ex.location.start_loc
+    assert_equal [2, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () -> ^() -> class
+        end
+      RBS
+    end
+    assert_equal [2, 24], ex.location.start_loc
+    assert_equal [2, 29], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () -> instance
+        end
+      RBS
+    end
+    assert_equal [2, 17], ex.location.start_loc
+    assert_equal [2, 25], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        interface _Foo
+          def foo: () { () -> instance } -> void
+        end
+      RBS
+    end
+    assert_equal [2, 22], ex.location.start_loc
+    assert_equal [2, 30], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_attribute
+    assert_nothing_raised do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          attr_reader foo: ^() -> void
+          attr_reader foo: self
+          attr_reader foo: class
+          attr_reader foo: instance
+          attr_reader self.foo: self
+          attr_reader self.foo: class
+          attr_reader self.foo: instance
+        end
+      RBS
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          attr_reader foo: void
+        end
+      RBS
+    end
+    assert_equal [2, 19], ex.location.start_loc
+    assert_equal [2, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature(<<~RBS)
+        class Foo
+          attr_reader foo: ^(void) -> void
+        end
+      RBS
+    end
+    assert_equal [2, 21], ex.location.start_loc
+    assert_equal [2, 25], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_super_class
+    assert_nothing_raised do
+      Parser.parse_signature("class Foo < Array[void] end")
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo < Array[[void]] end")
+    end
+    assert_equal [1, 19], ex.location.start_loc
+    assert_equal [1, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo < Array[self] end")
+    end
+    assert_equal [1, 18], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo < Array[class] end")
+    end
+    assert_equal [1, 18], ex.location.start_loc
+    assert_equal [1, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo < Array[instance] end")
+    end
+    assert_equal [1, 18], ex.location.start_loc
+    assert_equal [1, 26], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_module_self_type
+    assert_nothing_raised do
+      Parser.parse_signature("module Foo : Array[void] end")
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module Foo : Array[[void]] end")
+    end
+    assert_equal [1, 20], ex.location.start_loc
+    assert_equal [1, 24], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module Foo : Array[self] end")
+    end
+    assert_equal [1, 19], ex.location.start_loc
+    assert_equal [1, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module Foo : Array[class] end")
+    end
+    assert_equal [1, 19], ex.location.start_loc
+    assert_equal [1, 24], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module Foo : Array[instance] end")
+    end
+    assert_equal [1, 19], ex.location.start_loc
+    assert_equal [1, 27], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_global
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("$glob: void")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 11], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("$glob: self")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 11], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("$glob: class")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 12], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("$glob: instance")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_constant
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("CONST: void")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 11], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("CONST: self")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 11], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("CONST: class")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 12], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("CONST: instance")
+    end
+    assert_equal [1, 7], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_type_alias
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a = void")
+    end
+    assert_equal [1, 9], ex.location.start_loc
+    assert_equal [1, 13], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a = self")
+    end
+    assert_equal [1, 9], ex.location.start_loc
+    assert_equal [1, 13], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a = class")
+    end
+    assert_equal [1, 9], ex.location.start_loc
+    assert_equal [1, 14], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a = instance")
+    end
+    assert_equal [1, 9], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_mixin
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class C
+          include M[void]
+          include M[class]
+          include M[instance]
+        end
+
+        interface _C
+          include _M[void]
+        end
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C include M[[void]] end")
+    end
+    assert_equal [1, 19], ex.location.start_loc
+    assert_equal [1, 23], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C include M[self] end")
+    end
+    assert_equal [1, 18], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I include _M[class] end")
+    end
+    assert_equal [1, 24], ex.location.start_loc
+    assert_equal [1, 29], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I include _M[instance] end")
+    end
+    assert_equal [1, 24], ex.location.start_loc
+    assert_equal [1, 32], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_variable
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class Foo
+          @s: self
+          @c: class
+          @i: instance
+          self.@s: self
+          self.@c: class
+          self.@i: instance
+          @@c: class
+          @@i: instance
+        end
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo @foo: void end")
+    end
+    assert_equal [1, 16], ex.location.start_loc
+    assert_equal [1, 20], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo self.@foo: void end")
+    end
+    assert_equal [1, 21], ex.location.start_loc
+    assert_equal [1, 25], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo @@foo: void end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class Foo @@foo: self end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_upper_bound
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class C[T < Array[void]]
+        end
+        module M[T < Array[void]]
+        end
+        interface _I[T < Array[void]]
+        end
+        type a[T < Array[void]] = 1
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < void] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < self] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < class] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < instance] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 20], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T < void] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T < self] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T < class] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 18], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T < instance] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T < void] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T < self] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T < class] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T < instance] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 25], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T < void] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T < self] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T < class] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T < instance] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 19], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_lower_bound
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class C[T > Array[void]]
+        end
+        module M[T > Array[void]]
+        end
+        interface _I[T > Array[void]]
+        end
+        type a[T > Array[void]] = 1
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > void] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > self] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > class] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > instance] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 20], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > instance] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T > void] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T > self] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T > class] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 18], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T > instance] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T > instance] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T > void] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T > self] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T > class] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T > instance] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 25], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T > void] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T > self] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T > class] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T > instance] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 19], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_upper_and_lower_bound
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class C[T < Array[void] > Array[void]]
+        end
+        module M[T > Array[void] < Array[void]]
+        end
+        interface _I[T < Array[void] > Array[void]]
+        end
+        type a[T < Array[void] > Array[void]] = 1
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < void > Integer] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > Integer < void] end")
+    end
+    assert_equal [1, 22], ex.location.start_loc
+    assert_equal [1, 26], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T < Integer > void] end")
+    end
+    assert_equal [1, 22], ex.location.start_loc
+    assert_equal [1, 26], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T > void < Integer] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+  end
+
+  def test_context_syntax_error_default_type
+    assert_nothing_raised do
+      Parser.parse_signature(<<~SIG)
+        class C[T = void]
+        end
+        class CA[T = Array[void]]
+        end
+        module M[T = void]
+        end
+        module MA[T = Array[void]]
+        end
+        interface _I[T = void]
+        end
+        interface _IA[T = Array[void]]
+        end
+        type a[T = void] = 1
+        type aa[T = Array[void]] = 1
+      SIG
+    end
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T = [void]] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T = self] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T = class] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("class C[T = instance] end")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 20], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T = [void]] end")
+    end
+    assert_equal [1, 14], ex.location.start_loc
+    assert_equal [1, 18], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T = self] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 17], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T = class] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 18], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("module M[T = instance] end")
+    end
+    assert_equal [1, 13], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T = [void]] end")
+    end
+    assert_equal [1, 18], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T = self] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 21], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T = class] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 22], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("interface _I[T = instance] end")
+    end
+    assert_equal [1, 17], ex.location.start_loc
+    assert_equal [1, 25], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T = [void]] = 1")
+    end
+    assert_equal [1, 12], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T = self] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 15], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T = class] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 16], ex.location.end_loc
+
+    ex = assert_raises RBS::ParsingError do
+      Parser.parse_signature("type a[T = instance] = 1")
+    end
+    assert_equal [1, 11], ex.location.start_loc
+    assert_equal [1, 19], ex.location.end_loc
+  end
+
+  def test_module_singleton_selfs
+    Parser.parse_signature(<<-RBS).tap do |_, _, decls|
+module ClassMethods : singleton(Model), singleton(Collection), _Each
+end
+    RBS
+      module_decl = decls[0]
+
+      assert_instance_of Declarations::Module, module_decl
+      assert_equal "singleton(Model), singleton(Collection), _Each", module_decl.location[:self_types].source
+      assert_equal ["singleton(Model)", "singleton(Collection)", "_Each"], module_decl.self_types.map(&:to_s)
+
+      module_decl.self_types[0].tap do |self_type|
+        assert_instance_of Declarations::Module::SingletonSelf, self_type
+        assert_equal type_name("Model"), self_type.name
+        assert_equal "singleton(Model)", self_type.location.source
+        assert_equal "Model", self_type.location[:name].source
+      end
+
+      module_decl.self_types[1].tap do |self_type|
+        assert_instance_of Declarations::Module::SingletonSelf, self_type
+        assert_equal type_name("Collection"), self_type.name
+        assert_equal "singleton(Collection)", self_type.location.source
+        assert_equal "Collection", self_type.location[:name].source
+      end
+
+      module_decl.self_types[2].tap do |self_type|
+        assert_instance_of Declarations::Module::Self, self_type
+        assert_equal type_name("_Each"), self_type.name
+      end
+    end
+
+    # Interface cannot be a singleton
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(_Each) end")
+    end
+
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(Bar end")
+    end
+
+    # Singleton self types cannot have type arguments
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(Bar)[Bar] end")
+    end.tap do |error|
+      assert_match(/type arguments are not allowed for singleton self types/, error.message)
+      assert_equal "[", error.location.source
     end
   end
 end

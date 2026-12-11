@@ -12,7 +12,6 @@
 # *   The name of an encoding.
 # *   An alias for an encoding name.
 #
-#
 # These are equivalent:
 #
 #     'foo'.encode(Encoding::US_ASCII) # Encoding object.
@@ -109,7 +108,6 @@ class Encoding
   # *   String#inspect
   # *   Regexp#inspect
   #
-  #
   # While strings created from these locations will have this encoding, the
   # encoding may not be valid.  Be sure to check String#valid_encoding?.
   #
@@ -129,7 +127,7 @@ class Encoding
   # Sets default external encoding.  You should not set Encoding::default_external
   # in ruby code as strings created before changing the value may have a different
   # encoding from strings created after the value was changed., instead you should
-  # use `ruby -E` to invoke ruby with the correct default_external.
+  # use <code>ruby -E</code> to invoke ruby with the correct default_external.
   #
   # See Encoding::default_external for information on how the default external
   # encoding is used.
@@ -157,7 +155,6 @@ class Encoding
   # *   Values from ENV
   # *   Values in ARGV including $PROGRAM_NAME
   #
-  #
   # Additionally String#encode and String#encode! use the default internal
   # encoding if no encoding is given.
   #
@@ -175,8 +172,8 @@ class Encoding
   # Sets default internal encoding or removes default internal encoding when
   # passed nil.  You should not set Encoding::default_internal in ruby code as
   # strings created before changing the value may have a different encoding from
-  # strings created after the change.  Instead you should use `ruby -E` to invoke
-  # ruby with the correct default_internal.
+  # strings created after the change.  Instead you should use <code>ruby -E</code>
+  # to invoke ruby with the correct default_internal.
   #
   # See Encoding::default_internal for information on how the default internal
   # encoding is used.
@@ -198,17 +195,20 @@ class Encoding
   #
   # "external"
   # :   default external encoding
+  #
   # "internal"
   # :   default internal encoding
+  #
   # "locale"
   # :   locale encoding
+  #
   # "filesystem"
   # :   filesystem encoding
   #
   #
   # An ArgumentError is raised when no encoding with *name*. Only
-  # `Encoding.find("internal")` however returns nil when no encoding named
-  # "internal", in other words, when Ruby has no default internal encoding.
+  # <code>Encoding.find("internal")</code> however returns nil when no encoding
+  # named "internal", in other words, when Ruby has no default internal encoding.
   #
   def self.find: (encoding enc) -> Encoding?
 
@@ -281,7 +281,7 @@ class Encoding
   def inspect: () -> String
 
   # <!-- rdoc-file=encoding.c -->
-  # Returns the name of the encoding.
+  # The name of the encoding.
   #
   #     Encoding::UTF_8.name      #=> "UTF-8"
   #
@@ -297,16 +297,17 @@ class Encoding
   #
   def names: () -> Array[String]
 
-  # <!--
-  #   rdoc-file=encoding.c
-  #   - enc.name -> string
-  #   - enc.to_s -> string
-  # -->
-  # Returns the name of the encoding.
+  # <!-- rdoc-file=encoding.c -->
+  # The name of the encoding.
   #
   #     Encoding::UTF_8.name      #=> "UTF-8"
   #
   alias to_s name
+
+  # <!-- rdoc-file=encoding.c -->
+  # The supported Unicode version.
+  #
+  UNICODE_VERSION: String
 
   ANSI_X3_4_1968: Encoding
   ASCII: Encoding
@@ -779,13 +780,14 @@ class Encoding::Converter < Object
                               ?cr_newline: bool,
                               ?xml: :text | :attr
                             ) -> conversion_path
+                          | (encoding source, encoding destination, Integer flags) -> conversion_path
 
   # <!--
   #   rdoc-file=transcode.c
   #   - ec == other        -> true or false
   # -->
   #
-  def ==: (self) -> bool
+  def ==: (untyped) -> bool
 
   # <!--
   #   rdoc-file=transcode.c
@@ -923,8 +925,9 @@ class Encoding::Converter < Object
   #     p ec.primitive_convert(src, dst, nil, 1)             #=> :destination_buffer_full
   #     p ec.last_error      #=> nil
   #
-  def last_error: () -> Encoding::InvalidByteSequenceError?
-                | () -> Encoding::UndefinedConversionError?
+  def last_error: () -> ( Encoding::InvalidByteSequenceError
+                        | Encoding::UndefinedConversionError
+                        | nil )
 
   # <!--
   #   rdoc-file=transcode.c
@@ -998,7 +1001,6 @@ class Encoding::Converter < Object
   # *   source buffer is empty (:source_buffer_empty) this occur only when
   #     :partial_input is specified.
   # *   conversion is finished (:finished)
-  #
   #
   # example:
   #     ec = Encoding::Converter.new("UTF-8", "UTF-16BE")
@@ -1212,7 +1214,6 @@ class Encoding::Converter < Object
   # *   two-element arrays which contain encodings or encoding names, or
   # *   strings representing decorator names.
   #
-  #
   # Encoding::Converter.new optionally takes an option. The option should be a
   # hash or an integer. The option hash can contain :invalid => nil, etc. The
   # option integer should be logical-or of constants such as
@@ -1220,25 +1221,34 @@ class Encoding::Converter < Object
   #
   # :invalid => nil
   # :   Raise error on invalid byte sequence.  This is a default behavior.
+  #
   # :invalid => :replace
   # :   Replace invalid byte sequence by replacement string.
+  #
   # :undef => nil
   # :   Raise an error if a character in source_encoding is not defined in
   #     destination_encoding. This is a default behavior.
+  #
   # :undef => :replace
   # :   Replace undefined character in destination_encoding with replacement
   #     string.
+  #
   # :replace => string
   # :   Specify the replacement string. If not specified, "uFFFD" is used for
   #     Unicode encodings and "?" for others.
+  #
   # :universal_newline => true
   # :   Convert CRLF and CR to LF.
+  #
   # :crlf_newline => true
   # :   Convert LF to CRLF.
+  #
   # :cr_newline => true
   # :   Convert LF to CR.
+  #
   # :lf_newline => true
   # :   Convert CRLF and CR to LF (when writing).
+  #
   # :xml => :text
   # :   Escape as XML CharData. This form can be used as an HTML 4.0 #PCDATA.
   #     *   '&' -> '&amp;'
@@ -1256,7 +1266,6 @@ class Encoding::Converter < Object
   #     *   '"' -> '&quot;'
   #     *   undefined characters in destination_encoding -> hexadecimal CharRef
   #         such as &#xHH;
-  #
   #
   #
   # Examples:
@@ -1296,96 +1305,75 @@ class Encoding::Converter < Object
 end
 
 # <!-- rdoc-file=transcode.c -->
-# AFTER_OUTPUT
-#
 # Stop converting after some output is complete but before all of the input was
 # consumed.  See primitive_convert for an example.
 #
 Encoding::Converter::AFTER_OUTPUT: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# CRLF_NEWLINE_DECORATOR
-#
 # Decorator for converting LF to CRLF
 #
 Encoding::Converter::CRLF_NEWLINE_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# CR_NEWLINE_DECORATOR
-#
 # Decorator for converting LF to CR
 #
 Encoding::Converter::CR_NEWLINE_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# INVALID_MASK
-#
 # Mask for invalid byte sequences
 #
 Encoding::Converter::INVALID_MASK: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# INVALID_REPLACE
-#
 # Replace invalid byte sequences
 #
 Encoding::Converter::INVALID_REPLACE: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# PARTIAL_INPUT
+# Decorator for converting CRLF and CR to LF when writing
 #
+Encoding::Converter::LF_NEWLINE_DECORATOR: Integer
+
+# <!-- rdoc-file=transcode.c -->
 # Indicates the source may be part of a larger string.  See primitive_convert
 # for an example.
 #
 Encoding::Converter::PARTIAL_INPUT: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# UNDEF_HEX_CHARREF
-#
 # Replace byte sequences that are undefined in the destination encoding with an
 # XML hexadecimal character reference.  This is valid for XML conversion.
 #
 Encoding::Converter::UNDEF_HEX_CHARREF: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# UNDEF_MASK
-#
 # Mask for a valid character in the source encoding but no related character(s)
 # in destination encoding.
 #
 Encoding::Converter::UNDEF_MASK: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# UNDEF_REPLACE
-#
 # Replace byte sequences that are undefined in the destination encoding.
 #
 Encoding::Converter::UNDEF_REPLACE: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# UNIVERSAL_NEWLINE_DECORATOR
-#
 # Decorator for converting CRLF and CR to LF
 #
 Encoding::Converter::UNIVERSAL_NEWLINE_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# XML_ATTR_CONTENT_DECORATOR
-#
 # Escape as XML AttValue
 #
 Encoding::Converter::XML_ATTR_CONTENT_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# XML_ATTR_QUOTE_DECORATOR
-#
 # Escape as XML AttValue
 #
 Encoding::Converter::XML_ATTR_QUOTE_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
-# XML_TEXT_DECORATOR
-#
 # Escape as XML CharData
 #
 Encoding::Converter::XML_TEXT_DECORATOR: Integer

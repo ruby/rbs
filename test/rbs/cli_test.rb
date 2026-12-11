@@ -15,28 +15,46 @@ class RBS::CliTest < Test::Unit::TestCase
     @stderr ||= StringIO.new
   end
 
+  def assert_cli_success(exit_status = nil, &)
+    exit_status ||= yield
+    assert_instance_of Integer, exit_status
+    assert_predicate exit_status, :zero?, "Expected CLI to succeed, but it failed with status: #{exit_status.inspect}"
+  end
+
+  def refute_cli_success(exit_status = nil, &)
+    exit_status ||= yield
+    assert_instance_of Integer, exit_status
+    assert_predicate exit_status, :nonzero?, "Expected CLI to succeed, but it failed with status: #{exit_status.inspect}"
+  end
+
+  # Command to run `bundle` with the Ruby running the tests
+  #
+  # The `bundle` executable found in `PATH` may belong to another Ruby installation, which aborts
+  # with a version mismatch error when `RUBYLIB` points at the standard library of the running Ruby.
+  # That is what happens in ruby/ruby CI, where the tests run with a freshly built `ruby`.
+  #
+  BUNDLE_COMMAND = [RbConfig.ruby, "-S", "bundle"]
+
   # Run `rbs collection` with fresh bundler environment
   #
   # You need this method to test `rbs collection` features.
-  # `rbs collection` loads gems from Bundler context, so re-using the currenr Bundler context (used to develop rbs gem) causes issues.
+  # `rbs collection` loads gems from Bundler context, so re-using the current Bundler context (used to develop rbs gem) causes issues.
   #
   # - If `bundler: true` is given, it runs `rbs collection` command with `bundle exec`
   # - If `bundler: false` is given, it runs `rbs collection` command without `bundle exec`
-  #
-  # We cannot run tests that uses this method in ruby CI.
   #
   def run_rbs_collection(*commands, bundler:)
     stdout, stderr, status =
       Bundler.with_unbundled_env do
         bundle_exec = []
-        bundle_exec = ["bundle", "exec"] if bundler
+        bundle_exec = [*BUNDLE_COMMAND, "exec"] if bundler
 
         rbs_path = Pathname("#{__dir__}/../../lib").cleanpath.to_s
         if rblib = ENV["RUBYLIB"]
           rbs_path << (":" + rblib)
         end
 
-        Open3.capture3({ "RUBYLIB" => rbs_path }, *bundle_exec, "#{__dir__}/../../exe/rbs", "collection", *commands, chdir: Dir.pwd)
+        Open3.capture3({ "RUBYLIB" => rbs_path }, *bundle_exec, RbConfig.ruby, "#{__dir__}/../../exe/rbs", "--log-level=debug", "collection", *commands, chdir: Dir.pwd)
       end
 
     if block_given?
@@ -51,11 +69,17 @@ class RBS::CliTest < Test::Unit::TestCase
   def bundle_install(*gems)
     stdout, stderr, status =
       Bundler.with_unbundled_env do
+        gems << 'prism' unless gems.include?('prism')
+
         gems = gems.map do |gem|
           if gem == :gemspec
             "gemspec"
           else
-            "gem '#{gem}'"
+            if gem.is_a?(Array)
+              "gem #{gem.map(&:inspect).join(", ")}"
+            else
+              "gem '#{gem}'"
+            end
           end
         end
 
@@ -65,7 +89,7 @@ class RBS::CliTest < Test::Unit::TestCase
           #{gems.join("\n")}
         RUBY
 
-        Open3.capture3("bundle", "install", chdir: Dir.pwd)
+        Open3.capture3(*BUNDLE_COMMAND, "install", chdir: Dir.pwd)
       end
 
     assert_predicate status, :success?, stderr
@@ -85,7 +109,9 @@ class RBS::CliTest < Test::Unit::TestCase
 
   def test_ast
     with_cli do |cli|
-      cli.run(%w(ast))
+      assert_cli_success do
+        cli.run(%w(ast))
+      end
 
       # Outputs a JSON
       JSON.parse stdout.string
@@ -94,7 +120,9 @@ class RBS::CliTest < Test::Unit::TestCase
 
   def test_no_stdlib_option
     with_cli do |cli|
-      cli.run(%w(--no-stdlib ast))
+      assert_cli_success do
+        cli.run(%w(--no-stdlib ast))
+      end
 
       assert_equal '[]', stdout.string
     end
@@ -102,29 +130,35 @@ class RBS::CliTest < Test::Unit::TestCase
 
   def test_list
     with_cli do |cli|
-      cli.run(%w(-r pathname list))
-      assert_match %r{^::Pathname \(class\)$}, stdout.string
+      assert_cli_success { cli.run(%w(-r logger list)) }
+      assert_match %r{^::Logger \(class\)$}, stdout.string
       assert_match %r{^::Kernel \(module\)$}, stdout.string
       assert_match %r{^::_Each \(interface\)$}, stdout.string
     end
 
     with_cli do |cli|
-      cli.run(%w(-r pathname list --class))
-      assert_match %r{^::Pathname \(class\)$}, stdout.string
+      assert_cli_success do
+        cli.run(%w(-r logger list --class))
+      end
+      assert_match %r{^::Logger \(class\)$}, stdout.string
       refute_match %r{^::Kernel \(module\)$}, stdout.string
       refute_match %r{^::_Each \(interface\)$}, stdout.string
     end
 
     with_cli do |cli|
-      cli.run(%w(-r pathname list --module))
-      refute_match %r{^::Pathname \(class\)$}, stdout.string
+      assert_cli_success do
+        cli.run(%w(-r logger list --module))
+      end
+      refute_match %r{^::Logger \(class\)$}, stdout.string
       assert_match %r{^::Kernel \(module\)$}, stdout.string
       refute_match %r{^::_Each \(interface\)$}, stdout.string
     end
 
     with_cli do |cli|
-      cli.run(%w(-r pathname list --interface))
-      refute_match %r{^::Pathname \(class\)$}, stdout.string
+      assert_cli_success do
+        cli.run(%w(-r logger list --interface))
+      end
+      refute_match %r{^::Logger \(class\)$}, stdout.string
       refute_match %r{^::Kernel \(module\)$}, stdout.string
       assert_match %r{^::_Each \(interface\)$}, stdout.string
     end
@@ -139,7 +173,9 @@ class RBS::CliTest < Test::Unit::TestCase
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(-I. list))
+          assert_cli_success do
+            cli.run(%w(-I. list))
+          end
 
           assert_match %r{^::Foo \(class alias\)$}, stdout.string
           assert_match %r{^::Bar \(module alias\)$}, stdout.string
@@ -150,7 +186,9 @@ class RBS::CliTest < Test::Unit::TestCase
 
   def test_ancestors
     with_cli do |cli|
-      cli.run(%w(ancestors ::Set))
+      assert_cli_success do
+        cli.run(%w(ancestors ::Set))
+      end
       assert_equal <<-EOF, stdout.string
 ::Set[A]
 ::Enumerable[A]
@@ -161,7 +199,9 @@ class RBS::CliTest < Test::Unit::TestCase
     end
 
     with_cli do |cli|
-      cli.run(%w(ancestors --instance ::Set))
+      assert_cli_success do
+        cli.run(%w(ancestors --instance ::Set))
+      end
       assert_equal <<-EOF, stdout.string
 ::Set[A]
 ::Enumerable[A]
@@ -172,7 +212,10 @@ class RBS::CliTest < Test::Unit::TestCase
     end
 
     with_cli do |cli|
-      cli.run(%w(ancestors --singleton ::Set))
+      assert_cli_success do
+        cli.run(%w(ancestors --singleton ::Set))
+      end
+
       assert_equal <<-EOF, stdout.string
 singleton(::Set)
 singleton(::Object)
@@ -196,7 +239,9 @@ singleton(::BasicObject)
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(-I. ancestors ::Foo))
+          assert_cli_success do
+            cli.run(%w(-I. ancestors ::Foo))
+          end
 
           assert_equal <<~EOF, stdout.string
             ::String
@@ -212,9 +257,9 @@ singleton(::BasicObject)
 
   def test_methods
     with_cli do |cli|
-      cli.run(%w(methods ::Set))
-      cli.run(%w(methods --instance ::Set))
-      cli.run(%w(methods --singleton ::Set))
+      assert_cli_success { cli.run(%w(methods ::Set)) }
+      assert_cli_success { cli.run(%w(methods --instance ::Set)) }
+      assert_cli_success { cli.run(%w(methods --singleton ::Set)) }
     end
 
     Dir.mktmpdir do |dir|
@@ -227,12 +272,16 @@ singleton(::BasicObject)
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(-I. methods ::Foo))
+          assert_cli_success do
+            cli.run(%w(-I. methods ::Foo))
+          end
           assert_match %r{^puts \(private\)$}, stdout.string
         end
 
         with_cli do |cli|
-          cli.run(%w(-I. methods --singleton ::Bar))
+          assert_cli_success do
+            cli.run(%w(-I. methods --singleton ::Bar))
+          end
           assert_match %r{^puts \(public\)$}, stdout.string
         end
       end
@@ -241,16 +290,16 @@ singleton(::BasicObject)
 
   def test_method
     with_cli do |cli|
-      cli.run(%w(method ::Object yield_self))
+      assert_cli_success { cli.run(%w(method ::Object yield_self)) }
       assert_includes stdout.string, '::Object#yield_self'
       assert_includes stdout.string, 'defined_in: ::Kernel'
       assert_includes stdout.string, 'implementation: ::Kernel'
       assert_includes stdout.string, 'accessibility: public'
       assert_includes stdout.string, 'types:'
       assert_includes stdout.string, '  () -> ::Enumerator[self, untyped]'
-      assert_includes stdout.string, 'rbs/core/kernel.rbs'
+      assert_includes stdout.string, 'core/kernel.rbs'
       assert_includes stdout.string, '| [T] () { (self) -> T } -> T'
-      assert_includes stdout.string, 'rbs/core/kernel.rbs'
+      assert_includes stdout.string, 'core/kernel.rbs'
     end
 
     Dir.mktmpdir do |dir|
@@ -263,12 +312,12 @@ singleton(::BasicObject)
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(-I. method ::Foo puts))
+          assert_cli_success { cli.run(%w(-I. method ::Foo puts)) }
           assert_match %r{^::Foo#puts$}, stdout.string
         end
 
         with_cli do |cli|
-          cli.run(%w(-I. method --singleton ::Bar puts))
+          assert_cli_success { cli.run(%w(-I. method --singleton ::Bar puts)) }
           assert_match %r{^::Bar\.puts$}, stdout.string
         end
       end
@@ -276,14 +325,31 @@ singleton(::BasicObject)
 
   end
 
+  def test_missing_class
+    with_cli do |cli|
+      refute_cli_success { cli.run(%w(ancestors ::NoSuchClass)) }
+      assert_equal "Cannot find class: ::NoSuchClass\n", stdout.string
+    end
+
+    with_cli do |cli|
+      refute_cli_success { cli.run(%w(methods ::NoSuchClass)) }
+      assert_equal "Cannot find class: ::NoSuchClass\n", stdout.string
+    end
+
+    with_cli do |cli|
+      refute_cli_success { cli.run(%w(method ::NoSuchClass foo)) }
+      assert_equal "Cannot find class: ::NoSuchClass\n", stdout.string
+    end
+  end
+
   def test_validate
     with_cli do |cli|
-      cli.run(%w(--log-level=info validate))
+      assert_cli_success cli.run(%w(--log-level=info validate))
       assert_match(/Validating/, stdout.string)
     end
 
     with_cli do |cli|
-      cli.run(%w(--log-level=warn validate --silent))
+      assert_cli_success cli.run(%w(--log-level=warn validate --silent))
       assert_match(/`--silent` option is deprecated because it's silent by default\. You can use --log-level option of rbs command to display more information\.$/, stdout.string)
     end
   end
@@ -296,7 +362,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -312,7 +378,7 @@ singleton(::BasicObject)
         Hello::World: Integer
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -328,7 +394,7 @@ singleton(::BasicObject)
         type Hello::t = Integer
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -349,11 +415,32 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
-        assert_include stdout.string, "a.rbs:2:13...2:14: Could not find ::A (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:2:13...2:14: Could not find A (RBS::NoTypeFoundError)"
+      end
+    end
+  end
+
+  def test_validate_module_singleton_self_type
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        class Box[T]
+        end
+
+        module Container[T]
+        end
+
+        module ClassMethods : singleton(Box), singleton(Container)
+        end
+        RBS
+
+        assert_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
       end
     end
   end
@@ -366,7 +453,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -389,7 +476,7 @@ singleton(::BasicObject)
           end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -406,7 +493,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -426,7 +513,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -467,7 +554,9 @@ singleton(::BasicObject)
           end
         RBS
 
-        cli.run(["-I", dir, "validate"])
+        assert_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
       end
     end
   end
@@ -533,8 +622,7 @@ singleton(::BasicObject)
           end
         RBS
 
-
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir.to_s, "validate"])
         end
 
@@ -546,32 +634,6 @@ singleton(::BasicObject)
         assert_include stdout.string, "/x5.rbs:2:2...2:27: ::A expects parameters [T = ::Integer], but given args [::String, untyped] (RBS::InvalidTypeApplicationError)"
         assert_include stdout.string, "/x6.rbs:2:2...2:28: ::_C expects parameters [T = ::Symbol], but given args [::String, untyped] (RBS::InvalidTypeApplicationError)"
         assert_include stdout.string, "/x7.rbs:1:12...1:30: ::A expects parameters [T = ::Integer], but given args [::String, untyped] (RBS::InvalidTypeApplicationError)"
-      end
-    end
-  end
-
-  def test_validate__generics_default_self
-    with_cli do |cli|
-      Dir.mktmpdir do |dir|
-        (Pathname(dir) + 'a.rbs').write(<<~RBS)
-          module A[T = self]
-          end
-
-          class B[S = self]
-          end
-
-          interface _C[T = self]
-          end
-
-          type t[T = self] = untyped
-        RBS
-
-        cli.run(["-I", dir, "validate"])
-
-        assert_include stdout.string, "/a.rbs:1:13...1:17: `self` type is not allowed in this context (RBS::WillSyntaxError)\n"
-        assert_include stdout.string, "/a.rbs:4:12...4:16: `self` type is not allowed in this context (RBS::WillSyntaxError)\n"
-        assert_include stdout.string, "/a.rbs:7:17...7:21: `self` type is not allowed in this context (RBS::WillSyntaxError)\n"
-        assert_include stdout.string, "/a.rbs:10:11...10:15: `self` type is not allowed in this context (RBS::WillSyntaxError)\n"
       end
     end
   end
@@ -592,7 +654,7 @@ singleton(::BasicObject)
           type t[A, B = A, C = B?] = untyped
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
 
@@ -609,15 +671,20 @@ singleton(::BasicObject)
       Dir.mktmpdir do |dir|
         (Pathname(dir) + 'a.rbs').write(<<~RBS)
           class Foo
-            def foo: (void) -> void
-            def bar: (void) -> void
+            def foo: () -> Nothing
+          end
+
+          class Bar
+            def bar: () -> Nothing
           end
         RBS
 
-        cli.run(["-I", dir, "--log-level=warn", "validate"])
+        refute_cli_success do
+          cli.run(["-I", dir, "--log-level=warn", "validate"])
+        end
 
-        assert_include stdout.string, "a.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-        assert_include stdout.string, "a.rbs:3:11...3:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
+        assert_include stdout.string, "a.rbs:2:17...2:24: Could not find Nothing (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:6:17...6:24: Could not find Nothing (RBS::NoTypeFoundError)"
       end
     end
   end
@@ -627,62 +694,26 @@ singleton(::BasicObject)
       Dir.mktmpdir do |dir|
         (Pathname(dir) + 'a.rbs').write(<<~RBS)
           class Foo
-            def foo: (void) -> void
-            def bar: (void) -> void
+            def foo: () -> Nothing
+          end
+          class Bar
+            def bar: () -> Nothing
           end
         RBS
 
-        cli.run(["-I", dir, "--log-level=warn", "validate", "--fail-fast"])
-        assert_include stdout.string, "a.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-        assert_include stdout.string, "a.rbs:3:11...3:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-      end
-    end
-  end
-
-  def test_validate_multiple_with_exit_error_on_syntax_error
-    with_cli do |cli|
-      Dir.mktmpdir do |dir|
-        (Pathname(dir) + 'a.rbs').write(<<~RBS)
-          class Foo
-            def foo: (void) -> void
-            def bar: (void) -> void
-          end
-        RBS
-
-        assert_raises SystemExit do
-          cli.run(["-I", dir, "--log-level=warn", "validate", "--exit-error-on-syntax-error"])
+        refute_cli_success do
+          cli.run(["-I", dir, "--log-level=warn", "validate", "--fail-fast"])
         end
-        assert_include stdout.string, "a.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-        assert_include stdout.string, "a.rbs:3:11...3:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-      end
-    end
-  end
-
-  def test_validate_multiple_with_fail_fast_and_exit_error_on_syntax_error
-    with_cli do |cli|
-      Dir.mktmpdir do |dir|
-        (Pathname(dir) + 'a.rbs').write(<<~RBS)
-          class Foo
-            def foo: (void) -> void
-            def bar: (void) -> void
-          end
-        RBS
-
-        assert_raises SystemExit do
-          cli.run(["-I", dir, "--log-level=warn", "validate", "--fail-fast", "--exit-error-on-syntax-error"])
-        end
-        assert_include stdout.string, "a.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
-        assert_not_include stdout.string, "a.rbs:3:11...3:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)"
+        assert_include stdout.string, "a.rbs:2:17...2:24: Could not find Nothing (RBS::NoTypeFoundError)"
       end
     end
   end
 
   def test_validate_multiple_with_many_errors
     with_cli do |cli|
-      assert_raise SystemExit do
+      refute_cli_success do
         cli.run(%w(--log-level=warn -I test/multiple_error.rbs validate))
       end
-      assert_include(stdout.string, "`void` type is only allowed in return type or generics parameter")
       assert_include(stdout.string, "test/multiple_error.rbs:6:17...6:24: ::TypeArg expects parameters [T], but given args [] (RBS::InvalidTypeApplicationError)")
       assert_include(stdout.string, "test/multiple_error.rbs:8:0...9:3: Detected recursive ancestors: ::RecursiveAncestor < ::RecursiveAncestor (RBS::RecursiveAncestorError)")
       assert_include(stdout.string, "test/multiple_error.rbs:11:15...11:22: Could not find Nothing (RBS::NoTypeFoundError)")
@@ -709,81 +740,10 @@ singleton(::BasicObject)
 
   def test_validate_multiple_fail_fast
     with_cli do |cli|
-      assert_raise SystemExit do
+      refute_cli_success do
         cli.run(%w(--log-level=warn -I test/multiple_error.rbs validate --fail-fast))
       end
-      assert_include(stdout.string, "test/multiple_error.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)")
-      assert_include(stdout.string, "test/multiple_error.rbs:3:11...3:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)")
       assert_include(stdout.string, "test/multiple_error.rbs:6:17...6:24: ::TypeArg expects parameters [T], but given args []")
-    end
-  end
-
-  def test_validate_multiple_fail_fast_and_exit_error_on_syntax_error
-    with_cli do |cli|
-      assert_raise SystemExit do
-        cli.run(%w(--log-level=warn -I test/multiple_error.rbs validate --fail-fast --exit-error-on-syntax-error))
-      end
-      assert_include(stdout.string, "test/multiple_error.rbs:2:11...2:25: `void` type is only allowed in return type or generics parameter (RBS::WillSyntaxError)")
-    end
-  end
-
-  def test_context_validation
-    tests = [
-      <<~RBS,
-        class Foo
-          def foo: (void) -> untyped
-        end
-      RBS
-      <<~RBS,
-        class Bar[A]
-        end
-        class Foo < Bar[instance]
-        end
-      RBS
-      <<~RBS,
-        module Bar : _Each[instance]
-        end
-      RBS
-      <<~RBS,
-        module Foo[A < _Each[self]]
-        end
-      RBS
-      <<~RBS,
-        class Foo
-          @@bar: self
-        end
-      RBS
-      <<~RBS,
-        type foo = instance
-      RBS
-      <<~RBS,
-        BAR: instance
-      RBS
-      <<~RBS,
-        class Foo
-          include Enumerable[self]
-        end
-      RBS
-      <<~RBS,
-        $FOO: instance
-      RBS
-    ]
-
-    tests.each do |rbs|
-      with_cli do |cli|
-        Dir.mktmpdir do |dir|
-          (Pathname(dir) + 'a.rbs').write(rbs)
-
-          cli.run(["-I", dir, "validate"])
-
-          assert_match(/void|self|instance|class/, stdout.string)
-
-          cli.run(["-I", dir, "validate", "--no-exit-error-on-syntax-error"])
-          assert_raises SystemExit do
-            cli.run(["-I", dir, "validate", "--exit-error-on-syntax-error"])
-          end
-        end
-      end
     end
   end
 
@@ -796,7 +756,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        cli.run(["-I", dir, "validate"])
+        assert_cli_success cli.run(["-I", dir, "validate"])
       end
     end
   end
@@ -810,7 +770,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
         assert_match %r{a.rbs:2:18...2:23: Could not find _Void \(.*RBS::NoTypeFoundError.*\)}, stdout.string
@@ -827,7 +787,7 @@ singleton(::BasicObject)
         end
         RBS
 
-        assert_raises SystemExit do
+        refute_cli_success do
           cli.run(["-I", dir, "validate"])
         end
         assert_match %r{a.rbs:2:18...2:23: Could not find voida \(.*RBS::NoTypeFoundError.*\)}, stdout.string
@@ -835,25 +795,149 @@ singleton(::BasicObject)
     end
   end
 
+  def test_undefined_absolute_name_in_context
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        module Foo
+          interface _Bar
+          end
+
+          type baz = Integer
+
+          def bar: () -> ::_Bar
+
+          def baz: () -> ::baz
+        end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+        assert_match %r{a.rbs:7:17...7:23: Could not find ::_Bar \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+        assert_match %r{a.rbs:9:17...9:22: Could not find ::baz \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+      end
+    end
+  end
+
   def test_constant
     with_cli do |cli|
-      cli.run(%w(constant Pathname))
-      cli.run(%w(constant --context File IO))
+      assert_cli_success cli.run(%w(constant Pathname))
+      assert_cli_success cli.run(%w(constant --context File IO))
     end
   end
 
   def test_version
     with_cli do |cli|
-      cli.run(%w(version))
+      assert_cli_success cli.run(%w(version))
+    end
+  end
+
+  def test_validate_inline
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+          class Foo
+          end
+        RBS
+        (Pathname(dir) + 'lib').mkdir
+        (Pathname(dir) + 'lib/bar.rb').write(<<~RUBY)
+          class Bar < Foo
+            # @rbs (Integer) -> Foo
+            def bar(x) = Foo.new
+          end
+        RUBY
+
+        assert_cli_success do
+          cli.run(["-I", dir, "--inline", "#{dir}/lib", "validate"])
+        end
+      end
+    end
+  end
+
+  def test_validate_inline_error
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rb').write(<<~RUBY)
+          class Foo
+            # @rbs (Integer) -> Nothing
+            def foo(x) = nil
+          end
+
+          class Bar
+            include Enumerable
+          end
+        RUBY
+
+        refute_cli_success do
+          cli.run(["--inline", dir, "validate"])
+        end
+
+        assert_include stdout.string, "a.rb:2:22...2:29: Could not find Nothing (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "  # @rbs (Integer) -> Nothing\n"
+        assert_include stdout.string, "a.rb:7:2...7:20: ::Enumerable expects parameters [unchecked out E], but given args [] (RBS::InvalidTypeApplicationError)"
+      end
+    end
+  end
+
+  def test_validate_inline_super_class_and_alias
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rb').write(<<~RUBY)
+          class StringArray < Array #[Array[String, Integer]]
+          end
+
+          Missing = Nope #: class-alias Nope
+        RUBY
+
+        refute_cli_success do
+          cli.run(["--inline", dir, "validate"])
+        end
+
+        assert_include stdout.string, "a.rb:1:28...1:50: ::Array expects parameters [unchecked out E], but given args [::String, ::Integer] (RBS::InvalidTypeApplicationError)"
+        assert_include stdout.string, "a.rb:4:0...4:14: Could not find Nope (RBS::NoTypeFoundError)"
+      end
+    end
+  end
+
+  def test_validate_inline_diagnostics
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rb').write(<<~RUBY)
+          class Foo < Struct.new(:x)
+          end
+
+          def toplevel = nil
+
+          def broken = (1
+        RUBY
+
+        assert_cli_success do
+          cli.run(["--inline", dir, "validate"])
+        end
+
+        assert_include stdout.string, "a.rb:1:12...1:26: Super class name must be a constant (RBS::InlineParser::Diagnostic::NonConstantSuperClassName)"
+        assert_include stdout.string, "a.rb:4:4...4:12: Top-level method definition is not supported (RBS::InlineParser::Diagnostic::TopLevelMethodDefinition)"
+        assert_include stdout.string, "a.rb:7:0: Ruby syntax error: expected a matching `)`"
+      end
     end
   end
 
   def test_paths
     with_cli do |cli|
-      cli.run(%w(-r pathname -I no-such-dir paths))
-      assert_match %r{/rbs/core \(dir, core\)$}, stdout.string
-      assert_match %r{/rbs/stdlib/pathname/0 \(dir, library, name=pathname\)$}, stdout.string
+      assert_cli_success cli.run(%w(-r logger -I no-such-dir paths))
+      assert_match %r{/core \(dir, core\)$}, stdout.string
+      assert_match %r{/stdlib/logger/0 \(dir, library, name=logger\)$}, stdout.string
       assert_match %r{^no-such-dir \(absent\)$}, stdout.string
+    end
+  end
+
+  def test_paths_inline
+    with_cli do |cli|
+      assert_cli_success cli.run(%w(-I sig --inline lib --inline no-such-dir paths))
+      assert_match %r{^sig \(dir\)$}, stdout.string
+      assert_match %r{^lib \(dir, inline\)$}, stdout.string
+      assert_match %r{^no-such-dir \(absent, inline\)$}, stdout.string
     end
   end
 
@@ -861,8 +945,8 @@ singleton(::BasicObject)
     omit unless has_gem?("rbs-amber")
 
     with_cli do |cli|
-      cli.run(%w(-r rbs-amber paths))
-      assert_match %r{/rbs/core \(dir, core\)$}, stdout.string
+      assert_cli_success cli.run(%w(-r rbs-amber paths))
+      assert_match %r{/core \(dir, core\)$}, stdout.string
       assert_match %r{/sig \(dir, library, name=rbs-amber\)$}, stdout.string
     end
   end
@@ -871,7 +955,7 @@ singleton(::BasicObject)
     Dir.mktmpdir do |d|
       Dir.chdir(d) do
         with_cli do |cli|
-          cli.run(%w(vendor --vendor-dir=dir1))
+          assert_cli_success cli.run(%w(vendor --vendor-dir=dir1))
 
           assert_predicate Pathname(d) + "dir1/core", :directory?
         end
@@ -885,7 +969,7 @@ singleton(::BasicObject)
     Dir.mktmpdir do |d|
       Dir.chdir(d) do
         with_cli do |cli|
-          cli.run(%w(-r rbs-amber vendor --vendor-dir=dir1))
+          assert_cli_success cli.run(%w(-r rbs-amber vendor --vendor-dir=dir1))
 
           assert_predicate Pathname(d) + "dir1/rbs-amber-1.0.0", :directory?
         end
@@ -913,7 +997,7 @@ singleton(::BasicObject)
       RBS
 
       with_cli do |cli|
-        assert_raises(SystemExit) { cli.run(%W(parse #{dir})) }
+        refute_cli_success { cli.run(%W(parse #{dir})) }
 
         assert_equal [
           "#{dir}/semantics_error.rbs:2:10...2:11: Syntax error: expected a token `pCOLON`, token=`.` (pDOT) (RBS::ParsingError)",
@@ -931,10 +1015,10 @@ singleton(::BasicObject)
 
   def test_parse_e
     with_cli do |cli|
-      cli.run(['parse', '-e', 'class C end'])
+      assert_cli_success cli.run(['parse', '-e', 'class C end'])
       assert_empty stdout.string
 
-      assert_raises(SystemExit) { cli.run(['parse', '-e', 'class C en']) }
+      refute_cli_success { cli.run(['parse', '-e', 'class C en']) }
       assert_equal [
         "-e:1:8...1:10: Syntax error: unexpected token for class/module declaration member, token=`en` (tLIDENT) (RBS::ParsingError)",
         "",
@@ -946,10 +1030,10 @@ singleton(::BasicObject)
 
   def test_parse_type
     with_cli do |cli|
-      cli.run(['parse', '--type', '-e', 'bool'])
+      assert_cli_success cli.run(['parse', '--type', '-e', 'bool'])
       assert_empty stdout.string
 
-      assert_raises(SystemExit) { cli.run(['parse', '--type', '-e', '?']) }
+      refute_cli_success { cli.run(['parse', '--type', '-e', '?']) }
       assert_equal [
         "-e:1:0...1:1: Syntax error: unexpected token for simple type, token=`?` (pQUESTION) (RBS::ParsingError)",
         "",
@@ -961,10 +1045,10 @@ singleton(::BasicObject)
 
   def test_parse_method_type
     with_cli do |cli|
-      cli.run(['parse', '--method-type', '-e', '() -> void'])
+      assert_cli_success cli.run(['parse', '--method-type', '-e', '() -> void'])
       assert_empty stdout.string
 
-      assert_raises(SystemExit) { cli.run(['parse', '--method-type', '-e', '()']) }
+      refute_cli_success cli.run(['parse', '--method-type', '-e', '()'])
       assert_equal [
         "-e:1:2...1:2: Syntax error: expected a token `pARROW`, token=`` (pEOF) (RBS::ParsingError)",
         "",
@@ -975,19 +1059,17 @@ singleton(::BasicObject)
   end
 
   def test_prototype_no_parser
+    omit_on_truffle_ruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on TruffleRuby"
+    omit_on_jruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on JRuby"
+
     Dir.mktmpdir do |dir|
       with_cli do |cli|
         def cli.has_parser?
           false
         end
 
-        assert_raises SystemExit do
-          cli.run(%w(prototype rb))
-        end
-
-        assert_raises SystemExit do
-          cli.run(%w(prototype rbi))
-        end
+        refute_cli_success cli.run(%w(prototype rb))
+        refute_cli_success cli.run(%w(prototype rbi))
 
         assert_equal "Not supported on this interpreter (ruby).\n", stdout.string.lines[0]
         assert_equal "Not supported on this interpreter (ruby).\n", stdout.string.lines[1]
@@ -996,6 +1078,9 @@ singleton(::BasicObject)
   end
 
   def test_prototype_batch
+    omit_on_truffle_ruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on TruffleRuby"
+    omit_on_jruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on JRuby"
+
     Dir.mktmpdir do |dir|
       dir = Pathname(dir)
 
@@ -1029,7 +1114,7 @@ end
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(prototype rb --out_dir=sig lib Gemfile))
+          assert_cli_success cli.run(%w(prototype rb --out_dir=sig lib Gemfile))
 
           assert_equal <<-EOM, cli.stdout.string
 Processing `lib`...
@@ -1057,6 +1142,9 @@ Processing `Gemfile`...
   end
 
   def test_prototype_batch_outer
+    omit_on_truffle_ruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on TruffleRuby"
+    omit_on_jruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on JRuby"
+
     Dir.mktmpdir do |dir|
       dir = Pathname(dir)
 
@@ -1068,7 +1156,7 @@ end
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(prototype rb --out_dir=sig --base_dir=lib test/a_test.rb))
+          assert_cli_success cli.run(%w(prototype rb --out_dir=sig --base_dir=lib test/a_test.rb))
 
           assert_equal <<-EOM, cli.stdout.string
 Processing `test/a_test.rb`...
@@ -1083,18 +1171,21 @@ Processing `test/a_test.rb`...
   end
 
   def test_prototype_batch_syntax_error
+    omit_on_truffle_ruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on TruffleRuby"
+    omit_on_jruby! "`rbs prototype` requires `RubyVM::AbstractSyntaxTree`, which is not available on JRuby"
+
     Dir.mktmpdir do |dir|
       dir = Pathname(dir)
 
       (dir + "lib").mkdir
       (dir + "lib/a.rb").write(<<-RUBY)
-class A < <%= @superclass %>
+class A < {{SUPER_CLASS}}
 end
       RUBY
 
       Dir.chdir(dir) do
         with_cli do |cli|
-          cli.run(%w(prototype rb --out_dir=sig lib))
+          assert_cli_success cli.run(%w(prototype rb --out_dir=sig lib))
 
           assert_equal <<-EOM, cli.stdout.string
 Processing `lib`...
@@ -1115,7 +1206,7 @@ Processing `lib`...
           begin
             old = $stderr
             $stderr = cli.stderr
-            cli.run(%w(prototype runtime --todo ::Object))
+            assert_cli_success cli.run(%w(prototype runtime --todo ::Object))
           ensure
             $stderr = old
           end
@@ -1123,7 +1214,7 @@ Processing `lib`...
           assert_equal <<~EOM, cli.stdout.string
           EOM
 
-          assert_match Regexp.new(Regexp.escape "Geneating prototypes with `--todo` option is experimental"), cli.stderr.string
+          assert_match Regexp.new(Regexp.escape "Generating prototypes with `--todo` option is experimental"), cli.stderr.string
         end
       end
     end
@@ -1131,6 +1222,9 @@ Processing `lib`...
 
 
   def test_test
+    omit_on_truffle_ruby! "`rbs test` relies on `TracePoint` `:end` event, which is not supported on TruffleRuby"
+    omit_on_jruby! "`rbs test` relies on `TracePoint` `:end` event, which is not supported on JRuby"
+
     Dir.mktmpdir do |dir|
       dir = Pathname(dir)
       dir.join('foo.rbs').write(<<~RBS)
@@ -1149,14 +1243,144 @@ Processing `lib`...
         # `exit` is a common shell built-in command.
         assert_rbs_test_no_errors(cli, dir, %w(--target ::Foo exit))
 
-        assert_raises(SystemExit) { cli.run(%w(test)) }
-        assert_raises(SystemExit) { cli.run(%W(-I #{dir} test)) }
-        assert_raises(SystemExit) { cli.run(%W(-I #{dir} test --target ::Foo)) }
+        refute_cli_success cli.run(%w(test))
+        refute_cli_success cli.run(%W(-I #{dir} test))
+        refute_cli_success cli.run(%W(-I #{dir} test --target ::Foo))
+      end
+    end
+  end
+
+  def test_collection_init
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        with_cli do |cli|
+          assert_cli_success do
+            cli.run(%w(collection init))
+          end
+
+          config = Pathname(dir).join(RBS::Collection::Config::PATH).read
+          assert_match(/gems in your Gemfile\.lock/, config)
+          assert_match(/rbs collection install/, config)
+
+          yaml = YAML.load(config)
+          assert_equal ".gem_rbs_collection", yaml["path"]
+          assert_equal ["ruby/gem_rbs_collection"], yaml["sources"].map {|source| source["name"] }
+
+          assert_match(/created: .*rbs_collection\.yaml/, stdout.string)
+          assert_match(/gems in your Gemfile\.lock/, stdout.string)
+          assert_match(/\$ rbs collection install/, stdout.string)
+        end
+      end
+    end
+  end
+
+  def test_collection_install_without_config
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        with_cli do |cli|
+          refute_cli_success do
+            cli.run(%w(collection install))
+          end
+
+          assert_match(/rbs_collection\.yaml not found/, stderr.string)
+          assert_match(/rbs collection init/, stderr.string)
+        end
+      end
+    end
+  end
+
+  def test_collection_update_without_config
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        with_cli do |cli|
+          refute_cli_success do
+            cli.run(%w(collection update))
+          end
+
+          assert_match(/rbs_collection\.yaml not found/, stderr.string)
+          assert_match(/rbs collection init/, stderr.string)
+        end
+      end
+    end
+  end
+
+  def test_collection_install_without_gemfile
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        Pathname(dir).join(RBS::Collection::Config::PATH).write(<<~YAML)
+          sources: []
+          path: .gem_rbs_collection
+        YAML
+
+        _stdout, stderr = run_rbs_collection("install", bundler: false) do |status|
+          refute_predicate status, :success?
+        end
+
+        assert_match(/Gemfile not found/, stderr)
+      end
+    end
+  end
+
+  def test_collection_install_without_gemfile_lock
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+        dir.join(RBS::Collection::Config::PATH).write(<<~YAML)
+          sources: []
+          path: .gem_rbs_collection
+        YAML
+        dir.join("Gemfile").write(<<~RUBY)
+          source "https://rubygems.org"
+        RUBY
+
+        _stdout, stderr = run_rbs_collection("install", bundler: false) do |status|
+          refute_predicate status, :success?
+        end
+
+        assert_match(/Gemfile\.lock not found/, stderr)
+        assert_match(/bundle install/, stderr)
+      end
+    end
+  end
+
+  def test_collection_install_frozen_without_lockfile
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        Pathname(dir).join(RBS::Collection::Config::PATH).write(<<~YAML)
+          sources: []
+          path: .gem_rbs_collection
+        YAML
+
+        with_cli do |cli|
+          refute_cli_success do
+            cli.run(%w(collection install --frozen))
+          end
+
+          assert_match(/rbs_collection\.lock\.yaml not found/, stderr.string)
+          assert_match(/without `--frozen`/, stderr.string)
+        end
+      end
+    end
+  end
+
+  def test_collection_install_frozen_without_config_and_lockfile
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        with_cli do |cli|
+          refute_cli_success do
+            cli.run(%w(collection install --frozen))
+          end
+
+          assert_match(/rbs_collection\.lock\.yaml not found/, stderr.string)
+          assert_match(/rbs collection init/, stderr.string)
+        end
       end
     end
   end
 
   def test_collection_install
+    omit_on_jruby! "`rbs collection install` runs `bundle install`, which builds native gem extensions that do not compile on JRuby"
+
     Dir.mktmpdir do |dir|
       Dir.chdir(dir) do
         dir = Pathname(dir)
@@ -1170,7 +1394,7 @@ Processing `lib`...
           path: #{dir.join('gem_rbs_collection')}
         YAML
 
-        bundle_install('ast', 'abbrev', 'bigdecimal')
+        bundle_install('ast', 'abbrev', 'bigdecimal', 'logger', 'tsort')
         _stdout, _stderr = run_rbs_collection("install", bundler: true)
 
         rbs_collection_lock = dir.join('rbs_collection.lock.yaml')
@@ -1223,6 +1447,8 @@ Processing `lib`...
   end
 
   def test_collection_update
+    omit_on_jruby! "`rbs collection update` runs `bundle install`, which builds native gem extensions that do not compile on JRuby"
+
     Dir.mktmpdir do |dir|
       Dir.chdir(dir) do
         dir = Pathname(dir)
@@ -1236,7 +1462,7 @@ Processing `lib`...
           path: #{dir.join('gem_rbs_collection')}
         YAML
 
-        bundle_install('ast', 'abbrev', 'bigdecimal')
+        bundle_install('ast', 'abbrev', 'bigdecimal', 'logger', 'tsort')
         run_rbs_collection("update", bundler: true)
 
         assert dir.join('rbs_collection.lock.yaml').exist?
@@ -1246,6 +1472,8 @@ Processing `lib`...
   end
 
   def test_collection_install_gemspec
+    omit_on_jruby! "`rbs collection install` runs `bundle install`, which builds native gem extensions that do not compile on JRuby"
+
     Dir.mktmpdir do |dir|
       Dir.chdir(dir) do
         dir = Pathname(dir)
@@ -1276,7 +1504,7 @@ Processing `lib`...
         RUBY
         (dir/"sig").mkdir
 
-        bundle_install(:gemspec, "abbrev", "bigdecimal")
+        bundle_install(:gemspec, "abbrev", "bigdecimal", "logger", "tsort")
         stdout, _ = run_rbs_collection("install", bundler: true)
 
         assert_match(/Installing ast:(\d(\.\d)*)/, stdout)
@@ -1285,6 +1513,422 @@ Processing `lib`...
         assert dir.join('rbs_collection.lock.yaml').exist?
         assert dir.join('gem_rbs_collection/ast').exist?
       end
+    end
+  end
+
+  def test_collection_install__mutex_m__config__bundled
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+
+          gems:
+          - name: mutex_m
+        YAML
+
+        bundle_install("logger", "tsort", ["mutex_m", ">= 0.3.0"])
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        refute_match(/`mutex_m` as a stdlib in rbs-gem is deprecated./, stderr)
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Rubygems, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__config__no_bundled
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+
+          gems:
+          - name: mutex_m
+        YAML
+
+        bundle_install("logger", "tsort", ["mutex_m", "0.2.0"])
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`mutex_m` as a stdlib in rbs-gem is deprecated.'
+        assert_include stderr, 'Add `mutex_m` (>= 0.3.0) to the dependency of your Ruby program to use the gem-bundled type definition.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__config__stdlib_source
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+
+          gems:
+          - name: mutex_m
+            source:
+              type: stdlib
+        YAML
+
+        bundle_install("logger", "tsort")
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`mutex_m` as a stdlib in rbs-gem is deprecated.'
+        assert_include stderr, 'Add `mutex_m` (>= 0.3.0) to the dependency of your Ruby program to use the gem-bundled type definition.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__bundled
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+        YAML
+
+        bundle_install("logger", "tsort", ["mutex_m", ">= 0.3.0"])
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        refute_match(/`mutex_m` as a stdlib in rbs-gem is deprecated./, stderr)
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Rubygems, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__no_bundled
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+        YAML
+
+        bundle_install("logger", "tsort", ["mutex_m", "0.2.0"])
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`mutex_m` as a stdlib in rbs-gem is deprecated.'
+        assert_include stderr, 'Add `mutex_m` (>= 0.3.0) to the dependency of your Ruby program to use the gem-bundled type definition.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__dependency_no_bundled
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - type: local
+              path: repo
+
+          path: #{dir.join('gem_rbs_collection')}
+        YAML
+
+        (dir/"repo/true_string/0").mkpath
+        (dir/"repo/true_string/0/manifest.yaml").write(<<~YAML)
+          dependencies:
+          - name: mutex_m
+        YAML
+
+        bundle_install("logger", "tsort", "true_string")  # true_string is a soutaro's gem that doesn't have sig directory
+
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`mutex_m` is included in the RBS dependencies of `true_string`, but the type definition as a stdlib in rbs-gem is deprecated.'
+        assert_include stderr, 'Add `mutex_m` (>= 0.3.0) to the dependency of your Ruby program to use the gem-bundled type definition.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__mutex_m__rbs_dependency_and__gem_dependency
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir/"gem").mkpath
+        (dir/"gem/hola.gemspec").write(<<~RUBY)
+          Gem::Specification.new do |s|
+            s.name        = "hola"
+            s.version     = "0.0.0"
+            s.summary     = "Hola!"
+            s.description = "A simple hello world gem"
+            s.authors     = ["Nick Quaranto"]
+            s.email       = "nick@quaran.to"
+            s.files       = ["lib/hola.rb", "sig/hola.rbs"]
+            s.homepage    =
+              "https://rubygems.org/gems/hola"
+            s.license       = "MIT"
+            s.add_runtime_dependency "mutex_m", ">= 0.3.0"
+          end
+        RUBY
+        (dir/"gem/sig").mkpath
+        (dir/"gem/sig/manifest.yaml").write(<<~YAML)
+          dependencies:
+          - name: mutex_m
+        YAML
+
+        bundle_install("logger", "tsort", ["hola", { path: "gem" }])
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+        YAML
+
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`mutex_m` is included in the RBS dependencies of `hola`, but the type definition as a stdlib in rbs-gem is deprecated.'
+        assert_include stderr, 'Delete `mutex_m` from the RBS dependencies of `hola`.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Rubygems, lockfile.gems["mutex_m"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__pathname_set
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+        dir.join(RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+
+          gems:
+          - name: pathname
+          - name: set
+          - name: ast
+          - name: cgi-escape
+        YAML
+
+        bundle_install('ast', 'logger', 'tsort')
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, 'Cannot find `set` gem.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_nil lockfile.gems["set"]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["pathname"][:source]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["cgi-escape"][:source]
+        assert_instance_of RBS::Collection::Sources::Git, lockfile.gems["ast"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__nongem_stdlib_no_warning
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+        dir.join(RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+
+          path: #{dir.join('gem_rbs_collection')}
+
+          gems:
+          - name: socket
+          - name: pathname
+        YAML
+
+        bundle_install('ast', 'logger', 'tsort')
+
+        # First install creates the lockfile with socket as stdlib
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["socket"][:source]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["pathname"][:source]
+
+        # Second install with existing lockfile should not warn about nongem stdlibs
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        refute_match(/Cannot find `socket` gem/, stderr)
+        refute_match(/Cannot find `pathname` gem/, stderr)
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["socket"][:source]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["pathname"][:source]
+      end
+    end
+  end
+
+  def test_collection_install__set_pathname__manifest
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        dir = Pathname(dir)
+
+        (dir + RBS::Collection::Config::PATH).write(<<~YAML)
+          sources:
+            - type: local
+              path: repo
+
+          path: #{dir.join('gem_rbs_collection')}
+        YAML
+
+        (dir/"repo/true_string/0").mkpath
+        (dir/"repo/true_string/0/manifest.yaml").write(<<~YAML)
+          dependencies:
+          - name: set
+          - name: pathname
+          - name: cgi-escape
+        YAML
+
+        bundle_install("logger", "tsort", "true_string")  # true_string is a soutaro's gem that doesn't have sig directory
+
+        _stdout, stderr = run_rbs_collection("install", bundler: true)
+
+        assert_include stderr, '`set` is a part of the Ruby core library.'
+
+        lockfile = RBS::Collection::Config::Lockfile.from_lockfile(
+          lockfile_path: dir + "rbs_collection.lock.yaml",
+          data: YAML.safe_load((dir + "rbs_collection.lock.yaml").read)
+        )
+
+        assert_nil lockfile.gems["set"]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["pathname"][:source]
+        assert_instance_of RBS::Collection::Sources::Stdlib, lockfile.gems["cgi-escape"][:source]
+        assert_instance_of RBS::Collection::Sources::Local, lockfile.gems["true_string"][:source]
+      end
+    end
+  end
+
+  def test_collection_clean
+    Dir.mktmpdir do |dir|
+      dir = Pathname(dir)
+
+      config_path = dir + RBS::Collection::Config::PATH
+      config_path.write("")
+
+      RBS::Collection::Config.to_lockfile_path(config_path).write(<<~YAML)
+        path: .gem_rbs_collection
+        gems:
+          - name: ast
+            version: "2.4"
+            source:
+              type: git
+              name: ruby/gem_rbs_collection
+              remote: https://github.com/ruby/gem_rbs_collection.git
+              revision: b4d3b346d9657543099a35a1fd20347e75b8c523
+              repo_dir: gems
+      YAML
+
+      collection_dir = dir + ".gem_rbs_collection"
+      (collection_dir + "ast/2.4").mkpath
+      (collection_dir + "ast/2.4/ast.rbs").write("class Ast end")
+      (collection_dir + "ast/2.3").mkpath
+      (collection_dir + "rainbow/3.0").mkpath
+
+      with_cli do |cli|
+        assert_cli_success cli.run(["--collection", config_path.to_s, "collection", "clean"])
+      end
+
+      assert_predicate(collection_dir + "ast/2.4/ast.rbs", :file?)
+      refute_predicate(collection_dir + "ast/2.3", :exist?)
+      refute_predicate(collection_dir + "rainbow/3.0", :exist?)
     end
   end
 
@@ -1308,7 +1952,7 @@ Processing `lib`...
       RBS
 
       with_cli do |cli|
-        cli.run(['subtract', minuend.to_s, subtrahend.to_s])
+        assert_cli_success cli.run(['subtract', minuend.to_s, subtrahend.to_s])
         assert_empty stderr.string
         assert_equal <<~RBS, stdout.string
           use A::B
@@ -1348,7 +1992,9 @@ Processing `lib`...
       RBS
 
       with_cli do |cli|
-        cli.run(['subtract', minuend.to_s, '--subtrahend', subtrahend_1.to_s, '--subtrahend', subtrahend_2.to_s])
+        assert_cli_success {
+          cli.run(['subtract', minuend.to_s, '--subtrahend', subtrahend_1.to_s, '--subtrahend', subtrahend_2.to_s])
+        }
         assert_empty stderr.string
         assert_equal <<~RBS, stdout.string
           use A::B
@@ -1381,7 +2027,7 @@ Processing `lib`...
       RBS
 
       with_cli do |cli|
-        cli.run(['subtract', '--write', minuend.to_s, subtrahend.to_s])
+        assert_cli_success cli.run(['subtract', '--write', minuend.to_s, subtrahend.to_s])
         assert_empty stderr.string
         assert_empty stdout.string
         assert_equal minuend.read, <<~RBS
@@ -1414,7 +2060,7 @@ Processing `lib`...
       RBS
 
       with_cli do |cli|
-        cli.run(['subtract', '--write', minuend.to_s, subtrahend.to_s])
+        assert_cli_success cli.run(['subtract', '--write', minuend.to_s, subtrahend.to_s])
         assert_empty stderr.string
         assert_empty stdout.string
         refute_predicate minuend, :exist?
@@ -1424,7 +2070,9 @@ Processing `lib`...
 
   def assert_rbs_test_no_errors cli, dir, arg_array
     args = ['-I', dir.to_s, 'test', *arg_array]
-    assert_instance_of Process::Status, cli.run(args)
+    exit_status = cli.run(args)
+    assert_instance_of Integer, exit_status
+    assert_predicate exit_status, :zero?
   end
 
   def mktmp_diff_case
@@ -1470,7 +2118,9 @@ Processing `lib`...
   def test_diff_markdown
     mktmp_diff_case do |dir1, dir2|
       with_cli do |cli|
-        cli.run(['diff', '--format', 'markdown', '--type-name', 'Foo', '--before', dir1.to_s, '--after', dir2.to_s])
+        assert_cli_success {
+          cli.run(['diff', '--format', 'markdown', '--type-name', 'Foo', '--before', dir1.to_s, '--after', dir2.to_s])
+        }
 
         assert_equal <<~MARKDOWN, stdout.string
           | before | after |
@@ -1487,7 +2137,9 @@ Processing `lib`...
   def test_diff_diff
     mktmp_diff_case do |dir1, dir2|
       with_cli do |cli|
-        cli.run(['diff', '--format', 'diff', '--type-name', 'Foo', '--before', dir1.to_s, '--after', dir2.to_s])
+        assert_cli_success do
+          cli.run(['diff', '--format', 'diff', '--type-name', 'Foo', '--before', dir1.to_s, '--after', dir2.to_s])
+        end
 
         assert_equal <<~DIFF, stdout.string
           - def qux: (untyped) -> untyped

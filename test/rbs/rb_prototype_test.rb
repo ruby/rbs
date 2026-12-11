@@ -1,6 +1,9 @@
 require "test_helper"
 
 class RBS::RbPrototypeTest < Test::Unit::TestCase
+  omit_on_truffle_ruby! "`RubyVM::AbstractSyntaxTree` is not available on TruffleRuby"
+  omit_on_jruby! "`RubyVM::AbstractSyntaxTree` is not available on JRuby"
+
   RB = RBS::Prototype::RB
 
   include TestHelper
@@ -688,6 +691,7 @@ module Foo
   VERSION = '0.1.1'
   FROZEN = 'str'.freeze
   ::Hello::World = :foo
+  self::MAX = 42
 end
     EOR
 
@@ -700,6 +704,8 @@ module Foo
   FROZEN: "str"
 
   ::Hello::World: :foo
+
+  ::Foo::MAX: 42
 end
     EOF
   end
@@ -760,7 +766,7 @@ G: ::Array[1 | 2 | 3]
 
 H: { id: 123 }
 
-I: self
+I: untyped
     EOF
   end
 
@@ -843,14 +849,8 @@ end
 
     rb = <<-'EOR'
 class C
-  if RUBY_VERSION >= '2.7'
-    def foo(x, y, z)
-      do_something_27
-    end
-  else
-    def foo(x, y, z)
-      do_something
-    end
+  def foo(x, y, z)
+    do_something_27
   end
 end
     EOR
@@ -1043,10 +1043,10 @@ end
   def test_const_to_name
     parser = RBS::Prototype::RB.new
     [
-      ["self", TypeName("::Foo")],
-      ["Bar", TypeName("Bar")],
-      ["::Bar", TypeName("::Bar")],
-      ["Bar::Baz", TypeName("Bar::Baz")],
+      ["self", RBS::TypeName.parse("::Foo")],
+      ["Bar", RBS::TypeName.parse("Bar")],
+      ["::Bar", RBS::TypeName.parse("::Bar")],
+      ["Bar::Baz", RBS::TypeName.parse("Bar::Baz")],
       ["obj::Baz", nil],
     ].each do |rb, name|
       node = RubyVM::AbstractSyntaxTree.parse("_ = #{rb}").children[2]
@@ -1083,21 +1083,19 @@ end
     end
   end
 
-  if RUBY_VERSION >= '3'
-    def test_endless_method_definition
-      parser = RB.new
-      rb = <<~'RUBY'
+  def test_endless_method_definition
+    parser = RB.new
+    rb = <<~'RUBY'
 module M
   def foo = 42
 end
-      RUBY
-      parser.parse(rb)
+    RUBY
+    parser.parse(rb)
 
-      assert_write parser.decls, <<~RBS
+    assert_write parser.decls, <<~RBS
 module M
   def foo: () -> 42
 end
-      RBS
-    end
+    RBS
   end
 end

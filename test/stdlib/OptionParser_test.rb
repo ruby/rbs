@@ -6,6 +6,12 @@ class OptionParserSingletonTest < Test::Unit::TestCase
   library "optparse"
   testing "singleton(::OptionParser)"
 
+  def test_VERSION
+    omit "OptionParser::VERSION is not available" unless OptionParser.const_defined?(:VERSION, false)
+
+    assert_const_type "String", "OptionParser::VERSION"
+  end
+
   def test_accept
     assert_send_type "(Class t) -> void", OptionParser, :accept, Class.new
     assert_send_type "(Class t, Regexp pat) -> void", OptionParser, :accept, Class.new, /xxx/
@@ -15,6 +21,9 @@ class OptionParserSingletonTest < Test::Unit::TestCase
   def test_getopts
     assert_send_type "(*String) -> Hash[String, untyped]", OptionParser, :getopts, "ab:", "foo", "bar:", "zot:Z;zot option"
     assert_send_type "(Array[String], *String) -> Hash[String, untyped]", OptionParser, :getopts, ['-a'], "ab:", "foo", "bar:", "zot:Z;zot option"
+    assert_send_type "(Array[String], *String, symbolize_names: false) -> Hash[String, untyped]", OptionParser, :getopts, ['-a'], "ab:", "foo", symbolize_names: false
+    assert_send_type "(Array[String], *String, symbolize_names: true) -> Hash[Symbol, untyped]", OptionParser, :getopts, ['-a'], "ab:", "foo", symbolize_names: true
+    assert_send_type "(*String, symbolize_names: true) -> Hash[Symbol, untyped]", OptionParser, :getopts, "ab:", "foo", symbolize_names: true
   end
 
   def test_inc
@@ -76,6 +85,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Hash[Symbol, untyped]) -> void", opt, :define, '-a', {foo: 1, bar: 2}
     assert_send_type "(String, Regexp) -> void", opt, :define, '-a', /foo/
     assert_send_type "(*String, Proc) -> void", opt, :define, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> void",
+                     opt, :define, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> void",
+                     opt, :define, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_define_head
@@ -86,6 +99,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Hash[Symbol, untyped]) -> void", opt, :define_head, '-a', {foo: 1, bar: 2}
     assert_send_type "(String, Regexp) -> void", opt, :define_head, '-a', /foo/
     assert_send_type "(*String, Proc) -> void", opt, :define_head, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> void",
+                     opt, :define_head, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> void",
+                     opt, :define_head, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_define_tail
@@ -96,6 +113,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Hash[Symbol, untyped]) -> void", opt, :define_tail, '-a', {foo: 1, bar: 2}
     assert_send_type "(String, Regexp) -> void", opt, :define_tail, '-a', /foo/
     assert_send_type "(*String, Proc) -> void", opt, :define_tail, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> void",
+                     opt, :define_tail, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> void",
+                     opt, :define_tail, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_environment
@@ -110,6 +131,10 @@ class OptionParserTest < Test::Unit::TestCase
   def test_getopts
     assert_send_type "(*String) -> Hash[String, untyped]", opt, :getopts, "ab:", "foo", "bar:", "zot:Z;zot option"
     assert_send_type "(Array[String], *String) -> Hash[String, untyped]", opt, :getopts, ['-a'], "ab:", "foo", "bar:", "zot:Z;zot option"
+    assert_send_type "(Array[String], *String, symbolize_names: false) -> Hash[String, untyped]", opt, :getopts, ['-a'], "ab:", "foo", symbolize_names: false
+    assert_send_type "(Array[String], *String, symbolize_names: true) -> Hash[Symbol, untyped]", opt, :getopts, ['-a'], "ab:", "foo", symbolize_names: true
+    assert_send_type "(*String, symbolize_names: true) -> Hash[Symbol, untyped]", opt, :getopts, "ab:", "foo", symbolize_names: true
+    assert_send_type "(Array[String], *String, symbolize_names: bool) -> Hash[String | Symbol, untyped]", opt, :getopts, ['-a'], "ab:", symbolize_names: [true, false].sample
   end
 
   def test_help
@@ -128,6 +153,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Regexp) -> OptionParser", opt, :on, '-a', /foo/
     assert_send_type "(String, String, Regexp) -> OptionParser", opt, :on, '-a', '--all', /foo/
     assert_send_type "(*String, Proc) -> OptionParser", opt, :on, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> OptionParser",
+                     opt, :on, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> OptionParser",
+                     opt, :on, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_on_head
@@ -142,6 +171,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Regexp) -> OptionParser", opt, :on_head, '-a', /foo/
     assert_send_type "(String, String, Regexp) -> OptionParser", opt, :on_head, '-a', '--all', /foo/
     assert_send_type "(*String, Proc) -> OptionParser", opt, :on_head, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> OptionParser",
+                     opt, :on_head, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> OptionParser",
+                     opt, :on_head, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_on_tail
@@ -156,6 +189,10 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String, Regexp) -> OptionParser", opt, :on_tail, '-a', /foo/
     assert_send_type "(String, String, Regexp) -> OptionParser", opt, :on_tail, '-a', '--all', /foo/
     assert_send_type "(*String, Proc) -> OptionParser", opt, :on_tail, '-a', proc {}
+    assert_send_type "(String, String, String, Array[String]) { (String) -> void } -> OptionParser",
+                     opt, :on_tail, "--name=NAME", "This is a name.", "Other explanations.", ["foo", "bar", "baz"] do end
+    assert_send_type "(String, Class, String, String, Proc) -> OptionParser",
+                     opt, :on_tail, "--count=N", Integer, "First description", "Second description", proc {}
   end
 
   def test_order
@@ -201,6 +238,14 @@ class OptionParserTest < Test::Unit::TestCase
     assert_send_type "(String) -> String", opt, :program_name=, 'foo'
   end
 
+  def test_raise_unknown
+    assert_send_type "() -> boolish", opt, :raise_unknown
+  end
+
+  def test_raise_unknown=
+    assert_send_type "(boolish) -> boolish", opt, :raise_unknown=, true
+  end
+
   def test_reject
     assert_send_type '(Class) -> void', opt, :reject, Class.new
   end
@@ -240,6 +285,8 @@ class OptionParserArguableTest < Test::Unit::TestCase
 
   def test_getopts
     assert_send_type '(*String) -> Hash[String, untyped]', subject, :getopts, 'ab:'
+    assert_send_type '(*String, symbolize_names: false) -> Hash[String, untyped]', Target.new(%w[-a 42]), :getopts, 'ab:', symbolize_names: false
+    assert_send_type '(*String, symbolize_names: true) -> Hash[Symbol, untyped]', Target.new(%w[-a 42]), :getopts, 'ab:', symbolize_names: true
   end
 
   def test_options

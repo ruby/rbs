@@ -15,7 +15,7 @@ module RBS
           @target = nil
         end
 
-        @@env_cache = {}
+        @@env_cache = {} #: Hash[Array[String], RBS::Environment]
 
         def env
           @env = @@env_cache[@libs] ||=
@@ -109,22 +109,20 @@ module RBS
         end
       end
 
-      def instance_class
+      def receiver_typecheck(receiver)
         type, _ = target
+        klass = Object.const_get(type.name.to_s)
 
         case type
-        when RBS::Types::ClassSingleton, RBS::Types::ClassInstance
-          Object.const_get(type.name.to_s)
+        when RBS::Types::ClassSingleton
+          context = RBS::Test::TypeCheck::SingletonContext.of(receiver)
+          owner = klass.singleton_class
+        else
+          context = RBS::Test::TypeCheck::InstanceContext.of(receiver)
+          owner = klass
         end
-      end
 
-      def class_class
-        type, _ = target
-
-        case type
-        when RBS::Types::ClassSingleton, RBS::Types::ClassInstance
-          Object.const_get(type.name.to_s).singleton_class
-        end
+        RBS::Test::TypeCheck.new(context: context, owner: owner, builder: builder, sample_size: 100, unchecked_classes: [])
       end
 
       def send_setup(method_type, receiver, method, args, proc)
@@ -163,30 +161,41 @@ module RBS
           end
         end
 
-        last_trace = trace.last or raise
+        last_trace = trace.last or raise "empty trace"
 
         yield(mt, last_trace, result, exception)
       end
 
       ruby2_keywords def assert_send_type(method_type, receiver, method, *args, &block)
         send_setup(method_type, receiver, method, args, block) do |method_type, trace, result, exception|
-          typecheck = RBS::Test::TypeCheck.new(
-            self_class: receiver.class,
-            builder: builder,
-            sample_size: 100,
-            unchecked_classes: [],
-            instance_class: instance_class,
-            class_class: class_class
-          )
+          typecheck = receiver_typecheck(receiver)
           errors = typecheck.method_call(method, method_type, trace, errors: [])
 
-          assert_empty errors.map {|x| RBS::Test::Errors.to_string(x) }, "Call trace does not match with given method type: #{trace.inspect}"
+          assert_empty errors.map {|x| RBS::Test::Errors.to_string(x) }, -> { "Call trace does not match with given method type: #{trace.inspect}" }
 
-          method_types = method_types(method)
-          all_errors = method_types.map {|t| typecheck.method_call(method, t, trace, errors: []) }
-          assert all_errors.any? {|es| es.empty? }, "Call trace does not match one of method definitions:\n  #{trace.inspect}\n  #{method_types.join(" | ")}"
+          method_defs = method_defs(method)
+          all_errors = method_defs.map {|t| typecheck.method_call(method, t.type, trace, errors: [], annotations: t.each_annotation.to_a) }
+          assert all_errors.any? {|es| es.empty? }, -> { "Call trace does not match one of method definitions:\n  #{trace.inspect}\n  #{method_defs.map(&:type).join(" | ")}" }
 
           raise exception if exception
+
+          result
+        end
+      end
+
+      ruby2_keywords def assert_send_type_error(method_type, error_type, receiver, method, *args, &block)
+        send_setup(method_type, receiver, method, args, block) do |method_type, trace, result, exception|
+          typecheck = receiver_typecheck(receiver)
+          errors = typecheck.method_call(method, method_type, trace, errors: [])
+
+          assert_empty errors.map {|x| RBS::Test::Errors.to_string(x) }, -> { "Call trace does not match with given method type: #{trace.inspect}" }
+
+          method_defs = method_defs(method)
+          all_errors = method_defs.map {|t| typecheck.method_call(method, t.type, trace, errors: [], annotations: t.each_annotation.to_a) }
+          assert all_errors.any? {|es| es.empty? }, -> { "Call trace does not match one of method definitions:\n  #{trace.inspect}\n  #{method_defs.map(&:type).join(" | ")}" }
+
+          # Use `instnace_of?` instead of `is_a?` as we want to check for _the exact exception class_.
+          assert exception.instance_of? error_type
 
           result
         end
@@ -206,41 +215,42 @@ module RBS
             type: method_type.type.with_return_type(RBS::Types::Bases::Any.new(location: nil))
           )
 
-          typecheck = RBS::Test::TypeCheck.new(
-            self_class: receiver.class,
-            instance_class: instance_class,
-            class_class: class_class,
-            builder: builder,
-            sample_size: 100,
-            unchecked_classes: []
-          )
+          typecheck = receiver_typecheck(receiver)
           errors = typecheck.method_call(method, method_type, trace, errors: [])
 
           assert_operator exception, :is_a?, ::Exception
           assert_empty errors.map {|x| RBS::Test::Errors.to_string(x) }
 
-          method_types = method_types(method)
-          all_errors = method_types.map {|t| typecheck.method_call(method, t, trace, errors: []) }
-          assert all_errors.all? {|es| es.size > 0 }, "Call trace unexpectedly matches one of method definitions:\n  #{trace.inspect}\n  #{method_types.join(" | ")}"
+          method_defs = method_defs(method)
+          all_errors = method_defs.map {|t| typecheck.method_call(method, t.type, trace, errors: [], annotations: t.each_annotation.to_a) }
+          assert all_errors.all? {|es| es.size > 0 }, -> { "Call trace unexpectedly matches one of method definitions:\n  #{trace.inspect}\n  #{method_defs.map(&:type).join(" | ")}" }
 
           result
         end
       end
 
-      def method_types(method)
+      def method_defs(method)
         type, definition = target
 
         case type
-        when Types::ClassInstance
-          subst = RBS::Substitution.build(definition.type_params, type.args)
-          definition.methods[method].method_types.map do |method_type|
-            method_type.sub(subst)
+        when Types::ClassInstance, Types::ClassSingleton
+          if type.is_a?(Types::ClassSingleton) && type.args.empty?
+            definition.methods.fetch(method).defs
+          else
+            subst = RBS::Substitution.build(definition.type_params, type.args)
+            definition.methods.fetch(method).defs.map do |type_def|
+              type_def.update(
+                type: type_def.type.sub(subst)
+              )
+            end
           end
-        when Types::ClassSingleton
-          definition.methods[method].method_types
         else
           raise
         end
+      end
+
+      def method_types(method)
+        method_defs(method).map(&:type)
       end
 
       def allows_error(*errors)
@@ -252,14 +262,7 @@ module RBS
       def assert_const_type(type, constant_name)
         constant = Object.const_get(constant_name)
 
-        typecheck = RBS::Test::TypeCheck.new(
-          self_class: constant.class,
-          instance_class: instance_class,
-          class_class: class_class,
-          builder: builder,
-          sample_size: 100,
-          unchecked_classes: []
-        )
+        typecheck = RBS::Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         value_type =
           case type
@@ -271,7 +274,7 @@ module RBS
 
         assert typecheck.value(constant, value_type), "`#{constant_name}` (#{constant.inspect}) must be compatible with given type `#{value_type}`"
 
-        type_name = TypeName(constant_name).absolute!
+        type_name = TypeName.parse(constant_name).absolute!
         definition = env.constant_entry(type_name)
         assert definition, "Cannot find RBS type definition of `#{constant_name}`"
 
@@ -290,15 +293,18 @@ module RBS
         assert typecheck.value(constant, definition_type), "`#{constant_name}` (#{constant.inspect}) must be compatible with RBS type definition `#{definition_type}`"
       end
 
+      def assert_visibility(visibility, method)
+        _, definition = target
+        method_entry = definition.methods[method]
+
+        assert method_entry, "Method `#{method}` not found in RBS definition"
+        method_entry or raise
+        assert visibility == method_entry.accessibility,
+          "Expected `#{method}` to be #{visibility}, but was #{method_entry.accessibility}"
+      end
+
       def assert_type(type, value)
-        typecheck = RBS::Test::TypeCheck.new(
-          self_class: value.class,
-          instance_class: _ = "No `instance` class allowed",
-          class_class: _ = "No `class` class allowed",
-          builder: builder,
-          sample_size: 100,
-          unchecked_classes: []
-        )
+        typecheck = RBS::Test::TypeCheck.new(builder: builder, sample_size: 100, unchecked_classes: [])
 
         type =
           case type
@@ -312,11 +318,12 @@ module RBS
       end
 
       def allow_non_simple_method_type()
+        previous = @allows_non_simple_method_type
         begin
           @allows_non_simple_method_type = true
           yield
-        rescue
-          @allows_non_simple_method_type = false
+        ensure
+          @allows_non_simple_method_type = previous
         end
       end
 

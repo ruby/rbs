@@ -20,13 +20,42 @@ class ARGFTest < Test::Unit::TestCase
     argf
   end
 
+  def temp_file
+    tempfile = Tempfile.new
+
+    tempfile.write("line1\nline2\nline3\n")
+    tempfile.close(false)
+    # Keep a reference so that GC does not unlink the file while the test uses it
+    (@tempfiles ||= []) << tempfile
+
+    tempfile.path
+  end
+
   def test_gets
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :gets
+                      ARGF.class.new(temp_file), :gets
     assert_send_type  "(::String sep) -> ::String",
-                      ARGF.class.new(__FILE__), :gets, "\n"
+                      ARGF.class.new(temp_file), :gets, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::String",
-                      ARGF.class.new(__FILE__), :gets, "\n", 1
+                      ARGF.class.new(temp_file), :gets, "\n", 1
+    assert_send_type  "(chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :gets, chomp: true
+    assert_send_type  "(::String sep, ::Integer limit, chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :gets, "\n", 1, chomp: true
+    assert_send_type  "(nil sep) -> ::String",
+                      ARGF.class.new(temp_file), :gets, nil
+    assert_send_type  "(nil sep, ::Integer limit) -> ::String",
+                      ARGF.class.new(temp_file), :gets, nil, 2
+    assert_send_type  "(::String sep, nil limit) -> ::String",
+                      ARGF.class.new(temp_file), :gets, "\n", nil
+    assert_send_type  "(::Integer limit) -> ::String",
+                      ARGF.class.new(temp_file), :gets, 2
+    assert_send_type  "(ToInt limit) -> ::String",
+                      ARGF.class.new(temp_file), :gets, ToInt.new(2)
+    assert_send_type  "(ToStr sep) -> ::String",
+                      ARGF.class.new(temp_file), :gets, ToStr.new("\n")
+    assert_send_type  "(::Integer limit, chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :gets, 2, chomp: true
     assert_send_type  "() -> nil",
                       ARGF.class.new(Tempfile.new), :gets
   end
@@ -55,168 +84,256 @@ class ARGFTest < Test::Unit::TestCase
 
   def test_readline
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :readline
+                      ARGF.class.new(temp_file), :readline
     assert_send_type  "(::String sep) -> ::String",
-                      ARGF.class.new(__FILE__), :readline, "\n"
+                      ARGF.class.new(temp_file), :readline, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::String",
-                      ARGF.class.new(__FILE__), :readline, "\n", 1
+                      ARGF.class.new(temp_file), :readline, "\n", 1
+    assert_send_type  "(chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :readline, chomp: true
+    assert_send_type  "(::String sep, ::Integer limit, chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :readline, "\n", 1, chomp: true
+    assert_send_type  "(nil sep) -> ::String",
+                      ARGF.class.new(temp_file), :readline, nil
+    assert_send_type  "(nil sep, ::Integer limit) -> ::String",
+                      ARGF.class.new(temp_file), :readline, nil, 2
+    assert_send_type  "(::String sep, nil limit) -> ::String",
+                      ARGF.class.new(temp_file), :readline, "\n", nil
+    assert_send_type  "(::Integer limit) -> ::String",
+                      ARGF.class.new(temp_file), :readline, 2
+    assert_send_type  "(ToInt limit) -> ::String",
+                      ARGF.class.new(temp_file), :readline, ToInt.new(2)
+    assert_send_type  "(ToStr sep) -> ::String",
+                      ARGF.class.new(temp_file), :readline, ToStr.new("\n")
+    assert_send_type  "(::Integer limit, chomp: boolish) -> ::String",
+                      ARGF.class.new(temp_file), :readline, 2, chomp: true
   end
 
   def test_readlines
     assert_send_type  "() -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :readlines
+                      ARGF.class.new(temp_file), :readlines
     assert_send_type  "(::String sep) -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :readlines, "\n"
+                      ARGF.class.new(temp_file), :readlines, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :readlines, "\n", 1
+                      ARGF.class.new(temp_file), :readlines, "\n", 1
+    assert_send_type  "(chomp: boolish) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, chomp: true
+    assert_send_type  "(::String sep, ::Integer limit, chomp: boolish) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, "\n", 1, chomp: true
+    assert_send_type  "(nil sep) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, nil
+    assert_send_type  "(nil sep, ::Integer limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, nil, 2
+    assert_send_type  "(::String sep, nil limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, "\n", nil
+    assert_send_type  "(::Integer limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, 2
+    assert_send_type  "(ToInt limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, ToInt.new(2)
+    assert_send_type  "(ToStr sep) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, ToStr.new("\n")
+    assert_send_type  "(::Integer limit, chomp: boolish) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :readlines, 2, chomp: true
   end
 
   def test_inspect
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :inspect
+                      ARGF.class.new(temp_file), :inspect
   end
 
   def test_to_s
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :to_s
+                      ARGF.class.new(temp_file), :to_s
   end
 
   def test_to_a
     assert_send_type  "() -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :to_a
+                      ARGF.class.new(temp_file), :to_a
     assert_send_type  "(::String sep) -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :to_a, "\n"
+                      ARGF.class.new(temp_file), :to_a, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :to_a, "\n", 1
+                      ARGF.class.new(temp_file), :to_a, "\n", 1
+    assert_send_type  "(chomp: boolish) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, chomp: true
+    assert_send_type  "(nil sep) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, nil
+    assert_send_type  "(nil sep, ::Integer limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, nil, 2
+    assert_send_type  "(::String sep, nil limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, "\n", nil
+    assert_send_type  "(::Integer limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, 2
+    assert_send_type  "(ToInt limit) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, ToInt.new(2)
+    assert_send_type  "(ToStr sep) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, ToStr.new("\n")
+    assert_send_type  "(::Integer limit, chomp: boolish) -> ::Array[::String]",
+                      ARGF.class.new(temp_file), :to_a, 2, chomp: true
   end
 
   def test_argv
     assert_send_type  "() -> ::Array[::String]",
-                      ARGF.class.new(__FILE__), :argv
+                      ARGF.class.new(temp_file), :argv
   end
 
   def test_binmode
     assert_send_type  "() -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :binmode
+                      ARGF.class.new(temp_file), :binmode
   end
 
   def test_binmode?
     assert_send_type  "() -> bool",
-                      ARGF.class.new(__FILE__), :binmode?
+                      ARGF.class.new(temp_file), :binmode?
   end
 
   def test_close
     assert_send_type  "() -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :close
+                      ARGF.class.new(temp_file), :close
   end
 
   def test_closed?
     assert_send_type  "() -> bool",
-                      ARGF.class.new(__FILE__), :closed?
+                      ARGF.class.new(temp_file), :closed?
   end
 
   def test_each
     assert_send_type  "() { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each do |line| line end
+                      ARGF.class.new(temp_file), :each do |line| line end
     assert_send_type  "(::String sep) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each, "\n" do |line| line end
+                      ARGF.class.new(temp_file), :each, "\n" do |line| line end
     assert_send_type  "(::String sep, ::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each, "\n", 1 do |line| line end
+                      ARGF.class.new(temp_file), :each, "\n", 1 do |line| line end
 
     assert_send_type  "() -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each
+                      ARGF.class.new(temp_file), :each
     assert_send_type  "(::String sep) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each, "\n"
+                      ARGF.class.new(temp_file), :each, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each, "\n", 1
+                      ARGF.class.new(temp_file), :each, "\n", 1
+
+    assert_send_type  "(chomp: boolish) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, chomp: true do |line| line end
+    assert_send_type  "(nil sep) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, nil do |line| line end
+    assert_send_type  "(nil sep, ::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, nil, 2 do |line| line end
+    assert_send_type  "(::String sep, nil limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, "\n", nil do |line| line end
+    assert_send_type  "(::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, 2 do |line| line end
+    assert_send_type  "(::Integer limit, chomp: boolish) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each, 2, chomp: true do |line| line end
+
+    assert_send_type  "(nil sep) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
+                      ARGF.class.new(temp_file), :each, nil
+    assert_send_type  "(::Integer limit) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
+                      ARGF.class.new(temp_file), :each, 2
   end
 
   def test_each_byte
     assert_send_type  "() { (::Integer byte) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_byte do |byte| byte end
+                      ARGF.class.new(temp_file), :each_byte do |byte| byte end
     assert_send_type  "() -> ::Enumerator[::Integer, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_byte
+                      ARGF.class.new(temp_file), :each_byte
   end
 
   def test_each_char
     assert_send_type  "() { (::String char) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_char do |char| char end
+                      ARGF.class.new(temp_file), :each_char do |char| char end
     assert_send_type  "() -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_char
+                      ARGF.class.new(temp_file), :each_char
   end
 
   def test_each_codepoint
     assert_send_type  "() { (::Integer codepoint) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_codepoint do |codepoint| end
+                      ARGF.class.new(temp_file), :each_codepoint do |codepoint| end
     assert_send_type  "() -> ::Enumerator[::Integer, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_codepoint
+                      ARGF.class.new(temp_file), :each_codepoint
   end
 
   def test_each_line
     assert_send_type  "() { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_line do |line| line end
+                      ARGF.class.new(temp_file), :each_line do |line| line end
     assert_send_type  "(::String sep) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_line, "\n" do |line| line end
+                      ARGF.class.new(temp_file), :each_line, "\n" do |line| line end
     assert_send_type  "(::String sep, ::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :each_line, "\n", 1 do |line| line end
+                      ARGF.class.new(temp_file), :each_line, "\n", 1 do |line| line end
 
     assert_send_type  "() -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_line
+                      ARGF.class.new(temp_file), :each_line
     assert_send_type  "(::String sep) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_line, "\n"
+                      ARGF.class.new(temp_file), :each_line, "\n"
     assert_send_type  "(::String sep, ::Integer limit) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
-                      ARGF.class.new(__FILE__), :each_line, "\n", 1
+                      ARGF.class.new(temp_file), :each_line, "\n", 1
+
+    assert_send_type  "(chomp: boolish) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, chomp: true do |line| line end
+    assert_send_type  "(nil sep) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, nil do |line| line end
+    assert_send_type  "(nil sep, ::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, nil, 2 do |line| line end
+    assert_send_type  "(::String sep, nil limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, "\n", nil do |line| line end
+    assert_send_type  "(::Integer limit) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, 2 do |line| line end
+    assert_send_type  "(::Integer limit, chomp: boolish) { (::String line) -> untyped } -> RBS::Unnamed::ARGFClass",
+                      ARGF.class.new(temp_file), :each_line, 2, chomp: true do |line| line end
+
+    assert_send_type  "(nil sep) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
+                      ARGF.class.new(temp_file), :each_line, nil
+    assert_send_type  "(::Integer limit) -> ::Enumerator[::String, RBS::Unnamed::ARGFClass]",
+                      ARGF.class.new(temp_file), :each_line, 2
   end
 
   def test_eof
     assert_send_type  "() -> bool",
-                      ARGF.class.new(__FILE__), :eof
+                      ARGF.class.new(temp_file), :eof
   end
 
   def test_eof?
     assert_send_type  "() -> bool",
-                      ARGF.class.new(__FILE__), :eof?
+                      ARGF.class.new(temp_file), :eof?
   end
 
   def test_external_encoding
     assert_send_type  "() -> ::Encoding",
-                      ARGF.class.new(__FILE__), :external_encoding
+                      ARGF.class.new(temp_file), :external_encoding
   end
 
   def test_file
     assert_send_type  "() -> (::IO | ::File)",
-                      ARGF.class.new(__FILE__), :file
+                      ARGF.class.new(temp_file), :file
   end
 
   def test_filename
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :filename
+                      ARGF.class.new(temp_file), :filename
   end
 
   def test_fileno
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :fileno
+                      ARGF.class.new(temp_file), :fileno
   end
 
   def test_getbyte
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :getbyte
+                      ARGF.class.new(temp_file), :getbyte
     assert_send_type  "() -> nil",
                       ARGF.class.new(Tempfile.new), :getbyte
   end
 
   def test_getc
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :getc
+                      ARGF.class.new(temp_file), :getc
     assert_send_type  "() -> nil",
                       ARGF.class.new(Tempfile.new), :getc
   end
 
   def test_inplace_mode
     assert_send_type  "() -> nil",
-                      ARGF.class.new(__FILE__), :inplace_mode
+                      ARGF.class.new(temp_file), :inplace_mode
 
-    argf = ARGF.class.new(__FILE__)
+    argf = ARGF.class.new(temp_file)
     argf.inplace_mode = ".bak"
     assert_send_type  "() -> String",
                       argf, :inplace_mode
@@ -224,115 +341,123 @@ class ARGFTest < Test::Unit::TestCase
 
   def test_inplace_mode=()
     assert_send_type  "(::String) -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :inplace_mode=, ".bak"
+                      ARGF.class.new(temp_file), :inplace_mode=, ".bak"
   end
 
   def test_internal_encoding
     assert_send_type  "() -> ::Encoding",
-                      ARGF.class.new(__FILE__), :internal_encoding
+                      ARGF.class.new(temp_file), :internal_encoding
   end
 
   def test_lineno
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :lineno
+                      ARGF.class.new(temp_file), :lineno
   end
 
   def test_lineno=()
     assert_send_type  "(::Integer) -> untyped",
-                      ARGF.class.new(__FILE__), :lineno=, 1
+                      ARGF.class.new(temp_file), :lineno=, 1
   end
 
   def test_path
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :path
+                      ARGF.class.new(temp_file), :path
   end
 
   def test_pos
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :pos
+                      ARGF.class.new(temp_file), :pos
   end
 
   def test_pos=
     assert_send_type  "(::Integer) -> ::Integer",
-                      ARGF.class.new(__FILE__), :pos=, 1
+                      ARGF.class.new(temp_file), :pos=, 1
   end
 
   def test_read
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :read
+                      ARGF.class.new(temp_file), :read
     assert_send_type  "(::int length) -> ::String",
-                      ARGF.class.new(__FILE__), :read, 1
+                      ARGF.class.new(temp_file), :read, 1
+    assert_send_type  "(::int length, nil) -> ::String",
+                      ARGF.class.new(temp_file), :read, 1, nil
     assert_send_type  "(::int length, ::string outbuf) -> ::String",
-                      ARGF.class.new(__FILE__), :read, 1, +""
+                      ARGF.class.new(temp_file), :read, 1, +""
+    assert_send_type  "(nil, nil) -> ::String",
+                      ARGF.class.new(temp_file), :read, nil, nil
     assert_send_type  "(::int length) -> nil",
                       ARGF.class.new(Tempfile.new), :read, 1
   end
 
   def test_read_nonblock
     assert_send_type  "(::int maxlen) -> ::String",
-                      ARGF.class.new(__FILE__), :read_nonblock, 1
+                      ARGF.class.new(temp_file), :read_nonblock, 1
+    assert_send_type  "(::int maxlen, nil) -> ::String",
+                      ARGF.class.new(temp_file), :read_nonblock, 1, nil
     assert_send_type  "(::int maxlen, ::string buf) -> ::String",
-                      ARGF.class.new(__FILE__), :read_nonblock, 1, +""
+                      ARGF.class.new(temp_file), :read_nonblock, 1, +""
   end
 
   def test_readbyte
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :readbyte
+                      ARGF.class.new(temp_file), :readbyte
   end
 
   def test_readchar
     assert_send_type  "() -> ::String",
-                      ARGF.class.new(__FILE__), :readchar
+                      ARGF.class.new(temp_file), :readchar
   end
 
   def test_readpartial
     assert_send_type  "(::int maxlen) -> ::String",
-                      ARGF.class.new(__FILE__), :readpartial, 1
+                      ARGF.class.new(temp_file), :readpartial, 1
+    assert_send_type  "(::int maxlen, nil) -> ::String",
+                      ARGF.class.new(temp_file), :readpartial, 1, nil
     assert_send_type  "(::int maxlen, ::string buf) -> ::String",
-                      ARGF.class.new(__FILE__), :readpartial, 1, +""
+                      ARGF.class.new(temp_file), :readpartial, 1, +""
   end
 
   def test_rewind
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :rewind
+                      ARGF.class.new(temp_file), :rewind
   end
 
   def test_seek
     assert_send_type  "(::Integer amount) -> ::Integer",
-                      ARGF.class.new(__FILE__), :seek, 1
+                      ARGF.class.new(temp_file), :seek, 1
     assert_send_type  "(::Integer amount, ::Integer whence) -> ::Integer",
-                      ARGF.class.new(__FILE__), :seek, 1, IO::SEEK_SET
+                      ARGF.class.new(temp_file), :seek, 1, IO::SEEK_SET
 
   end
   def test_set_encoding
     assert_send_type  "(::String) -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :set_encoding, "utf-8"
+                      ARGF.class.new(temp_file), :set_encoding, "utf-8"
     assert_send_type  "(::Encoding) -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :set_encoding, Encoding::UTF_8
+                      ARGF.class.new(temp_file), :set_encoding, Encoding::UTF_8
     assert_send_type  "(::String, ::String) -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :set_encoding, "utf-8", "utf-8"
+                      ARGF.class.new(temp_file), :set_encoding, "utf-8", "utf-8"
     assert_send_type  "(::Encoding, ::Encoding) -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :set_encoding, Encoding::UTF_8, Encoding::UTF_8
+                      ARGF.class.new(temp_file), :set_encoding, Encoding::UTF_8, Encoding::UTF_8
   end
 
   def test_skip
     assert_send_type  "() -> RBS::Unnamed::ARGFClass",
-                      ARGF.class.new(__FILE__), :skip
+                      ARGF.class.new(temp_file), :skip
   end
 
   def test_tell
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :tell
+                      ARGF.class.new(temp_file), :tell
   end
 
   def test_to_i
     assert_send_type  "() -> ::Integer",
-                      ARGF.class.new(__FILE__), :to_i
+                      ARGF.class.new(temp_file), :to_i
   end
 
   def test_to_io
     assert_send_type  "() -> ::IO",
-                      ARGF.class.new(__FILE__), :to_io
+                      ARGF.class.new(temp_file), :to_io
   end
 
   def test_to_write_io

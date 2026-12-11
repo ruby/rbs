@@ -23,15 +23,17 @@ class RBS::TypesTest < Test::Unit::TestCase
     assert_equal "(String | bool)?", parse_type("(String | bool)?").to_s
     assert_equal "String & bool?", parse_type("String & bool?").to_s
     assert_equal "(String & bool)?", parse_type("(String & bool)?").to_s
-    assert_equal "Integer | String & bool", parse_type("Integer | String & bool").to_s
+    assert_equal "Integer | (String & bool)", parse_type("Integer | String & bool").to_s
     assert_equal "(Integer | String) & bool", parse_type("(Integer | String) & bool").to_s
-    assert_equal "(Integer | String & bool)?", parse_type("(Integer | String & bool)?").to_s
+    assert_equal "(Integer | (String & bool))?", parse_type("(Integer | String & bool)?").to_s
     assert_equal "((Integer | String) & bool)?", parse_type("((Integer | String) & bool)?").to_s
     assert_equal "^() -> void", parse_type("^() -> void").to_s
     assert_equal "(^() -> void)?", parse_type("(^() -> void)?").to_s
     assert_equal "^(bool flag, ?untyped, *Symbol, name: String, ?email: nil, **Symbol) -> void", parse_type("^(bool flag, ?untyped, *Symbol, name: String, ?email: nil, **Symbol) -> void").to_s
     assert_equal "^(untyped untyped, untyped footype) -> void", parse_type("^(untyped `untyped`, untyped footype) -> void").to_s
     assert_equal "^(`foo`: untyped) -> void", parse_type("^(`foo`: untyped) -> void").to_s
+    assert_equal "singleton(Array)[String]", parse_type("singleton(Array)[String]").to_s
+    assert_equal "singleton(Hash)[Symbol, Integer]", parse_type("singleton(Hash)[Symbol, Integer]").to_s
   end
 
   def test_has_self_type?
@@ -40,6 +42,7 @@ class RBS::TypesTest < Test::Unit::TestCase
       "[self]",
       "Array[self]",
       "^(self) -> void",
+      "^() [self: self] -> void",
       "^() { () [self: self] -> void } -> void"
     ].each do |str|
       type = parse_type(str)
@@ -61,6 +64,7 @@ class RBS::TypesTest < Test::Unit::TestCase
       "class",
       "class?",
       "^() -> instance",
+      "^() [self: class] -> void",
       "^() { () [self: class] -> void } -> void"
     ].each do |str|
       type = parse_type(str)
@@ -73,26 +77,6 @@ class RBS::TypesTest < Test::Unit::TestCase
     ].each do |str|
       type = parse_type(str)
       refute_predicate type, :has_classish_type?
-    end
-  end
-
-  def test_with_nonreturn_void?
-    [
-      "void",
-      "[void]",
-      "void?"
-    ].each do |str|
-      type = parse_type(str)
-      assert_predicate type, :with_nonreturn_void?
-    end
-
-    [
-      "^() -> void",
-      "[Ineger, String]",
-      "Enumerator[Integer, void]"
-    ].each do |str|
-      type = parse_type(str)
-      refute_predicate type, :with_nonreturn_void?
     end
   end
 end

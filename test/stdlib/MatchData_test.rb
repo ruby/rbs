@@ -21,6 +21,32 @@ class MatchDataInstanceTest < Test::Unit::TestCase
                       instance, :initialize_copy, INSTANCE
   end
 
+  def test_bytebegin
+    if_ruby("3.4"...) do
+      assert_send_type '(String) -> Integer',
+                       INSTANCE, :bytebegin, 'a'
+      assert_send_type '(Symbol) -> Integer',
+                       INSTANCE, :bytebegin, :a
+      assert_send_type '(Integer) -> Integer',
+                       INSTANCE2, :bytebegin, 0
+      assert_send_type '(Integer) -> nil',
+                       INSTANCE2, :bytebegin, 1
+    end
+  end
+
+  def test_byteend
+    if_ruby("3.4"...) do
+      assert_send_type '(String) -> Integer',
+                       INSTANCE, :byteend, 'a'
+      assert_send_type '(Symbol) -> Integer',
+                       INSTANCE, :byteend, :a
+      assert_send_type '(Integer) -> Integer',
+                       INSTANCE2, :byteend, 0
+      assert_send_type '(Integer) -> nil',
+                       INSTANCE2, :byteend, 1
+    end
+  end
+
   def test_eq(method: :==)
     with INSTANCE, INSTANCE2 do |instance|
       assert_send_type  '(MatchData) -> bool',
@@ -41,6 +67,18 @@ class MatchDataInstanceTest < Test::Unit::TestCase
         assert_send_type  '(int, int) -> Array[nil]',
                           INSTANCE2, :[], start, length
       end
+    end
+
+    with_int 10 do |start|
+      with_int 1 do |length|
+        assert_send_type  '(int, int) -> nil',
+                          INSTANCE, :[], start, length
+      end
+    end
+
+    with_range with_int(10), with_int(11) do |range|
+      assert_send_type  '(range[int?]) -> nil',
+                        INSTANCE, :[], range
     end
 
     with_backref do |backref|

@@ -6,7 +6,7 @@
 #
 #     [1, 2, 3].first(4, 5)
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     ArgumentError: wrong number of arguments (given 2, expected 1)
 #
@@ -14,7 +14,7 @@
 #
 #     [1, 2, 3].first(-4)
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     ArgumentError: negative array size
 #
@@ -66,7 +66,7 @@ end
 #
 #     [1, 2, 3].freeze << 4
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     FrozenError: can't modify frozen Array
 #
@@ -115,11 +115,11 @@ end
 #       puts "Note: You will typically use Signal.trap instead."
 #     end
 #
-# *produces:*
+# <em>produces:</em>
 #
 #     Press ctrl-C when you get bored
 #
-# *then waits until it is interrupted with Control-C and then prints:*
+# <em>then waits until it is interrupted with Control-C and then prints:</em>
 #
 #     Note: You will typically use Signal.trap instead.
 #
@@ -184,13 +184,17 @@ end
 #
 #     require 'this/file/does/not/exist'
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     LoadError: no such file to load -- this/file/does/not/exist
 #
+# <!-- rdoc-file=lib/bundled_gems.rb -->
+# for RubyGems without Bundler environment. If loading library is not part of
+# the default gems and the bundled gems, warn it.
+#
 class LoadError < ScriptError
   # <!-- rdoc-file=error.c -->
-  # the path failed to load
+  # the path that failed to load
   #
   def path: () -> String?
 end
@@ -205,7 +209,7 @@ end
 #     end
 #     call_block
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     LocalJumpError: no block given (yield)
 #
@@ -216,7 +220,7 @@ end
 #     end
 #     get_me_a_return.call
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     LocalJumpError: unexpected return
 #
@@ -244,7 +248,7 @@ end
 #
 #     puts foo
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     NameError: undefined local variable or method `foo' for main:Object
 #
@@ -252,7 +256,7 @@ end
 #
 #     Integer.const_set :answer, 42
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     NameError: wrong constant name answer
 #
@@ -298,9 +302,15 @@ class NameError[T] < StandardError
   def receiver: () -> T?
 end
 
+# <!-- rdoc-file=error.c -->
+# Raised when matching pattern not found.
+#
 class NoMatchingPatternError < StandardError
 end
 
+# <!-- rdoc-file=error.c -->
+# Raised when matching key not found.
+#
 class NoMatchingPatternKeyError[M, K] < NoMatchingPatternError
   # <!--
   #   rdoc-file=error.c
@@ -340,7 +350,7 @@ end
 #
 #     "hello".to_ary
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     NoMethodError: undefined method `to_ary' for an instance of String
 #
@@ -350,11 +360,13 @@ class NoMethodError[T] < NameError[T]
   #   - NoMethodError.new(msg=nil, name=nil, args=nil, private=false, receiver: nil)  -> no_method_error
   # -->
   # Construct a NoMethodError exception for a method of the given name called with
-  # the given arguments. The name may be accessed using the `#name` method on the
-  # resulting object, and the arguments using the `#args` method.
+  # the given arguments. The name may be accessed using the <code>#name</code>
+  # method on the resulting object, and the arguments using the <code>#args</code>
+  # method.
   #
   # If *private* argument were passed, it designates method was attempted to call
-  # in private context, and can be accessed with `#private_call?` method.
+  # in private context, and can be accessed with <code>#private_call?</code>
+  # method.
   #
   # *receiver* argument stores an object whose method was called.
   #
@@ -383,8 +395,8 @@ end
 # exception if the underlying operating system or Ruby runtime does not support
 # them.
 #
-# Note that if `fork` raises a `NotImplementedError`, then `respond_to?(:fork)`
-# returns `false`.
+# Note that if `fork` raises a `NotImplementedError`, then
+# <code>respond_to?(:fork)</code> returns `false`.
 #
 class NotImplementedError < ScriptError
 end
@@ -394,7 +406,7 @@ end
 #
 #     [1, 2, 3].drop(1 << 100)
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     RangeError: bignum too big to convert into `long'
 #
@@ -406,7 +418,7 @@ end
 #
 #     Regexp.new("?")
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     RegexpError: target of repeat operator is not specified: /?/
 #
@@ -419,7 +431,7 @@ end
 #
 #     raise "ouch"
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     RuntimeError: ouch
 #
@@ -451,7 +463,7 @@ end
 #       puts "received Exception #{e}"
 #     end
 #
-# *produces:*
+# <em>produces:</em>
 #
 #     received Exception SIGHUP
 #
@@ -492,7 +504,7 @@ end
 #
 #     require 'does/not/exist' rescue "Hi"
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     LoadError: no such file to load -- does/not/exist
 #
@@ -510,7 +522,7 @@ end
 #     end
 #     puts "Done!"
 #
-# *produces:*
+# <em>produces:</em>
 #
 #     Hello
 #     Done!
@@ -550,7 +562,7 @@ end
 #
 #     eval("1+1=2")
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     SyntaxError: (eval):1: syntax error, unexpected '=', expecting $end
 #
@@ -564,7 +576,7 @@ class SyntaxError < ScriptError
   def initialize: (?string msg) -> void
 
   # <!-- rdoc-file=error.c -->
-  # the path failed to parse
+  # the path that failed to parse
   #
   def path: () -> String?
 end
@@ -577,21 +589,43 @@ end
 #
 #     File.open("does/not/exist")
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     Errno::ENOENT: No such file or directory - does/not/exist
 #
 class SystemCallError < StandardError
   # <!--
   #   rdoc-file=error.c
-  #   - SystemCallError.new(msg, errno)  -> system_call_error_subclass
+  #   - SystemCallError.new(msg, errno = nil, func = nil)  -> system_call_error_subclass
   # -->
   # If *errno* corresponds to a known system error code, constructs the
   # appropriate Errno class for that error, otherwise constructs a generic
   # SystemCallError object. The error number is subsequently available via the
   # #errno method.
   #
-  def initialize: (string msg, Integer errno) -> void
+  # If only numeric object is given, it is treated as an Integer *errno*, and
+  # *msg* is omitted, otherwise the first argument *msg* is used as the additional
+  # error message.
+  #
+  #     SystemCallError.new(Errno::EPIPE::Errno)
+  #     #=> #<Errno::EPIPE: Broken pipe>
+  #
+  #     SystemCallError.new("foo")
+  #     #=> #<SystemCallError: unknown error - foo>
+  #
+  #     SystemCallError.new("foo", Errno::EPIPE::Errno)
+  #     #=> #<Errno::EPIPE: Broken pipe - foo>
+  #
+  # If *func* is not `nil`, it is appended to the message with "<code> @ </code>".
+  #
+  #     SystemCallError.new("foo", Errno::EPIPE::Errno, "here")
+  #     #=> #<Errno::EPIPE: Broken pipe @ here - foo>
+  #
+  # A subclass of SystemCallError can also be instantiated via the `new` method of
+  # the subclass.  See Errno.
+  #
+  def initialize: (Integer errno) -> void
+                | (string? msg, ?Integer? errno, ?_ToS func) -> void
 
   # <!--
   #   rdoc-file=error.c
@@ -608,7 +642,7 @@ class SystemCallError < StandardError
   # -->
   # Return this SystemCallError's error number.
   #
-  def errno: () -> Integer
+  def errno: () -> Integer?
 end
 
 # <!-- rdoc-file=error.c -->
@@ -654,7 +688,7 @@ end
 #     end
 #     me_myself_and_i
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     SystemStackError: stack level too deep
 #
@@ -681,7 +715,7 @@ end
 #
 #     [1, 2, 3].first("two")
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     TypeError: no implicit conversion of String into Integer
 #
@@ -694,7 +728,7 @@ end
 #
 #     throw "foo", "bar"
 #
-# *raises the exception:*
+# <em>raises the exception:</em>
 #
 #     UncaughtThrowError: uncaught throw "foo"
 #
@@ -710,7 +744,7 @@ class UncaughtThrowError < ArgumentError
   #
   #     throw "foo", "bar"
   #
-  # *raises the exception:*
+  # <em>raises the exception:</em>
   #
   #     UncaughtThrowError: uncaught throw "foo"
   #

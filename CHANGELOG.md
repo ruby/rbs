@@ -1,5 +1,962 @@
 # CHANGELOG
 
+## 4.3.0 (2026-12-11)
+
+RBS 4.3 allows `singleton(C)` as a module self type, and adds the `--inline` option to the `rbs` command to load inline RBS declarations from Ruby files. `DefinitionBuilder` resolves the methods of a definition on demand, which saves memory and time with large signatures.
+
+Many core and standard library signatures get missing methods, arguments, and overloads, and more accurate types. This release also fixes an out-of-bounds read in the parser (#3108).
+
+### Signature updates
+
+**Updated classes/modules/methods:** `ARGF`, `Addrinfo`, `Array`, `BasicSocket`, `Binding`, `Data`, `Date`, `Date::Error`, `DateTime`, `Digest`, `Digest::SHA2`, `Dir`, `ERB`, `ERB::Escape`, `ERB::Util`, `Encoding`, `Encoding::Converter`, `Enumerable`, `Enumerator`, `Enumerator::Lazy`, `Exception`, `Fcntl`, `Fiber`, `File`, `FileUtils`, `Find`, `Float`, `Forwardable`, `GC`, `Gem`, `Gem::Package`, `Gem::Package::TarHeader`, `Gem::Package::TarReader`, `Gem::Package::TarReader::Entry`, `Hash`, `IO`, `IO::Buffer`, `IPAddr`, `Integer`, `JSON`, `JSON::Coder`, `JSON::Fragment`, `JSON::GeneratorError`, `JSON::ParserError`, `Kernel`, `Marshal`, `MatchData`, `Method`, `Net::HTTP`, `Net::HTTPGenericRequest`, `Net::HTTPServerException`, `Net::ReadLimitExceeded`, `Numeric`, `Object`, `ObjectSpace`, `ObjectSpace::WeakMap`, `Open3`, `OpenSSL::BN`, `OpenSSL::Buffering`, `OpenSSL::Cipher`, `OpenSSL::Cipher::AuthTagError`, `OpenSSL::Cipher::Cipher`, `OpenSSL::Digest`, `OpenSSL::Digest::Digest`, `OpenSSL::OpenSSLError`, `OpenSSL::PKCS12`, `OpenSSL::PKCS7`, `OpenSSL::PKey`, `OpenSSL::PKey::DH`, `OpenSSL::PKey::DSA`, `OpenSSL::PKey::EC`, `OpenSSL::PKey::EC::Point`, `OpenSSL::PKey::PKey`, `OpenSSL::PKey::RSA`, `OpenSSL::Provider`, `OpenSSL::Provider::ProviderError`, `OpenSSL::SSL`, `OpenSSL::SSL::SSLContext`, `OpenSSL::SSL::SSLSocket`, `OpenSSL::SSL::SocketForwarder`, `OpenSSL::Timestamp::Request`, `OpenSSL::Timestamp::Response`, `OpenSSL::Timestamp::TokenInfo`, `OpenSSL::X509::Certificate`, `OpenSSL::X509::StoreContext`, `OpenURI`, `OptionParser`, `OptionParser::Arguable`, `PP`, `PP::ObjectMixin`, `PP::PPMethods`, `PTY::ChildExited`, `Pathname`, `PrettyPrint`, `Process`, `Process::Status`, `Process::Sys`, `Process::Tms`, `Psych`, `Psych::DBM`, `Psych::Nodes`, `Psych::Nodes::Alias`, `Psych::Nodes::Document`, `Psych::Nodes::Mapping`, `Psych::Nodes::Node`, `Psych::Nodes::Scalar`, `Psych::Nodes::Sequence`, `Psych::Nodes::Stream`, `Random`, `Random::Formatter`, `Range`, `Rational`, `Resolv`, `Resolv::DNS`, `SecureRandom`, `Set`, `Shellwords`, `Signal`, `Singleton`, `Singleton::SingletonClassMethods`, `Singleton::SingletonClassProperties`, `Singleton::SingletonInstanceMethods`, `Socket`, `Socket::Option`, `Socket::ResolutionError`, `String`, `StringIO`, `StringScanner`, `StringScanner::Error`, `Struct`, `SystemCallError`, `TCPServer`, `TCPSocket`, `TSort`, `Tempfile`, `Thread`, `Thread::Mutex`, `Thread::SizedQueue`, `Time`, `Timeout`, `Timeout::Error`, `UDPSocket`, `UNIXServer`, `URI`, `URI::FTP`, `URI::Generic`, `URI::LDAP`, `URI::MailTo`, `URI::RFC2396_Parser`, `URI::RFC2396_REGEXP::PATTERN`, `URI::RFC3986_Parser`, `URI::Util`, `URI::WS`, `URI::WSS`, `Warning`, `WeakRef`, `WeakRef::RefError`, `Zlib`, `Zlib::GzipReader`, `Zlib::GzipWriter`, `Zlib::InProgressError`
+
+* Fix return type of String#unicode_normalize ([#3391](https://github.com/ruby/rbs/pull/3391))
+* Fix the return type of `Enumerator.produce`'s `#each` ([#3378](https://github.com/ruby/rbs/pull/3378))
+* Fix Time argument types: String fields, to_int numbers, Time.at, utc_to_local-only zones ([#3372](https://github.com/ruby/rbs/pull/3372))
+* Accept _ToStr encodings, encoding options on IO.pipe, and generic IO#lineno= ([#3370](https://github.com/ruby/rbs/pull/3370))
+* Allow any Numeric as Range#bsearch block return value ([#3371](https://github.com/ruby/rbs/pull/3371))
+* Fix return types in core signatures that are narrower than the actual behavior ([#3368](https://github.com/ruby/rbs/pull/3368))
+* Add missing nil to core signatures ([#3367](https://github.com/ruby/rbs/pull/3367))
+* Add missing zone arguments and argument forms to Time methods ([#3365](https://github.com/ruby/rbs/pull/3365))
+* Accept `int` for integer arguments converted with `to_int` ([#3366](https://github.com/ruby/rbs/pull/3366))
+* Add missing arguments to File, Signal, Warning, Thread, Fiber, Exception, ObjectSpace, and Struct ([#3364](https://github.com/ruby/rbs/pull/3364))
+* Add missing arguments to Enumerable methods ([#3363](https://github.com/ruby/rbs/pull/3363))
+* Accept user and group names in Process.euid=/egid=/uid=/gid= ([#3362](https://github.com/ruby/rbs/pull/3362))
+* Add blockless Enumerator overloads to Set and Enumerable#minmax_by ([#3360](https://github.com/ruby/rbs/pull/3360))
+* Accept String keys where core sigs said Symbol ([#3359](https://github.com/ruby/rbs/pull/3359))
+* Add missing arguments to Numeric methods ([#3361](https://github.com/ruby/rbs/pull/3361))
+* Add missing arguments and keywords to IO methods ([#3358](https://github.com/ruby/rbs/pull/3358))
+* update _nonblock methods to distinguish the exception kwarg variants ([#3357](https://github.com/ruby/rbs/pull/3357))
+* Update RDoc comments with Ruby 4.0.10 ([#3355](https://github.com/ruby/rbs/pull/3355))
+* Add `Psych.safe_load_stream` ([#3343](https://github.com/ruby/rbs/pull/3343))
+* Accept a nil separator and a bare limit in Kernel's and ARGF's line methods ([#3345](https://github.com/ruby/rbs/pull/3345))
+* Add english signatures ([#3347](https://github.com/ruby/rbs/pull/3347))
+* Allow descriptions around OptionParser argument types ([#3337](https://github.com/ruby/rbs/pull/3337))
+* Accept a nil separator and a bare limit in IO's line methods ([#3342](https://github.com/ruby/rbs/pull/3342))
+* Type Zlib::GzipReader/GzipWriter encoding keywords ([#3340](https://github.com/ruby/rbs/pull/3340))
+* Accept IO-like objects and `string` in `Psych.load` and friends ([#3341](https://github.com/ruby/rbs/pull/3341))
+* Fix signatures of Socket#listen, TCPServer#listen and UNIXServer#listen ([#3339](https://github.com/ruby/rbs/pull/3339))
+* Add Psych.parse, Psych.parse_file, Psych.parse_stream and Psych::Nodes ([#3304](https://github.com/ruby/rbs/pull/3304))
+* Add fcntl signatures ([#3311](https://github.com/ruby/rbs/pull/3311))
+* Return the block's value from Addrinfo#bind, #connect, #connect_from, #connect_to and #listen ([#3316](https://github.com/ruby/rbs/pull/3316))
+* Add the missing OpenSSL::SSL::SocketForwarder methods ([#3303](https://github.com/ruby/rbs/pull/3303))
+* Fix the arguments and return values of Zlib::GzipReader's line and byte methods ([#3330](https://github.com/ruby/rbs/pull/3330))
+* Accept a nil separator and a bare limit in StringIO's line methods ([#3328](https://github.com/ruby/rbs/pull/3328))
+* Return the block's value from Zlib::GzipWriter.open, GzipReader.open and wrap ([#3314](https://github.com/ruby/rbs/pull/3314))
+* Add the VERSION constants of ERB, IPAddr, Open3 and six other libraries ([#3310](https://github.com/ruby/rbs/pull/3310))
+* Accept an Integer mode and open options in StringIO.new and StringIO.open ([#3329](https://github.com/ruby/rbs/pull/3329))
+* Accept paths, integer modes and open options in Kernel#open ([#3313](https://github.com/ruby/rbs/pull/3313))
+* Add OpenSSL::Provider ([#3308](https://github.com/ruby/rbs/pull/3308))
+* Add missing OpenSSL constants and Cipher::AuthTagError ([#3307](https://github.com/ruby/rbs/pull/3307))
+* Allow nil dir_string for File.expand_path and File.absolute_path ([#3335](https://github.com/ruby/rbs/pull/3335))
+* Accept paths in Pathname.glob, #expand_path and Pathname.new, and fix #each_entry and #open ([#3331](https://github.com/ruby/rbs/pull/3331))
+* Fix URI::Generic#find_proxy's env and accept nil in URI.for, extract and make_regexp ([#3333](https://github.com/ruby/rbs/pull/3333))
+* Accept any object with to_s in ERB::Util.html_escape and url_encode ([#3320](https://github.com/ruby/rbs/pull/3320))
+* Add Psych::VERSION, Psych::LIBYAML_VERSION and Psych.libyaml_version ([#3306](https://github.com/ruby/rbs/pull/3306))
+* Accept numeric ids in FileUtils.chown and an array of sources in FileUtils.install ([#3332](https://github.com/ruby/rbs/pull/3332))
+* Fix the argument types of IO.sysopen and Pathname#sysopen ([#3312](https://github.com/ruby/rbs/pull/3312))
+* Add Encoding::UNICODE_VERSION and Encoding::Converter::LF_NEWLINE_DECORATOR ([#3309](https://github.com/ruby/rbs/pull/3309))
+* Accept an integer address in IPAddr.new ([#3323](https://github.com/ruby/rbs/pull/3323))
+* Accept any object with to_s in Shellwords.escape and Shellwords.join ([#3322](https://github.com/ruby/rbs/pull/3322))
+* Type Zlib::GzipReader#read without a length as returning String ([#3315](https://github.com/ruby/rbs/pull/3315))
+* Allow nil elements in StringScanner#captures and #values_at ([#3319](https://github.com/ruby/rbs/pull/3319))
+* Yield the given seconds, including nil, in Timeout.timeout ([#3321](https://github.com/ruby/rbs/pull/3321))
+* Return the block's value from Resolv::DNS.open ([#3317](https://github.com/ruby/rbs/pull/3317))
+* Accept IO and nil in Zlib.adler32 and Zlib.crc32 ([#3318](https://github.com/ruby/rbs/pull/3318))
+* Add IPAddr#+ and IPAddr#- ([#3305](https://github.com/ruby/rbs/pull/3305))
+* Add Enumerator::Lazy signatures for the methods it overrides ([#3285](https://github.com/ruby/rbs/pull/3285))
+* Add Thread::Mutex#sleep ([#3284](https://github.com/ruby/rbs/pull/3284))
+* Add missing OpenSSL::SSL::SSLContext and SSLSocket methods ([#3301](https://github.com/ruby/rbs/pull/3301))
+* Add the missing OpenSSL::PKey and OpenSSL::PKey::PKey methods ([#3291](https://github.com/ruby/rbs/pull/3291))
+* Add missing OpenSSL methods outside PKey, BN and SSL ([#3300](https://github.com/ruby/rbs/pull/3300))
+* Add JSON::Coder, JSON::Fragment and other missing json APIs ([#3287](https://github.com/ruby/rbs/pull/3287))
+* Digest::SHA2 class methods accept a bit length ([#3294](https://github.com/ruby/rbs/pull/3294))
+* Add Psych.load_stream, Psych.dump_stream and Psych.to_json ([#3288](https://github.com/ruby/rbs/pull/3288))
+* Add IPAddr#cidr, #wildcard_mask, #zone_id, #zone_id=, #as_json and #to_json ([#3289](https://github.com/ruby/rbs/pull/3289))
+* Add missing keyword arguments to Pathname, FileUtils.ln_sr, ObjectSpace.dump_all and Socket.tcp ([#3281](https://github.com/ruby/rbs/pull/3281))
+* Add symbolize_names: to OptionParser getopts ([#3282](https://github.com/ruby/rbs/pull/3282))
+* Add IO#ttyname to io-console ([#3296](https://github.com/ruby/rbs/pull/3296))
+* Add OpenSSL::BN#abs, #get_flags, #set_flags, #mod_sqrt, BN::CONSTTIME and Integer#to_bn ([#3299](https://github.com/ruby/rbs/pull/3299))
+* Date and DateTime parsing methods accept limit: ([#3297](https://github.com/ruby/rbs/pull/3297))
+* Add Date#day_fraction and Date#infinite? ([#3295](https://github.com/ruby/rbs/pull/3295))
+* Enumerator.produce accepts size: ([#3298](https://github.com/ruby/rbs/pull/3298))
+* Dir.glob accepts flags as a keyword argument ([#3293](https://github.com/ruby/rbs/pull/3293))
+* TCPServer.new takes a nil host and a String port ([#3274](https://github.com/ruby/rbs/pull/3274))
+* Add `Psych.safe_dump` and the missing load and dump keywords ([#3275](https://github.com/ruby/rbs/pull/3275))
+* Numeric#<=> returns nil unless the receiver is the argument ([#3263](https://github.com/ruby/rbs/pull/3263))
+* Process::Status#success? returns nil if the process has not exited ([#3260](https://github.com/ruby/rbs/pull/3260))
+* add sigs to ObjectSpace::WeakMap ([#3252](https://github.com/ruby/rbs/pull/3252))
+* Add io-nonblock signatures ([#3247](https://github.com/ruby/rbs/pull/3247))
+* Add %a{deprecated} to APIs deprecated as of Ruby 4.0.7 ([#3242](https://github.com/ruby/rbs/pull/3242))
+* Remove signatures for APIs removed by Ruby 4.0 ([#3243](https://github.com/ruby/rbs/pull/3243))
+* Add weakref signatures ([#3244](https://github.com/ruby/rbs/pull/3244))
+* Add missing core singleton methods ([#3218](https://github.com/ruby/rbs/pull/3218))
+* Add half: keyword to Numeric#round ([#3230](https://github.com/ruby/rbs/pull/3230))
+* Add `Object.yaml_tag` from psych ([#3226](https://github.com/ruby/rbs/pull/3226))
+* Update RDoc comments with Ruby 4.0.7 ([#3235](https://github.com/ruby/rbs/pull/3235))
+* Replace `untyped` return types in `PP` with concrete types ([#3234](https://github.com/ruby/rbs/pull/3234))
+* Add missing overloads to Thread.each_caller_location, Time.at and Encoding::Converter.search_convpath ([#3229](https://github.com/ruby/rbs/pull/3229))
+* Add missing core instance methods ([#3220](https://github.com/ruby/rbs/pull/3220))
+* Add missing signatures to socket ([#3217](https://github.com/ruby/rbs/pull/3217))
+* Add signatures for Gem::Package::TarReader ([#3214](https://github.com/ruby/rbs/pull/3214))
+* Allow block for Data#to_h ([#3215](https://github.com/ruby/rbs/pull/3215))
+* Add Date::Error ([#3213](https://github.com/ruby/rbs/pull/3213))
+* Update rdoc to 8.1.0 ([#3202](https://github.com/ruby/rbs/pull/3202))
+* Revert IO::Buffer subclass-preserving types for ruby-head ([#3196](https://github.com/ruby/rbs/pull/3196))
+* Refine types for IO::Buffer methods that return subclass instances ([#3190](https://github.com/ruby/rbs/pull/3190))
+* IO::Buffer: type set_string method ([#3189](https://github.com/ruby/rbs/pull/3189))
+* IO::Buffer: type I/O methods ([#3188](https://github.com/ruby/rbs/pull/3188))
+* Add missing signatures for IO::Buffer ([#3187](https://github.com/ruby/rbs/pull/3187))
+* Allow SystemCallError.new(errno) ([#3185](https://github.com/ruby/rbs/pull/3185))
+* Add annotation for `__dir__` ([#3181](https://github.com/ruby/rbs/pull/3181))
+* Add `Thread.ignore_deadlock` ([#3177](https://github.com/ruby/rbs/pull/3177))
+* Add missing definitions for utility, math, and algorithm standard libraries (digest, forwardable, random-formatter, singleton, time, tsort) ([#3173](https://github.com/ruby/rbs/pull/3173))
+* Add missing definitions for IO and system standard libraries (find, pathname, pty, stringio, timeout, zlib) ([#3171](https://github.com/ruby/rbs/pull/3171))
+* Add missing definitions for text processing standard libraries (pp, shellwords, strscan) ([#3172](https://github.com/ruby/rbs/pull/3172))
+* Added missing signatures for the URI::* classes ([#3170](https://github.com/ruby/rbs/pull/3170))
+* `Thread.pass` always return `nil` ([#3176](https://github.com/ruby/rbs/pull/3176))
+* Never returns `nil` ([#3169](https://github.com/ruby/rbs/pull/3169))
+* Add implicitly-returns-nil to Kernel#caller and #caller_locations ([#3168](https://github.com/ruby/rbs/pull/3168))
+* Fix `Thread#backtrace` and `Thread#backtrace_locations` ([#3167](https://github.com/ruby/rbs/pull/3167))
+* Fix `Thread.fork` ([#3166](https://github.com/ruby/rbs/pull/3166))
+* Return subclass instead of `Thread` ([#3165](https://github.com/ruby/rbs/pull/3165))
+* Return bool on `Thread#{abort,report}_on_exception` ([#3164](https://github.com/ruby/rbs/pull/3164))
+* Fix `Thread.list` ([#3163](https://github.com/ruby/rbs/pull/3163))
+* Fix `Thread#join` ([#3161](https://github.com/ruby/rbs/pull/3161))
+* Fix `Thread.handle_interrupt` ([#3162](https://github.com/ruby/rbs/pull/3162))
+* Fix `Thread#fetch` ([#3160](https://github.com/ruby/rbs/pull/3160))
+* Support `nil` in return value. ([#3159](https://github.com/ruby/rbs/pull/3159))
+* Support to call with block ([#3154](https://github.com/ruby/rbs/pull/3154))
+* Update singleton ([#3152](https://github.com/ruby/rbs/pull/3152))
+* Add annotation to backtraces for practicality. ([#3151](https://github.com/ruby/rbs/pull/3151))
+* Declare Net::ReadLimitExceeded added in net-protocol 0.3.0 ([#3107](https://github.com/ruby/rbs/pull/3107))
+
+### Language updates
+
+* Reject type arguments of singleton self types ([#3380](https://github.com/ruby/rbs/pull/3380))
+* Allow `singleton(C)` as module self type constraint ([#3267](https://github.com/ruby/rbs/pull/3267))
+
+### Library changes
+
+* Stop resolving absolute alias and interface names in the context ([#3399](https://github.com/ruby/rbs/pull/3399))
+* Unescape a one-digit hex escape at the end of a string ([#3398](https://github.com/ruby/rbs/pull/3398))
+* Stop parsing at a duplicated record key ([#3397](https://github.com/ruby/rbs/pull/3397))
+* Fix unescaping of unknown escapes and \8, \9 ([#3396](https://github.com/ruby/rbs/pull/3396))
+* Fix name location of quoted method names ([#3395](https://github.com/ruby/rbs/pull/3395))
+* Check calls with the signature of the receiver's class in `rbs test` ([#3385](https://github.com/ruby/rbs/pull/3385))
+* Share constant tables between contexts in `ConstantResolver` ([#3387](https://github.com/ruby/rbs/pull/3387))
+* Guard re-entry in `rbs test` hooks ([#3383](https://github.com/ruby/rbs/pull/3383))
+* Make `rbs test` hooks work on BasicObject subclasses ([#3382](https://github.com/ruby/rbs/pull/3382))
+* Check enumerators by class only in `rbs test` ([#3377](https://github.com/ruby/rbs/pull/3377))
+* Replace `instance` and `class` in the methods of self types ([#3381](https://github.com/ruby/rbs/pull/3381))
+* Resolve the methods of a definition on demand ([#3346](https://github.com/ruby/rbs/pull/3346))
+* Fix test hooks for methods called via dup/clone-ed classes ([#3356](https://github.com/ruby/rbs/pull/3356))
+* Fix `rbs test` hook for methods copied with `define_method` ([#3354](https://github.com/ruby/rbs/pull/3354))
+* Respect overload annotations in `rbs test` ([#3352](https://github.com/ruby/rbs/pull/3352))
+* Fix `rbs test` hooks for `**`, `!~`, and `` ` `` operators ([#3353](https://github.com/ruby/rbs/pull/3353))
+* Improve diagnostics for empty type parameters ([#3336](https://github.com/ruby/rbs/pull/3336))
+* Import nothing from a wildcard `use` of a namespace without types ([#3324](https://github.com/ruby/rbs/pull/3324))
+* Include the absolute type name that doesn't exist in the tested names ([#3302](https://github.com/ruby/rbs/pull/3302))
+* Record the dependencies of the type name resolution ([#3292](https://github.com/ruby/rbs/pull/3292))
+* Fix Substitution#+ not composing substitutions ([#3251](https://github.com/ruby/rbs/pull/3251))
+* Fix InvalidOverloadMethodError message for singleton methods ([#3264](https://github.com/ruby/rbs/pull/3264))
+* Fix recursive superclass check in singleton_ancestors ([#3257](https://github.com/ruby/rbs/pull/3257))
+* Handle invalid UTF-8 in inline annotation comments ([#3271](https://github.com/ruby/rbs/pull/3271))
+* Add `--inline` option to load inline RBS declarations from Ruby files ([#3204](https://github.com/ruby/rbs/pull/3204))
+* Reconstruct Comment#string lazily from its location ([#3237](https://github.com/ruby/rbs/pull/3237))
+* Write annotations of constant, global, and class/module alias declarations ([#3246](https://github.com/ruby/rbs/pull/3246))
+* Attach comments above annotations to constant and global declarations ([#3245](https://github.com/ruby/rbs/pull/3245))
+* Remove compatibility code for unsupported Ruby versions ([#3205](https://github.com/ruby/rbs/pull/3205))
+* Share the frozen empty array for empty node lists ([#3200](https://github.com/ruby/rbs/pull/3200))
+* Note the receiver class in runtime type error messages ([#3195](https://github.com/ruby/rbs/pull/3195))
+* Resolve `self`, `instance`, and `class` from the receiver in runtime type checks ([#3194](https://github.com/ruby/rbs/pull/3194))
+* Fail CLI queries for missing types ([#3117](https://github.com/ruby/rbs/pull/3117))
+* Handle coreless singleton definitions ([#3113](https://github.com/ruby/rbs/pull/3113))
+* Treat signature directory paths literally ([#3115](https://github.com/ruby/rbs/pull/3115))
+* Compare RBS strings as binary data ([#3110](https://github.com/ruby/rbs/pull/3110))
+* Bound whitespace scans before reading ([#3109](https://github.com/ruby/rbs/pull/3109))
+* Preserve visibility when sorting members ([#3129](https://github.com/ruby/rbs/pull/3129))
+* Preserve nested aliases when sorting ([#3130](https://github.com/ruby/rbs/pull/3130))
+* Propagate rbs test exit status ([#3132](https://github.com/ruby/rbs/pull/3132))
+* Accept uppercase hexadecimal escapes ([#3133](https://github.com/ruby/rbs/pull/3133))
+* Require object values in serialization schemas ([#3134](https://github.com/ruby/rbs/pull/3134))
+* Preserve CRLF boundaries when deleting comments ([#3135](https://github.com/ruby/rbs/pull/3135))
+* Complete Types::Block hash semantics ([#3136](https://github.com/ruby/rbs/pull/3136))
+* Validate present optional record fields at runtime ([#3137](https://github.com/ruby/rbs/pull/3137))
+* Restore scoped non-simple method type assertions ([#3139](https://github.com/ruby/rbs/pull/3139))
+* Replace the method sorter with a direct DFS ([#3142](https://github.com/ruby/rbs/pull/3142))
+* Validate the type params of an entry once ([#3143](https://github.com/ruby/rbs/pull/3143))
+* Remove some obsolete ruby version guards ([#3100](https://github.com/ruby/rbs/pull/3100))
+
+#### rbs prototype
+
+* Preserve required RBI keyword parameters ([#3123](https://github.com/ruby/rbs/pull/3123))
+
+#### rbs collection
+
+* Remove kconv from ALUMNI_STDLIBS ([#3258](https://github.com/ruby/rbs/pull/3258))
+* Fix ALUMNI_STDLIBS key for observable ([#3238](https://github.com/ruby/rbs/pull/3238))
+* Record ALUMNI_STDLIBS versions for base64, nkf and bigdecimal ([#3239](https://github.com/ruby/rbs/pull/3239))
+* Run collection cleaner from CLI ([#3127](https://github.com/ruby/rbs/pull/3127))
+* Check the filesystem root for collection config ([#3125](https://github.com/ruby/rbs/pull/3125))
+* Preserve absent Gemfile lock paths ([#3118](https://github.com/ruby/rbs/pull/3118))
+* Use portable collection paths in cleaner ([#3111](https://github.com/ruby/rbs/pull/3111))
+* Remove the resolved TODO from Sources::Local ([#3146](https://github.com/ruby/rbs/pull/3146))
+* Order repository versions semantically ([#3131](https://github.com/ruby/rbs/pull/3131))
+* Make `rbs collection` say where the gem list comes from ([#3094](https://github.com/ruby/rbs/pull/3094))
+
+### Miscellaneous
+
+* Call `super` in the `setup` of the IO nonblock and WeakRef tests ([#3392](https://github.com/ruby/rbs/pull/3392))
+* Explain type arguments of class singleton types ([#3379](https://github.com/ruby/rbs/pull/3379))
+* Remove goodcheck ([#3344](https://github.com/ruby/rbs/pull/3344))
+* Stop leaking file descriptors in Net::HTTP and Pathname#sysopen tests ([#3334](https://github.com/ruby/rbs/pull/3334))
+* Pin regexp_parser < 2.13.2 ([#3326](https://github.com/ruby/rbs/pull/3326))
+* Remove activesupport from Gemfile ([#3277](https://github.com/ruby/rbs/pull/3277))
+* Drop unused gems from the :libs group in Gemfile ([#3240](https://github.com/ruby/rbs/pull/3240))
+* Skip Class#initialize test on Ruby 4.1+ ([#3236](https://github.com/ruby/rbs/pull/3236))
+* Add a RuboCop cop forbidding non-type assertions in test/stdlib ([#3222](https://github.com/ruby/rbs/pull/3222))
+* Remove test/stdlib assertions that do not depend on RBS signatures ([#3216](https://github.com/ruby/rbs/pull/3216))
+* docs: document typing policies and test conventions in CONTRIBUTING.md and stdlib.md ([#3179](https://github.com/ruby/rbs/pull/3179))
+* Fix misleading comments on `instance` in classish-context examples ([#3193](https://github.com/ruby/rbs/pull/3193))
+* Close the Dirs created by `Dir.for_fd` in `test_for_fd` ([#3191](https://github.com/ruby/rbs/pull/3191))
+* Fix wasm:install_jars on JRuby 10.1.2.0 ([#3184](https://github.com/ruby/rbs/pull/3184))
+* Update rubocop-on-rbs v2.2.0 ([#3178](https://github.com/ruby/rbs/pull/3178))
+* Update Steep to 2.1 and drop the version constraints ([#3144](https://github.com/ruby/rbs/pull/3144))
+* Bump net-protocol from 0.2.2 to 0.3.0 ([#3106](https://github.com/ruby/rbs/pull/3106))
+* docs: fix typo prefered -> preferred ([#3098](https://github.com/ruby/rbs/pull/3098))
+* Run `bundle` with the Ruby running the tests ([#3099](https://github.com/ruby/rbs/pull/3099))
+
+## 4.2.0 (2026-08-23)
+
+RBS 4.2 accepts non-ASCII characters in identifiers. Method names, instance variable names and parameter names can be written in any script, and other names may contain non-ASCII characters as long as they start with an ASCII letter, which is what tells a constant from a method name.
+
+```rbs
+class Greeter
+  @挨拶: String
+
+  def こんにちは: () -> String
+end
+```
+
+The parser and the AST support Ruby-style `...` forwarding parameters in method types, but the layers built on top of the parser do not yet. The syntax is disabled by default in 4.2 and is not enabled by the public `RBS::Parser` API, so it cannot be used in regular RBS signatures yet.
+
+Ruby 3.2 reached EOL on 2026-04-01, and this release requires Ruby 3.3 or later. Applications on 3.2 stay on the 4.1 line.
+
+### Signature updates
+
+**Updated classes/modules/methods:** `ERB`, `ERB::DefMethod`, `IO`, `Monitor`, `MonitorMixin::ConditionVariable`, `Singleton`, `StringIO`, `Zlib::GzipFile`, `Zlib::GzipWriter`
+
+* Replace deterministic `untyped` return types with concrete types ([#2966](https://github.com/ruby/rbs/pull/2966))
+* Declare Singleton::SingletonInstanceMethods ([#3037](https://github.com/ruby/rbs/pull/3037))
+
+### Language updates
+
+* Gate forwarding parameter syntax behind parser option ([#3087](https://github.com/ruby/rbs/pull/3087))
+* Support non-ASCII identifiers ([#3082](https://github.com/ruby/rbs/pull/3082))
+* Support forwarding parameters in method types ([#3042](https://github.com/ruby/rbs/pull/3042))
+
+### Library changes
+
+* Drop runtime support for Ruby 3.2 ([#3095](https://github.com/ruby/rbs/pull/3095))
+* Stop the lexer reading past the end of a byte_range ([#3040](https://github.com/ruby/rbs/pull/3040))
+* Exclude CR from comment tokens to fix an off-by-one Location#end_line on CRLF files ([#3069](https://github.com/ruby/rbs/pull/3069))
+* Handle the NULL parser in the WebAssembly shim ([#3085](https://github.com/ruby/rbs/pull/3085))
+* Reject a byte position the lexer cannot start on ([#3083](https://github.com/ruby/rbs/pull/3083))
+* Don't use Clang nullability qualifiers in strict ISO C mode ([#3074](https://github.com/ruby/rbs/pull/3074))
+* Avoid eagerly inspecting call traces in type assertions ([#3073](https://github.com/ruby/rbs/pull/3073))
+* Fix TypeParam.rename to substitute variables in bounds and default types ([#3068](https://github.com/ruby/rbs/pull/3068))
+* Extract per-declaration type param alignment into entry-level align_params ([#3070](https://github.com/ruby/rbs/pull/3070))
+* Align type params across declarations in module-self types and superclass validation ([#3067](https://github.com/ruby/rbs/pull/3067))
+* Build the wasm module with -DNDEBUG ([#3066](https://github.com/ruby/rbs/pull/3066))
+* Rename NODISCARD macro to RBS_NODISCARD ([#3065](https://github.com/ruby/rbs/pull/3065))
+
+### Miscellaneous
+
+* Omit forwarding parameter tests on JRuby ([#3092](https://github.com/ruby/rbs/pull/3092))
+* Skip JSON 2-only tests with JSON 3 ([#3084](https://github.com/ruby/rbs/pull/3084))
+* Pin GitHub Actions to commit hashes ([#3020](https://github.com/ruby/rbs/pull/3020))
+
+## 4.1.3 (2026-08-10)
+
+### Miscellaneous
+
+* Don't use Clang nullability qualifiers in strict ISO C mode ([#3074](https://github.com/ruby/rbs/pull/3074), Backported in [#3075](https://github.com/ruby/rbs/pull/3075))
+* Avoid eagerly inspecting call traces in type assertions ([#3073](https://github.com/ruby/rbs/pull/3073), Backported in [#3076](https://github.com/ruby/rbs/pull/3076))
+
+## 4.1.2 (2026-08-03)
+
+### Miscellaneous
+
+* Keep GC disabled during GC_test#test_stress_and_stress= ([#3061](https://github.com/ruby/rbs/pull/3061))
+* Fix GC_test#test_enable leaving GC disabled for the rest of the suite ([#3059](https://github.com/ruby/rbs/pull/3059))
+
+## 4.1.1 (2026-07-30)
+
+### Library changes
+
+* Include the trailing `?` in a keyword key's symbol location ([#3043](https://github.com/ruby/rbs/pull/3043))
+* Mark `type_name` as optional on the alias annotations ([#3039](https://github.com/ruby/rbs/pull/3039))
+
+### Miscellaneous
+
+* Fix template drift for ext/rbs_extension/ast_translation.c ([#3038](https://github.com/ruby/rbs/pull/3038))
+
+## 4.1.0 (2026-07-27)
+
+RBS 4.1 ships with JRuby support. The RBS parser is written in plain C without depending on the Ruby C API, so it is compiled to WebAssembly and runs on a Wasm runtime, with the parsed AST serialized in a binary format and decoded into RBS objects. The full test suite runs on JRuby in CI.
+
+The inline RBS syntax gets three new features: singleton method definitions (`def self.`), the `module-self` constraint, and instance variable annotations in `module` declarations. Note that RBS inline is still experimental and may change in future releases.
+
+This release also introduces `RBS::Rewriter`, an API to edit RBS source text while preserving the surrounding content, which `rbs annotate` is now built on. Parsing performance is improved by interning type names in a shared trie and reducing allocations per node.
+
+`RBS::Prototype::Runtime`, the RDoc plugin parser, and the top-level `float` type alias are deprecated in this release.
+
+### Signature updates
+
+**Updated classes/modules/methods:** `ARGF`, `Array`, `CSV`, `Class`, `Delegator`, `Digest`, `ERB`, `Enumerable`, `Enumerator`, `Enumerator::Product`, `Etc`, `File`, `File::Constants`, `File::Stat`, `FileUtils`, `Float`, `Gem`, `Hash`, `IO`, `IPAddr`, `Integer`, `JSON`, `Kernel`, `MatchData`, `Module`, `Monitor`, `Numeric`, `ObjectSpace::WeakKeyMap`, `OpenSSL`, `Pathname`, `RBS::Ops`, `Ractor`, `Range`, `Resolv`, `RubyVM::InstructionSequence`, `Set`, `Shellwords`, `String`, `StringIO`, `StringScanner`, `Struct`, `Tempfile`, `Thread`, `Timeout`, `TSort`, `URI::Generic`, `Zlib::GzipReader`, `Zlib::ZStream`
+
+* Remove stale Float constants and add a constant drift test ([#2994](https://github.com/ruby/rbs/pull/2994))
+* Update RDoc comments with Ruby 4.0.6 ([#3035](https://github.com/ruby/rbs/pull/3035))
+* Add a dependency on tempfile. ([#3025](https://github.com/ruby/rbs/pull/3025))
+* Support `%a{implicitly-returns-nil}` on `MatchData#[]` ([#2990](https://github.com/ruby/rbs/pull/2990))
+* Update `Array` ([#2987](https://github.com/ruby/rbs/pull/2987))
+* Allow nil output buffers for reader methods ([#3002](https://github.com/ruby/rbs/pull/3002))
+* Add stdlib signature tests for #2967 ([#2989](https://github.com/ruby/rbs/pull/2989))
+* Update `Integer`, phase 1 ([#2995](https://github.com/ruby/rbs/pull/2995))
+* Add RBS::Ops  ([#2934](https://github.com/ruby/rbs/pull/2934))
+* Update Module ([#2933](https://github.com/ruby/rbs/pull/2933))
+* Correct core/stdlib signatures to match Ruby 4.0 ([#2967](https://github.com/ruby/rbs/pull/2967))
+* Revert Digest::Class method changes ([#2980](https://github.com/ruby/rbs/pull/2980))
+* Add stdlib tests for updated StringScanner signatures ([#2968](https://github.com/ruby/rbs/pull/2968))
+* Update `StringScanner` signatures to match strscan 3.1.6 ([#2959](https://github.com/ruby/rbs/pull/2959))
+* Remove StringScanner methods absent from the latest Ruby release ([#2961](https://github.com/ruby/rbs/pull/2961))
+* Fix `Resolv#initialize` signature: array of resolvers + `use_ipv6:` ([#2960](https://github.com/ruby/rbs/pull/2960))
+* [Hash] Update Hash's signatures and tests to be correct ([#2694](https://github.com/ruby/rbs/pull/2694))
+* update rbs signatures to be more consistent with generics ([#2867](https://github.com/ruby/rbs/pull/2867))
+* Use top-level `path` in fileutils.rbs to suppress deprecation warning ([#2949](https://github.com/ruby/rbs/pull/2949))
+* Update File::Constants and File::Stat ([#2942](https://github.com/ruby/rbs/pull/2942))
+* Add signature for `RubyVM::InstructionSequence.of` ([#2916](https://github.com/ruby/rbs/pull/2916))
+* fix OpenSSL#session_new_cb signature ([#2924](https://github.com/ruby/rbs/pull/2924))
+* [Class] update class.rbs ([#2898](https://github.com/ruby/rbs/pull/2898))
+* Deprecate top-level float ([#2695](https://github.com/ruby/rbs/pull/2695))
+* [Kernel] Updated querying methods ([#2685](https://github.com/ruby/rbs/pull/2685))
+
+### Library changes
+
+* Convert character offset to byte offset in parse_inline_*_annotation ([#2945](https://github.com/ruby/rbs/pull/2945))
+* Guard against underflow when sysconf(_SC_PAGESIZE) returns 0 ([#3031](https://github.com/ruby/rbs/pull/3031))
+* Report invalid UTF-8 byte in a comment as a parsing error ([#2983](https://github.com/ruby/rbs/pull/2983))
+* Fetch Chicory/ASM jars from Maven instead of bundling in gem ([#3019](https://github.com/ruby/rbs/pull/3019))
+* Add write barrier protection to RBS Location objects ([#3022](https://github.com/ruby/rbs/pull/3022))
+* Rename parameter in rbs_intern_type_name for clarity ([#3023](https://github.com/ruby/rbs/pull/3023))
+* Deprecate RDoc plugin parser ([#3016](https://github.com/ruby/rbs/pull/3016))
+* Run the test suite on JRuby (JRuby support, step 4) ([#3008](https://github.com/ruby/rbs/pull/3008))
+* Run the RBS parser on JRuby via WebAssembly (JRuby support, step 3) ([#3000](https://github.com/ruby/rbs/pull/3000))
+* Add binary serialization of the parsed AST (JRuby support, step 2) ([#2999](https://github.com/ruby/rbs/pull/2999))
+* Build the RBS parser as a WebAssembly module (JRuby support, step 1) ([#2998](https://github.com/ruby/rbs/pull/2998))
+* Reject reversed position ranges in parser/lexer entrypoints ([#2974](https://github.com/ruby/rbs/pull/2974))
+* Fix lexer infinite loop / abort on invalid UTF-8 byte ([#2973](https://github.com/ruby/rbs/pull/2973))
+* Flyweight TypeName / Namespace cached in a shared trie ([#2957](https://github.com/ruby/rbs/pull/2957))
+* Reduce Hash allocation per `Node` creation ([#2946](https://github.com/ruby/rbs/pull/2946))
+* Tidy `ast_translation.c` ([#2947](https://github.com/ruby/rbs/pull/2947))
+* Auto-generate rbs_ast_ruby_annotations_t union from config.yml ([#2939](https://github.com/ruby/rbs/pull/2939))
+* Speed up RBS::InlineParser on large sources with non-ASCII characters ([#2950](https://github.com/ruby/rbs/pull/2950))
+* Support `def self.method_name` singleton method in inline parser ([#2935](https://github.com/ruby/rbs/pull/2935))
+* This is not prism ([#2951](https://github.com/ruby/rbs/pull/2951))
+* Add RBS::Rewriter and use it in rbs annotate ([#2927](https://github.com/ruby/rbs/pull/2927))
+* Add nullability annotations to AST pointer types ([#2922](https://github.com/ruby/rbs/pull/2922))
+* Support `module-self` inline annotation ([#2921](https://github.com/ruby/rbs/pull/2921))
+* Inline instance variable annotation in module declaration ([#2919](https://github.com/ruby/rbs/pull/2919))
+
+#### rbs prototype
+
+* Fix nested declarations in rbs prototype rbi ([#3029](https://github.com/ruby/rbs/pull/3029))
+* Deprecate prototype runtime ([#2956](https://github.com/ruby/rbs/pull/2956))
+
+#### rbs collection
+
+* Clean up partial clone before falling back to full clone ([#2978](https://github.com/ruby/rbs/pull/2978))
+* Suppress spurious warning for non-gem stdlib libraries ([#2929](https://github.com/ruby/rbs/pull/2929))
+
+### Miscellaneous
+
+* Fix Lint/DuplicateMethods in StringIO_test.rb ([#3010](https://github.com/ruby/rbs/pull/3010))
+* Compressed files must be opened in binary mode ([#2981](https://github.com/ruby/rbs/pull/2981))
+* Fix flaky DirSingletonTest GC failures in test_fchdir and test_for_fd ([#3004](https://github.com/ruby/rbs/pull/3004))
+* Add TruffleRuby CI job ([#2996](https://github.com/ruby/rbs/pull/2996))
+* Update the target Ruby version notes to the latest release ([#2962](https://github.com/ruby/rbs/pull/2962))
+* Update docs/inline.md to match current inline parser behavior ([#2953](https://github.com/ruby/rbs/pull/2953))
+* ci: skip Gemfile.lock BUNDLED WITH on ruby-head ([#2952](https://github.com/ruby/rbs/pull/2952))
+* Remove `logger` from sig dependencies ([#2904](https://github.com/ruby/rbs/pull/2904))
+
+## 4.0.3 (2026-06-18)
+
+### Miscellaneous
+
+* Fix Ruby CI failure with compressed `Zlib::GzipReader` test fixtures. ([#3005](https://github.com/ruby/rbs/pull/3005))
+* Fix flaky `DirSingletonTest#test_fchdir` and `DirSingletonTest#test_for_fd` under aggressive GC. ([#3005](https://github.com/ruby/rbs/pull/3005))
+* Fix Ruby head CI failure caused by the lockfile-pinned Bundler version. ([#3005](https://github.com/ruby/rbs/pull/3005))
+
+## 4.0.2 (2026-03-25)
+
+### Library changes
+
+#### rbs collection
+
+* Fix: pathname not written to lockfile. ([#2889](https://github.com/ruby/rbs/pull/2889))
+
+### Miscellaneous
+
+* Fix test failure on Windows in `ruby/ruby` ([#2900](https://github.com/ruby/rbs/pull/2900))
+* Fix test for Ruby 4.1 ([#2899](https://github.com/ruby/rbs/pull/2899))
+
+## 4.0.1 (2026-03-23)
+
+This is a minor release to fix Ruby CI failure, which was caused by symlinks included in the `rust` directory.
+
+### Library changes
+
+* Fix `() -> (void)` being rejected as SyntaxError ([#2884](https://github.com/ruby/rbs/pull/2884))
+
+### Miscellaneous
+
+* Drop crates ([#2887](https://github.com/ruby/rbs/pull/2887))
+* Add newline at eof ([#2885](https://github.com/ruby/rbs/pull/2885))
+
+## 4.0.0 (2026-03-16)
+
+RBS 4.0 ships with experimental RBS inline syntax support, allowing you to write type annotations directly in Ruby source files. See [docs/inline.md](docs/inline.md) for the syntax details.
+
+```ruby
+class Calculator
+  # @rbs (Integer, Integer) -> Integer
+  def add(a, b) = a + b
+end
+```
+
+Note: RBS inline is still experimental and may change in future releases.
+
+This release also introduces two language changes: type argument support for singleton types (`singleton(T)[S]`) mainly for Sorbet integration, and generic type parameter lower bounds (`T < S`).
+
+### Signature updates
+
+**Updated classes/modules/methods:** `Addrinfo`, `Array`, `BasicObject`, `BigDecimal`, `Binding`, `CGI`, `Comparable`, `Complex`, `Digest::SHA2`, `Encoding::Converter`, `Enumerable`, `Enumerator`, `Enumerator::ArithmeticSequence`, `Enumerator::Lazy`, `Fiber`, `File`, `FileUtils`, `Float`, `Hash`, `IO`, `IO::TimeoutError`, `Integer`, `JSON`, `Kernel`, `Kconv`, `Math`, `Method`, `Minitest`, `Module`, `Numeric`, `ObjectSpace`, `Open3`, `OpenURI`, `OptionParser`, `PStore`, `Pathname`, `Proc`, `Process::Status`, `Psych`, `Ractor`, `Random`, `Random::Formatter`, `Range`, `Rational`, `RBS::Unnamed::TopLevelSelfClass`, `Ripper::Lexer::Elem`, `Ruby`, `RubyVM`, `SecureRandom`, `Set`, `Socket`, `String`, `StringScanner`, `TCPSocket`, `Thread`, `URI`, `URI::Generic`, `Zlib::GzipReader`, `Zlib::GzipWriter`
+
+* Remove deprecated types ([#2880](https://github.com/ruby/rbs/pull/2880))
+* Add type `RBS::Unnamed::TopLevelSelfClass` to core ([#2362](https://github.com/ruby/rbs/pull/2362))
+* Graduate bundled gems from Ruby v4.0 ([#2852](https://github.com/ruby/rbs/pull/2852))
+* stdlib: Add missing Psych methods and exception classes ([#2850](https://github.com/ruby/rbs/pull/2850))
+* Add variants with positional argument to `Hash#transform_keys` ([#2848](https://github.com/ruby/rbs/pull/2848))
+* add extra kwarg options for File#initialize and derivatives ([#2798](https://github.com/ruby/rbs/pull/2798))
+* pstore: fixes types, treat it as a collection ([#2806](https://github.com/ruby/rbs/pull/2806))
+* Add signatures for `{Module,Proc}#ruby2_keywords` ([#2805](https://github.com/ruby/rbs/pull/2805))
+* Make Zlib::GzipWriter.new level and strategy parameters optional ([#2810](https://github.com/ruby/rbs/pull/2810))
+* URI.(s) does string coercion ([#2825](https://github.com/ruby/rbs/pull/2825))
+* Fix String#append_as_bytes to accept Integer ([#2817](https://github.com/ruby/rbs/pull/2817))
+* [Comparable] Add in Comparable::_CompareToZero ([#2697](https://github.com/ruby/rbs/pull/2697))
+* [Kernel] Add Kernel.trace_var and Kernel.untrace_var ([#2682](https://github.com/ruby/rbs/pull/2682))
+* Add signature for `Module#method_undefined` ([#2804](https://github.com/ruby/rbs/pull/2804))
+* Fix Zlib::GzipWriter signatures ([#2803](https://github.com/ruby/rbs/pull/2803))
+* GzipWriter#initialize only takes 1 required positional arg ([#2799](https://github.com/ruby/rbs/pull/2799))
+* Fix accessibility of method in Module ([#2802](https://github.com/ruby/rbs/pull/2802))
+* Graduate kconv ([#2794](https://github.com/ruby/rbs/pull/2794))
+* Fix test related to pathname ([#2789](https://github.com/ruby/rbs/pull/2789))
+* Split pathname to core and stdlib ([#2777](https://github.com/ruby/rbs/pull/2777))
+* [Kernel] Narrow `caller_locations` ([#2745](https://github.com/ruby/rbs/pull/2745))
+* Ruby 4.1 changed `source_location` type ([#2784](https://github.com/ruby/rbs/pull/2784))
+* Remove ObjectSpace.count_nodes ([#2779](https://github.com/ruby/rbs/pull/2779))
+* Support selector for `String#strip` family. ([#2775](https://github.com/ruby/rbs/pull/2775))
+* Add `Ruby`, `Array#find`, and `Array#rfind` ([#2767](https://github.com/ruby/rbs/pull/2767))
+* Update minitest ([#2761](https://github.com/ruby/rbs/pull/2761))
+* Support BigDecimal v4 ([#2758](https://github.com/ruby/rbs/pull/2758))
+* Update rdoc and comments ([#2733](https://github.com/ruby/rbs/pull/2733))
+* Update cgi and cgi/escape type definitions ([#2728](https://github.com/ruby/rbs/pull/2728))
+* Update RBS files for Ruby 4 ([#2731](https://github.com/ruby/rbs/pull/2731))
+* Update existing docs ([#2724](https://github.com/ruby/rbs/pull/2724))
+* Remove reference to `JSON.deep_const_get` ([#2701](https://github.com/ruby/rbs/pull/2701))
+* Remove deprecated methods in `JSON` ([#2366](https://github.com/ruby/rbs/pull/2366))
+* Update FileUtils to v1.8.0 ([#2700](https://github.com/ruby/rbs/pull/2700))
+* Avoid overloading where arguments are identical ([#2559](https://github.com/ruby/rbs/pull/2559))
+* Move Pathname to core from stdlib ([#2705](https://github.com/ruby/rbs/pull/2705))
+* Remove undocumented `#nonzero?` ([#2543](https://github.com/ruby/rbs/pull/2543))
+* Add signature for `OptionParser#raise_unknown` ([#2735](https://github.com/ruby/rbs/pull/2735))
+* Add signature for `Open3.popen2` ([#2734](https://github.com/ruby/rbs/pull/2734))
+* Add RFC2396_PARSER to URI module ([#2727](https://github.com/ruby/rbs/pull/2727))
+* Add signature for `Open3.capture3` ([#2714](https://github.com/ruby/rbs/pull/2714))
+* Remove sig for IO#{ready?,nread} ([#2710](https://github.com/ruby/rbs/pull/2710))
+* Accept `nil` state parameter in `to_json` type signatures ([#2691](https://github.com/ruby/rbs/pull/2691))
+* Add type of `Open3.popen3` ([#2699](https://github.com/ruby/rbs/pull/2699))
+* `unsetenv_others` and `close_others` only allows bool. ([#2698](https://github.com/ruby/rbs/pull/2698))
+* Add deprecated annotation to `attr` with bool args ([#2693](https://github.com/ruby/rbs/pull/2693))
+* Update open3 ([#2692](https://github.com/ruby/rbs/pull/2692))
+* Add signature for `SecureRandom.bytes` ([#2690](https://github.com/ruby/rbs/pull/2690))
+* Set %a{deprecated} to deprecated core methods ([#2664](https://github.com/ruby/rbs/pull/2664))
+* Migrate usages of ::_ToPath to use ::path instead ([#2677](https://github.com/ruby/rbs/pull/2677))
+* Add missing signatures for `Random::Formatter` ([#2680](https://github.com/ruby/rbs/pull/2680))
+* Split `Random::Formatter` to core and stdlib ([#2661](https://github.com/ruby/rbs/pull/2661))
+* Skip test cases of developing methods for Pathname ([#2648](https://github.com/ruby/rbs/pull/2648))
+* Add signature `Random.seed` ([#2649](https://github.com/ruby/rbs/pull/2649))
+* Update `string.rbs` to avoid deprecation warning in Steep ([#2655](https://github.com/ruby/rbs/pull/2655))
+* Add sig `IO#pread` and `IO#pwrite` ([#2647](https://github.com/ruby/rbs/pull/2647))
+* Refine signature of `Numeric#step` and add type of `Enumerator::ArithmeticSequence` ([#2600](https://github.com/ruby/rbs/pull/2600))
+* Remove undocumented override methods ([#2622](https://github.com/ruby/rbs/pull/2622))
+* Add docs ([#2625](https://github.com/ruby/rbs/pull/2625))
+* Remove undocumented methods for `imaginary` ([#2620](https://github.com/ruby/rbs/pull/2620))
+* Update securerandom ([#2619](https://github.com/ruby/rbs/pull/2619))
+* Drop undocumented `#eql?` ([#2618](https://github.com/ruby/rbs/pull/2618))
+* Just use `Numeric#+@` and return self ([#2597](https://github.com/ruby/rbs/pull/2597))
+* Drop undocumented `#dup` ([#2598](https://github.com/ruby/rbs/pull/2598))
+* Add signature for `Digest::SHA2` ([#2573](https://github.com/ruby/rbs/pull/2573))
+* Add signatures for `OpenURI` ([#2574](https://github.com/ruby/rbs/pull/2574))
+* Add signature for `IO::TimeoutError` ([#2571](https://github.com/ruby/rbs/pull/2571))
+* Add signatures for `Set` ([#2570](https://github.com/ruby/rbs/pull/2570))
+* Add signature for `Enumerator#+` ([#2567](https://github.com/ruby/rbs/pull/2567))
+* Add signature for `Enumerator::Lazy#eager` ([#2568](https://github.com/ruby/rbs/pull/2568))
+* Add signature for `Fiber#blocking` ([#2566](https://github.com/ruby/rbs/pull/2566))
+* Support BasicObject to avoid NoMethodError for `RBS::Test::TypeCheck` ([#2565](https://github.com/ruby/rbs/pull/2565))
+* Add documentation for `Range#{minmax,count,to_a,entries}` ([#2562](https://github.com/ruby/rbs/pull/2562))
+* Delegate to `Enumerable` from `Range#{min,max}` ([#2540](https://github.com/ruby/rbs/pull/2540))
+* Add URI::Generic#+ ([#2535](https://github.com/ruby/rbs/pull/2535))
+* Make IO.binread, IO.binwrite, IO.read and IO.write accept _ToPath ([#2378](https://github.com/ruby/rbs/pull/2378))
+* Support pattern argument for Enumerable#{all,any,none,one}? ([#2368](https://github.com/ruby/rbs/pull/2368))
+* fixing sig for addrinfo ([#2464](https://github.com/ruby/rbs/pull/2464))
+
+### Language updates
+
+* Add type arguments support to singleton types ([#2502](https://github.com/ruby/rbs/pull/2502))
+* Move the note about lower bound ([#2517](https://github.com/ruby/rbs/pull/2517))
+* Add support for lower bounds in type parameters ([#2490](https://github.com/ruby/rbs/pull/2490))
+
+### Library changes
+
+* Add `#type_fingerprint` methods ([#2879](https://github.com/ruby/rbs/pull/2879))
+* `top` for membership predicates of collection types ([#2878](https://github.com/ruby/rbs/pull/2878))
+* Add block parameter (`&block`) type declaration ([#2875](https://github.com/ruby/rbs/pull/2875))
+* Add splat (`*a`) and double-splat (`**a`) parameter support ([#2873](https://github.com/ruby/rbs/pull/2873))
+* Add parameter type inline annotation ([#2443](https://github.com/ruby/rbs/pull/2443))
+* Reduce compile warnings ([#2871](https://github.com/ruby/rbs/pull/2871))
+* Specify input range by byte offsets ([#2863](https://github.com/ruby/rbs/pull/2863))
+* add `extern "C"` wrapping to `rbs.h` when using C++ ([#2855](https://github.com/ruby/rbs/pull/2855))
+* Automatically inherits super method type if unannotated ([#2858](https://github.com/ruby/rbs/pull/2858))
+* Add `...` syntax to method type inline annotation syntax ([#2856](https://github.com/ruby/rbs/pull/2856))
+* Fix for string reference corruption issue ([#2836](https://github.com/ruby/rbs/pull/2836))
+* Use unreleased steep for `rake typecheck_test` ([#2842](https://github.com/ruby/rbs/pull/2842))
+* Fix breaking references after GC.compact ([#2822](https://github.com/ruby/rbs/pull/2822))
+* Fix special methods accessibility. ([#2546](https://github.com/ruby/rbs/pull/2546))
+* Fix allocation alignment ([#2788](https://github.com/ruby/rbs/pull/2788))
+* Skip `set` and `pathname` from `manifest.yaml` ([#2773](https://github.com/ruby/rbs/pull/2773))
+* Fix C++ compiler warnings ([#2755](https://github.com/ruby/rbs/pull/2755))
+* Better encoding ([#2675](https://github.com/ruby/rbs/pull/2675))
+* Move `require_eof` handling to C API ([#2678](https://github.com/ruby/rbs/pull/2678))
+* Delete debug print ([#2753](https://github.com/ruby/rbs/pull/2753))
+* Make assertions macro ([#2729](https://github.com/ruby/rbs/pull/2729))
+* Remove deprecated method `Kernel#Namespace`. Also remove `Kernel#TypeName`. ([#2480](https://github.com/ruby/rbs/pull/2480))
+* Update rdoc to 6.13.1 ([#2355](https://github.com/ruby/rbs/pull/2355))
+* Allow `self` for inline `@rbs @ivar: self` ([#2633](https://github.com/ruby/rbs/pull/2633))
+* Normalize modules during type name resolution ([#2670](https://github.com/ruby/rbs/pull/2670))
+* Only load extconf_compile_commands_json when compiling through Rake  ([#2498](https://github.com/ruby/rbs/pull/2498))
+* Use `malloc` based allocator ([#2666](https://github.com/ruby/rbs/pull/2666))
+* Add another parser benchmark script ([#2668](https://github.com/ruby/rbs/pull/2668))
+* Reuse empty array and hash ([#2667](https://github.com/ruby/rbs/pull/2667))
+* Faster lexical analyzer ([#2665](https://github.com/ruby/rbs/pull/2665))
+* Introduce `type_fingerprint` ([#2644](https://github.com/ruby/rbs/pull/2644))
+* Add module-class alias declaration ([#2636](https://github.com/ruby/rbs/pull/2636))
+* Inline constant declaration ([#2635](https://github.com/ruby/rbs/pull/2635))
+* `self` type is rejected depending on the context ([#2627](https://github.com/ruby/rbs/pull/2627))
+* Add instance variable declaration annotation ([#2632](https://github.com/ruby/rbs/pull/2632))
+* Module-self allow void once ([#2626](https://github.com/ruby/rbs/pull/2626))
+* Support inheritance in Inline RBS declaration ([#2630](https://github.com/ruby/rbs/pull/2630))
+* Inline attribute/method definitions have comments ([#2624](https://github.com/ruby/rbs/pull/2624))
+* Inline RBS declaration for attributes (`attr_***`) ([#2623](https://github.com/ruby/rbs/pull/2623))
+* Fix bad scaling in `rbs_comment_t` tokens ([#2578](https://github.com/ruby/rbs/pull/2578))
+* Update parser so that `void` type is rejected depending on the context ([#2590](https://github.com/ruby/rbs/pull/2590))
+* Implement mixin in inline RBS declarations ([#2614](https://github.com/ruby/rbs/pull/2614))
+* Validate type args given to non-generic ancestor ([#2615](https://github.com/ruby/rbs/pull/2615))
+* Add name locations to AST ([#2595](https://github.com/ruby/rbs/pull/2595))
+* Move `exit` calls to `exe/rbs` ([#2591](https://github.com/ruby/rbs/pull/2591))
+* Fix locator ([#2588](https://github.com/ruby/rbs/pull/2588))
+* Introduce standalone C parser for RBS with arena allocation ([#2398](https://github.com/ruby/rbs/pull/2398))
+* Fix subtraction of civar ([#2369](https://github.com/ruby/rbs/pull/2369))
+* Buffer with empty string ([#2551](https://github.com/ruby/rbs/pull/2551))
+* Fix unavailable MAP_ANONYMOUS ([#2470](https://github.com/ruby/rbs/pull/2470))
+* Inline minor fix ([#2514](https://github.com/ruby/rbs/pull/2514))
+* Enable `-Wc++-compat` ([#2463](https://github.com/ruby/rbs/pull/2463))
+* Expose a method to parse type parameters ([#2457](https://github.com/ruby/rbs/pull/2457))
+* Expose and fix `Block#location` ([#2456](https://github.com/ruby/rbs/pull/2456))
+* Restore RBS::Environment#declarations for backwards-compatibility ([#2393](https://github.com/ruby/rbs/pull/2393))
+* Implement `@rbs return: T` annotation ([#2406](https://github.com/ruby/rbs/pull/2406))
+* Add `@rbs skip` annotation ([#2405](https://github.com/ruby/rbs/pull/2405))
+* Inline annotations ([#2403](https://github.com/ruby/rbs/pull/2403))
+* Inline `def` support ([#2392](https://github.com/ruby/rbs/pull/2392))
+* Suppress to GCC warning with multi-line comment ([#2383](https://github.com/ruby/rbs/pull/2383))
+* Add inline class/module declaration ([#2390](https://github.com/ruby/rbs/pull/2390))
+* Add `RBS::Source::RBS` ([#2380](https://github.com/ruby/rbs/pull/2380))
+
+#### rbs prototype
+
+* [prototype runtime] Find redefined methods ([#2542](https://github.com/ruby/rbs/pull/2542))
+
+#### rbs collection
+
+### Miscellaneous
+
+* bundle update (2026-01-20) ([#2818](https://github.com/ruby/rbs/pull/2818))
+* Ruby 4.0.1 ([#2823](https://github.com/ruby/rbs/pull/2823))
+* [rbs/test] Check type arguments size ([#2809](https://github.com/ruby/rbs/pull/2809))
+* Add tsort to testing dependencies ([#2795](https://github.com/ruby/rbs/pull/2795))
+* Update ruby to 4.0 ([#2776](https://github.com/ruby/rbs/pull/2776))
+* Ruby 4.0.0 preview3 ([#2764](https://github.com/ruby/rbs/pull/2764))
+* Remove test code for bundled gems ([#2760](https://github.com/ruby/rbs/pull/2760))
+* Fix `nil` size `Enumerator` test ([#2749](https://github.com/ruby/rbs/pull/2749))
+* Fix tests for rbs_skip_tests in ruby repo ([#2725](https://github.com/ruby/rbs/pull/2725))
+* Update rdoc to v6.16 ([#2721](https://github.com/ruby/rbs/pull/2721))
+* Run CI with "4.0.0-preview2" ([#2718](https://github.com/ruby/rbs/pull/2718))
+* Minor typo fix ([#2676](https://github.com/ruby/rbs/pull/2676))
+* Add -j option to make ([#2658](https://github.com/ruby/rbs/pull/2658))
+* Allows the use of a path list as RBS_SKIP_TESTS ([#2612](https://github.com/ruby/rbs/pull/2612))
+* Fix clang-format ([#2589](https://github.com/ruby/rbs/pull/2589))
+* Restrict the execution of the valgrind task to when the C code has been modified. ([#2552](https://github.com/ruby/rbs/pull/2552))
+* Set force_ruby_platform for bundler when head ([#2555](https://github.com/ruby/rbs/pull/2555))
+* More skip paths with valgrind ([#2557](https://github.com/ruby/rbs/pull/2557))
+* Run the `Encoding::Converter` test ([#2550](https://github.com/ruby/rbs/pull/2550))
+* Fix CI ([#2527](https://github.com/ruby/rbs/pull/2527))
+* Replace reference with official documentation ([#2453](https://github.com/ruby/rbs/pull/2453))
+* Add clangd integration for improved C extension development ([#2481](https://github.com/ruby/rbs/pull/2481))
+* Setup clang format for C code ([#2437](https://github.com/ruby/rbs/pull/2437))
+* Add `super` calls in `setup` ([#2484](https://github.com/ruby/rbs/pull/2484))
+* Suppress warnings during testing ([#2370](https://github.com/ruby/rbs/pull/2370))
+* Update rubocop-on-rbs and use plugins ([#2345](https://github.com/ruby/rbs/pull/2345))
+* Fix error at Ruby CI ([#2445](https://github.com/ruby/rbs/pull/2445))
+* Use `erb` instead of `set` for load path testing ([#2439](https://github.com/ruby/rbs/pull/2439))
+* Skip loading ruby_memcheck ([#2349](https://github.com/ruby/rbs/pull/2349))
+* Forcibly uninstall gems even if there is a dependency problem. ([#2346](https://github.com/ruby/rbs/pull/2346))
+
+## 3.10.4 (2026-03-25)
+
+### Library changes
+
+#### rbs collection
+
+* [Backport] [3.10] Fix: pathname not written to lockfile. ([#2896](https://github.com/ruby/rbs/pull/2896))
+
+## 3.10.3 (2026-01-30)
+
+This is a minor fix around the dependency to `tsort`.
+
+## Pull Requests
+
+* Merge pull request #2601 from ima1zumi/add-tsort-dep ([#2834](https://github.com/ruby/rbs/pull/2834))
+
+## 3.10.2 (2026-01-07)
+
+This is a minor fix on arena allocator alignment.
+
+### Pull Requests
+
+* Merge pull request #2788 from ruby/fix-alloc-alignment ([#2790](https://github.com/ruby/rbs/pull/2790))
+
+## 3.10.1 (2026-01-07)
+
+This is a follow-up release for Ruby 4.0.0 with documentation update based on Ruby 4.0.0, and bugfixes related to set/pathname library loading.
+
+### Pull Requests
+
+* Merge pull request #2777 from ksss/pathname-ext ([#2786](https://github.com/ruby/rbs/pull/2786))
+* Ruby 4.0.0 backports ([#2785](https://github.com/ruby/rbs/pull/2785))
+* [Backport] Fix subtraction of civar ([#2783](https://github.com/ruby/rbs/pull/2783))
+* [Backport] Update ruby to 4.0 ([#2778](https://github.com/ruby/rbs/pull/2778))
+
+## 3.10.0 (2025-12-23)
+
+RBS 3.10.0 ships with a pure C parser implementation, signature updates for Ruby 4.0, and various bug fixes.
+
+### Pure C parser implementation
+
+The new parser implementation was announced at [RubyKaigi 2025](https://rubykaigi.org/2025/presentations/amomchilov.html) and is finally shipped as a RubyGem!
+
+The new parser is faster than the one in 3.9 and is portable — it is independent of the Ruby runtime and is used to implement Sorbet’s RBS support.
+
+### Type definition of bundled gems
+
+The type definitions of `cgi` have been moved to [gem_rbs_collection](https://github.com/ruby/gem_rbs_collection/tree/main/gems/cgi), as it has been migrated to a bundled gem in Ruby 4.0
+
+`cgi-escape` has been added to `stdlib`. You may need to declare a dependency on `cgi-escape` in your `manifest.yaml`, add `-r cgi-escape` to your command line, or update your type checker configuration.
+
+```yaml
+dependencies:
+  - name: cgi-escape
+```
+
+The type definitions for `pathname` have also been moved from `stdlib` to `core`, as it is now implemented as part of the core library.
+
+### Pull Requests
+
+* [Backport] Support rdoc v7 ([#2770](https://github.com/ruby/rbs/pull/2770))
+* [Backport] Check tuple type length ([#2766](https://github.com/ruby/rbs/pull/2766))
+* Backport update to 4.0.0-preview3 ([#2768](https://github.com/ruby/rbs/pull/2768))
+* [Backport] Remove test code for bundled gems ([#2762](https://github.com/ruby/rbs/pull/2762))
+* Merge pull request #2761 from ruby/update-minitest ([#2763](https://github.com/ruby/rbs/pull/2763))
+* [Backport] Support BigDecimal v4 ([#2759](https://github.com/ruby/rbs/pull/2759))
+* Parser/lexer backports ([#2756](https://github.com/ruby/rbs/pull/2756))
+* Merge pull request #2753 from ruby/delete-printf ([#2754](https://github.com/ruby/rbs/pull/2754))
+* Backports ([#2751](https://github.com/ruby/rbs/pull/2751))
+* Merge pull request #2728 from ruby/cgi ([#2747](https://github.com/ruby/rbs/pull/2747))
+* Merge pull request #2729 from ruby/rbs-assert ([#2748](https://github.com/ruby/rbs/pull/2748))
+* Merge pull request #2749 from ruby/fix-test ([#2750](https://github.com/ruby/rbs/pull/2750))
+* Backport RBS file updates ([#2742](https://github.com/ruby/rbs/pull/2742))
+* Backport JSON PRs ([#2740](https://github.com/ruby/rbs/pull/2740))
+* Merge pull request #2718 from ruby/ruby-4 ([#2741](https://github.com/ruby/rbs/pull/2741))
+* [Backport] Move Pathname to core from stdlib ([#2730](https://github.com/ruby/rbs/pull/2730))
+* Backport rdoc 6.16 ([#2722](https://github.com/ruby/rbs/pull/2722))
+* Backport rdoc support ([#2719](https://github.com/ruby/rbs/pull/2719))
+* Backport "Remove sig for IO#{ready?,nread}" ([#2720](https://github.com/ruby/rbs/pull/2720))
+* Backport more pure C parsers ([#2679](https://github.com/ruby/rbs/pull/2679))
+* Backport module name normalization ([#2673](https://github.com/ruby/rbs/pull/2673))
+* Backport pure-C parser ([#2671](https://github.com/ruby/rbs/pull/2671))
+* Fix test failure ([#2672](https://github.com/ruby/rbs/pull/2672))
+
+## 3.9.5 (2025-09-08)
+
+### Signature updates
+
+* Merge pull request #2655 from ruby/silence-string-deprecation ([#2656](https://github.com/ruby/rbs/pull/2656))
+
+### Miscellaneous
+
+* Allows the use of a path list as RBS_SKIP_TESTS ([#2641](https://github.com/ruby/rbs/pull/2641))
+* Suppress to GCC warning with multi-line comment ([#2646](https://github.com/ruby/rbs/pull/2646))
+* Backport to 3.9 ([#2487](https://github.com/ruby/rbs/pull/2487))
+* Use erb instead of set for load path testing ([#2468](https://github.com/ruby/rbs/pull/2468))
+
+## 3.9.4 (2025-05-15)
+
+### Miscellaneous
+
+* Backport test/CI fixes to 3.9 ([#2487](https://github.com/ruby/rbs/pull/2487))
+* Use erb instead of set for load path testing ([#2468](https://github.com/ruby/rbs/pull/2468))
+
+## 3.9.3 (2025-05-09)
+
+### Miscellaneous
+
+* Use erb instead of set for load path testing ([#2468](https://github.com/ruby/rbs/pull/2468))
+
+## 3.9.2 (2025-03-31)
+
+### Library changes
+
+* Change `{}` to `{ 0 }` ([#2354](https://github.com/ruby/rbs/pull/2354))
+
+## 3.9.1 (2025-03-24)
+
+### Miscellaneous
+
+* `did_you_mean` is a default gem ([#2348](https://github.com/ruby/rbs/pull/2348))
+* Skip loading ruby_memcheck ([#2347](https://github.com/ruby/rbs/pull/2347))
+
+## 3.9.0 (2025-03-18)
+
+### Miscellaneous
+
+* Update steep ([#2328](https://github.com/ruby/rbs/pull/2328))
+
+## 3.9.0.pre.2 (2025-03-14)
+
+### Signature updates
+
+* `Hash.new` type ([#2323](https://github.com/ruby/rbs/pull/2323))
+* `Module#define_method` ([#2325](https://github.com/ruby/rbs/pull/2325))
+* `Object#define_singleton_method` ([#2324](https://github.com/ruby/rbs/pull/2324))
+
+### Language updates
+
+* Fix `define_method` method block self type ([#2325](https://github.com/ruby/rbs/pull/2325))
+
+## 3.9.0.pre.1 (2025-03-11)
+
+### Signature updates
+
+* `CGI.escape/unescape_uri_component` ([#2299](https://github.com/ruby/rbs/pull/2299))
+* `Enumerator::Chain` ([#2220](https://github.com/ruby/rbs/pull/2220))
+* `IO.read` ([#2216](https://github.com/ruby/rbs/pull/2216))
+* `IPAddr#netmask` ([#2311](https://github.com/ruby/rbs/pull/2311))
+* `Kernel#gets`, `Kernel#readline`, `Kernel#readlines` ([#2212](https://github.com/ruby/rbs/pull/2212))
+* `Net::HTTP.start` ([#2225](https://github.com/ruby/rbs/pull/2225))
+* `OpenSSL::BN` ([#2267](https://github.com/ruby/rbs/pull/2267))
+* `OpenSSL::PKey::{RSA,DSA,DH}#params` ([#2255](https://github.com/ruby/rbs/pull/2255))
+* `UNIXSocket#send_io`, `UNIXSocket#recv_io` ([#2264](https://github.com/ruby/rbs/pull/2264))
+* `URI.encode/decode_uri_component` ([#2299](https://github.com/ruby/rbs/pull/2299))
+* Rename to reduce top-level interface and type alias ([#2250](https://github.com/ruby/rbs/pull/2250))
+
+### Language updates
+
+* Let class/module alias decls, global decls, and constant decls be annotated ([#2302](https://github.com/ruby/rbs/pull/2302))
+* Add `resolve-type-names: false` magic comment ([#2234](https://github.com/ruby/rbs/pull/2234))
+
+### Library changes
+
+* Remove unused root variable ([#2307](https://github.com/ruby/rbs/pull/2307))
+* Run Valgrind on CI and fix memory leaks ([#2309](https://github.com/ruby/rbs/pull/2309))
+* Add information for VariableDuplicationError ([#2310](https://github.com/ruby/rbs/pull/2310))
+* Reduce Array object allocation during parsing ([#2304](https://github.com/ruby/rbs/pull/2304))
+* No class variable duplication validation ([#2305](https://github.com/ruby/rbs/pull/2305))
+* Keep annotations during type name resolution ([#2303](https://github.com/ruby/rbs/pull/2303))
+* Fix method annotations ([#2301](https://github.com/ruby/rbs/pull/2301))
+* Fix class variable ([#2300](https://github.com/ruby/rbs/pull/2300))
+* Add bundled gems to alumnus  ([#2288](https://github.com/ruby/rbs/pull/2288))
+* Exclude `attr_*` methods from duplicate checks. ([#2294](https://github.com/ruby/rbs/pull/2294))
+* Validate superclass and module-self-type ([#2289](https://github.com/ruby/rbs/pull/2289))
+* Remove case when `rubygems` and `set` ([#2279](https://github.com/ruby/rbs/pull/2279))
+* Check variable duplication ([#2241](https://github.com/ruby/rbs/pull/2241))
+* Validate variable types ([#2237](https://github.com/ruby/rbs/pull/2237))
+* Remove call to `TypeParam#unchecked!` from C parser ([#2256](https://github.com/ruby/rbs/pull/2256))
+* Remove call to `Any#todo!` from C parser ([#2249](https://github.com/ruby/rbs/pull/2249))
+* [rbs/unit_test] Treat nil as a return value ([#2257](https://github.com/ruby/rbs/pull/2257))
+
+### Miscellaneous
+
+* Apply rubocop style to RBS ([#2292](https://github.com/ruby/rbs/pull/2292))
+* Eliminate external HTTP requests on test ([#2253](https://github.com/ruby/rbs/pull/2253))
+* Prevent a warning: the block passed to 'map_type_name' .. may be ignored ([#2248](https://github.com/ruby/rbs/pull/2248))
+* Update ruby version for rubocop ([#2251](https://github.com/ruby/rbs/pull/2251))
+* Drop templates from package ([#2214](https://github.com/ruby/rbs/pull/2214))
+
+## 3.8.1 (2024-12-27)
+
+### Signature updates
+
+* `Ractor.store_if_absent` ([#2206](https://github.com/ruby/rbs/pull/2206))
+* `Time#iso860t1` ([#2207](https://github.com/ruby/rbs/pull/2207))
+* `Time#xmlschema` ([#2207](https://github.com/ruby/rbs/pull/2207))
+
+### Miscellaneous
+
+* Update rubocop-on-rbs ([#2200](https://github.com/ruby/rbs/pull/2200))
+* Update docs based on Ruby 3.4.1 ([#2208](https://github.com/ruby/rbs/pull/2208))
+* Ruby 3.4.1 ([#2206](https://github.com/ruby/rbs/pull/2206))
+
+## 3.8.0 (2024-12-24)
+
+### Signature updates
+
+* `Dir.mktmpdir` ([#2158](https://github.com/ruby/rbs/pull/2158))
+* `File.join` ([#2158](https://github.com/ruby/rbs/pull/2158))
+* `IO#each_line` ([#2151](https://github.com/ruby/rbs/pull/2151))
+* `Kernel#readlines` ([#2151](https://github.com/ruby/rbs/pull/2151))
+* `Ractor.store_if_absent` ([#2198](https://github.com/ruby/rbs/pull/2198))
+* Update docs as of 2024-12-24, 16:13 JST ([#2193](https://github.com/ruby/rbs/pull/2193))
+
+### Library changes
+
+* Adjust capacity of location children ([#2197](https://github.com/ruby/rbs/pull/2197))
+* Should validate self-type on Proc ([#2192](https://github.com/ruby/rbs/pull/2192))
+
+## 3.8.0.pre.1 (2024-12-19)
+
+### Signature updates
+
+* `RubyVM::AbstractSyntaxTree::Location` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `_JsonWrite#flush` ([#2134](https://github.com/ruby/rbs/pull/2134))
+* `Array#fetch_values` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Array#to_csv` ([#2099](https://github.com/ruby/rbs/pull/2099))
+* `Exception#set_backtrace` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Fiber#raise` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `GC.config` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Hash.new` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Kernel#raise` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `MatchData#bytebegin` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `MatchData#byteend` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Pathname#mkpath` ([#2048](https://github.com/ruby/rbs/pull/2048))
+* `Pathname#rmtree` ([#2048](https://github.com/ruby/rbs/pull/2048))
+* `Ractor._require` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Ractor.[]` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Ractor.[]=` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Ractor.main?` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Range#step` ([#1958](https://github.com/ruby/rbs/pull/1958))
+* `RubyVM::AbstractSyntaxTree::Node#locations` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `String#append_as_bytes` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `String#parse_csv` ([#2099](https://github.com/ruby/rbs/pull/2099))
+* `String#scan` ([#2146](https://github.com/ruby/rbs/pull/2146))
+* `Tempfile.create` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Thread#raise` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Time#iso8601` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Time#xmlschema` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `Warning.categories` ([#2189](https://github.com/ruby/rbs/pull/2189))
+* `ZStream#finish` ([#2136](https://github.com/ruby/rbs/pull/2136))
+* Generate docs based on ruby 3.4.0-rc1 ([#2183](https://github.com/ruby/rbs/pull/2183))
+
+### Library changes
+
+* Deprecate `Kernel#Namespace` ([#2123](https://github.com/ruby/rbs/pull/2123))
+* Fix `missing braces around initializer` warning ([#2180](https://github.com/ruby/rbs/pull/2180))
+* Avoid double name resolution ([#2127](https://github.com/ruby/rbs/pull/2127))
+* Remove forward declarations of local variables ([#2132](https://github.com/ruby/rbs/pull/2132))
+* Designated initializers ([#2131](https://github.com/ruby/rbs/pull/2131))
+
+### Miscellaneous
+
+* Update docs with rdoc-6.10.0 ([#2182](https://github.com/ruby/rbs/pull/2182))
+* Update rdoc ([#2160](https://github.com/ruby/rbs/pull/2160))
+* Prepare for ruby 3.4.0 ([#2181](https://github.com/ruby/rbs/pull/2181))
+* Fix typo in `instance` usage example ([#2139](https://github.com/ruby/rbs/pull/2139))
+* Indent `parser_test` code snippets properly ([#2137](https://github.com/ruby/rbs/pull/2137))
+* Bump rbs and steep in /steep ([#2129](https://github.com/ruby/rbs/pull/2129))
+* Un-hardcode repo name in test suite ([#2128](https://github.com/ruby/rbs/pull/2128))
+
+## 3.7.0 (2024-12-05)
+
+### Miscellaneous
+
+* bundle update mutex_m ([#2122](https://github.com/ruby/rbs/pull/2122))
+
+## 3.7.0.pre.1 (2024-12-05)
+
+### Signature updates
+
+* `CGI.accept_charset` ([#2045](https://github.com/ruby/rbs/pull/2045))
+* `IO#readline`, `IO#readlines` ([#2059](https://github.com/ruby/rbs/pull/2059))
+* `Kernel#proc` ([#2036](https://github.com/ruby/rbs/pull/2036))
+* `Kernel#system` ([#2075](https://github.com/ruby/rbs/pull/2075))
+* `Object#to_yaml` ([#2107](https://github.com/ruby/rbs/pull/2107))
+* `OpenSSL::Digest` ([#2108](https://github.com/ruby/rbs/pull/2108))
+* `OpenSSL.base64digest` ([#2078](https://github.com/ruby/rbs/pull/2078))
+* `Process.detach` ([#2083](https://github.com/ruby/rbs/pull/2083))
+
+### Library changes
+
+* Reduce object allocation for record type ([#2118](https://github.com/ruby/rbs/pull/2118))
+* Milestone to graduate stringio from core. ([#2114](https://github.com/ruby/rbs/pull/2114))
+* Mark all internal `parse_` methods as `static` ([#2103](https://github.com/ruby/rbs/pull/2103))
+* Add templating mechanism to automatically generate `.c`/`.h` files ([#2098](https://github.com/ruby/rbs/pull/2098))
+* Remove unused `rbs_unescape_string` declaration ([#2058](https://github.com/ruby/rbs/pull/2058))
+* Fix UntypedFunction does not provide #map_type_name ([#2054](https://github.com/ruby/rbs/pull/2054))
+* Better `instance_eval`/`instance_exec` detection ([#2052](https://github.com/ruby/rbs/pull/2052))
+* Overload annotations ([#2049](https://github.com/ruby/rbs/pull/2049))
+
+#### rbs prototype
+
+* prototype rb: Fix crashed by self::CONST ([#2079](https://github.com/ruby/rbs/pull/2079))
+
+#### rbs collection
+
+* mutex_m support ([#2115](https://github.com/ruby/rbs/pull/2115))
+
+### Miscellaneous
+
+* Use `File.open` with block ([#2119](https://github.com/ruby/rbs/pull/2119))
+* Compile without activesupport ([#2105](https://github.com/ruby/rbs/pull/2105))
+* docs: Add singleton attribute members to syntax.md ([#2090](https://github.com/ruby/rbs/pull/2090))
+* Bundle update rubocop-on-rbs ([#2094](https://github.com/ruby/rbs/pull/2094))
+* `bundle exec` on windows ([#2101](https://github.com/ruby/rbs/pull/2101))
+* Fix typos ([#2097](https://github.com/ruby/rbs/pull/2097))
+* Bundle update json 2.8.2 ([#2095](https://github.com/ruby/rbs/pull/2095))
+* Skip `rbs` gem validation ([#2084](https://github.com/ruby/rbs/pull/2084))
+* Skip PTY_test with Windows platform ([#2055](https://github.com/ruby/rbs/pull/2055))
+* Randomize stdlib test order to uncover hidden assumptions ([#2043](https://github.com/ruby/rbs/pull/2043))
+* Suppress `inline` is not at beginning of declaration for melt_array ([#2050](https://github.com/ruby/rbs/pull/2050))
+* Skip `mkpath` test with 3.4 ([#2053](https://github.com/ruby/rbs/pull/2053))
+
 ## 3.6.1 (2024-10-03)
 
 ### Library changes

@@ -9,9 +9,9 @@ module URI
   # If the first argument responds to the 'open' method, 'open' is called on it
   # with the rest of the arguments.
   #
-  # If the first argument is a string that begins with `(protocol)://`, it is
-  # parsed by URI.parse.  If the parsed object responds to the 'open' method,
-  # 'open' is called on it with the rest of the arguments.
+  # If the first argument is a string that begins with <code>(protocol)://</code>,
+  # it is parsed by URI.parse.  If the parsed object responds to the 'open'
+  # method, 'open' is called on it with the rest of the arguments.
   #
   # Otherwise, Kernel#open is called.
   #
@@ -83,6 +83,51 @@ end
 # :   Tanaka Akira <akr@m17n.org>
 #
 module OpenURI
+  # <!-- rdoc-file=lib/open-uri.rb -->
+  # The version string
+  #
+  VERSION: String
+
+  # <!-- rdoc-file=lib/open-uri.rb -->
+  # Raised on HTTP session failure
+  #
+  class HTTPError < StandardError
+    # <!--
+    #   rdoc-file=lib/open-uri.rb
+    #   - new(message, io)
+    # -->
+    #
+    def initialize: (String message, (StringIO & OpenURI::Meta) io) -> void
+
+    # <!-- rdoc-file=lib/open-uri.rb -->
+    # StringIO having the received data
+    #
+    attr_reader io: StringIO & OpenURI::Meta
+  end
+
+  # <!-- rdoc-file=lib/open-uri.rb -->
+  # Raised on redirection, only occurs when `redirect` option for HTTP is `false`.
+  #
+  class HTTPRedirect < HTTPError
+    # <!--
+    #   rdoc-file=lib/open-uri.rb
+    #   - new(message, io, uri)
+    # -->
+    #
+    def initialize: (String message, (StringIO & OpenURI::Meta) io, URI uri) -> void
+
+    # <!-- rdoc-file=lib/open-uri.rb -->
+    # URI to redirect
+    #
+    attr_reader uri: URI
+  end
+
+  # <!-- rdoc-file=lib/open-uri.rb -->
+  # Raised on too many redirection,
+  #
+  class TooManyRedirects < HTTPError
+  end
+
   # <!-- rdoc-file=lib/open-uri.rb -->
   # Mixin for holding meta-information.
   #
@@ -186,6 +231,7 @@ module OpenURI
     #     When false or nil is given, the environment variables are ignored and
     #     connection will be made to a server directly.
     #
+    #
     # :proxy_http_basic_authentication
     # :   Synopsis:
     #         :proxy_http_basic_authentication =>
@@ -204,6 +250,7 @@ module OpenURI
     #     If :proxy and :proxy_http_basic_authentication is specified, ArgumentError
     #     is raised.
     #
+    #
     # :http_basic_authentication
     # :   Synopsis:
     #         :http_basic_authentication=>[user, password]
@@ -211,6 +258,7 @@ module OpenURI
     #     If :http_basic_authentication is specified, the value should be an array
     #     which contains 2 strings: username and password. It is used for HTTP Basic
     #     authentication defined by RFC 2617.
+    #
     #
     # :content_length_proc
     # :   Synopsis:
@@ -225,6 +273,7 @@ module OpenURI
     #
     #     When expected content length is unknown, the procedure is called with nil.
     #      This happens when the HTTP response has no Content-Length header.
+    #
     #
     # :progress_proc
     # :   Synopsis:
@@ -253,12 +302,14 @@ module OpenURI
     #             pbar.set s if pbar
     #           }) {|f| ... }
     #
+    #
     # :read_timeout
     # :   Synopsis:
     #         :read_timeout=>nil     (no timeout)
     #         :read_timeout=>10      (10 second)
     #
     #     :read_timeout option specifies a timeout of read for http connections.
+    #
     #
     # :open_timeout
     # :   Synopsis:
@@ -267,6 +318,7 @@ module OpenURI
     #
     #     :open_timeout option specifies a timeout of open for http connections.
     #
+    #
     # :ssl_ca_cert
     # :   Synopsis:
     #         :ssl_ca_cert=>filename or an Array of filenames
@@ -274,11 +326,13 @@ module OpenURI
     #     :ssl_ca_cert is used to specify CA certificate for SSL. If it is given,
     #     default certificates are not used.
     #
+    #
     # :ssl_verify_mode
     # :   Synopsis:
     #         :ssl_verify_mode=>mode
     #
     #     :ssl_verify_mode is used to specify openssl verify mode.
+    #
     #
     # :ssl_min_version
     # :   Synopsis:
@@ -287,6 +341,7 @@ module OpenURI
     #     :ssl_min_version option specifies the minimum allowed SSL/TLS protocol
     #     version.  See also OpenSSL::SSL::SSLContext#min_version=.
     #
+    #
     # :ssl_max_version
     # :   Synopsis:
     #         :ssl_max_version=>:TLS1_2
@@ -294,23 +349,65 @@ module OpenURI
     #     :ssl_max_version option specifies the maximum allowed SSL/TLS protocol
     #     version.  See also OpenSSL::SSL::SSLContext#max_version=.
     #
+    #
     # :ftp_active_mode
     # :   Synopsis:
     #         :ftp_active_mode=>bool
     #
-    #     `:ftp_active_mode => true` is used to make ftp active mode. Ruby 1.9 uses
-    #     passive mode by default. Note that the active mode is default in Ruby 1.8
-    #     or prior.
+    #     <code>:ftp_active_mode => true</code> is used to make ftp active mode.
+    #     Ruby 1.9 uses passive mode by default. Note that the active mode is
+    #     default in Ruby 1.8 or prior.
+    #
     #
     # :redirect
     # :   Synopsis:
     #         :redirect=>bool
     #
-    #     `:redirect` is true by default.  `:redirect => false` is used to disable
-    #     all HTTP redirects.
+    #     <code>:redirect</code> is true by default.  <code>:redirect =>
+    #     false</code> is used to disable all HTTP redirects.
     #
     #     OpenURI::HTTPRedirect exception raised on redirection. Using `true` also
     #     means that redirections between http and ftp are permitted.
+    #
+    #
+    # :max_redirects
+    # :   Synopsis:
+    #         :max_redirects=>int
+    #
+    #     Number of HTTP redirects allowed before OpenURI::TooManyRedirects is
+    #     raised. The default is 64.
+    #
+    #
+    # :request_specific_fields
+    # :   Synopsis:
+    #         :request_specific_fields => {}
+    #         :request_specific_fields => lambda {|url| ...}
+    #
+    #     :request_specific_fields option allows specifying custom header fields
+    #     that are sent with the HTTP request. It can be passed as a Hash or a Proc
+    #     that gets evaluated on each request and returns a Hash of header fields.
+    #
+    #     If a Hash is provided, it specifies the headers only for the initial
+    #     request and these headers will not be sent on redirects.
+    #
+    #     If a Proc is provided, it will be executed for each request including
+    #     redirects, allowing dynamic header customization based on the request URL.
+    #     It is important that the Proc returns a Hash. And this Hash specifies the
+    #     headers to be sent with the request.
+    #
+    #     For Example with Hash
+    #         URI.open("http://...",
+    #                  request_specific_fields: {"Authorization" => "token dummy"}) {|f| ... }
+    #
+    #     For Example with Proc:
+    #         URI.open("http://...",
+    #                  request_specific_fields: lambda { |uri|
+    #                    if uri.host == "example.com"
+    #                      {"Authorization" => "token dummy"}
+    #                    else
+    #                      {}
+    #                    end
+    #                  }) {|f| ... }
     #
     def open: (*untyped) -> IO
             | [T] (*untyped) { (IO) -> T } -> T

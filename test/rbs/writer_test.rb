@@ -41,6 +41,37 @@ module C = D
     SIG
   end
 
+  def test_annotated_decl
+    assert_writer <<-SIG
+%a{deprecated}
+FOO: Integer
+
+%a{deprecated}
+$foo: Integer
+
+# Alias of B.
+%a{deprecated}
+class A = B
+
+# Alias of D.
+%a{deprecated}
+module C = D
+
+module Foo
+  %a{deprecated}
+  FOO: Integer
+
+  # Alias of B.
+  %a{deprecated}
+  class A = B
+
+  # Alias of D.
+  %a{deprecated}
+  module C = D
+end
+    SIG
+  end
+
   def test_class_decl
     assert_writer <<-SIG
 class Foo::Bar[X] < Array[String]
@@ -328,6 +359,62 @@ end
     assert_writer <<-SIG
 class Foo
   attr_reader name: __todo__
+end
+    SIG
+  end
+
+  def test_magic_comment
+    assert_writer <<-SIG
+# resolve-type-names: false
+
+class Foo
+end
+    SIG
+
+    assert_writer <<-SIG
+# resolve-type-names: false
+
+use String as S
+
+type s = S
+    SIG
+  end
+
+  def test_magic_comment_with_additional_new_line
+    result = format(<<-SIG)
+# resolve-type-names: false
+# Class Foo is something...
+class Foo
+end
+    SIG
+
+    assert_equal <<-SIG, result
+# resolve-type-names: false
+
+# Class Foo is something...
+class Foo
+end
+    SIG
+  end
+
+  def test_magic_comment_with_additional_new_line2
+    result = format(<<-SIG)
+# resolve-type-names: false
+class Foo
+end
+    SIG
+
+    assert_equal <<-SIG, result
+# resolve-type-names: false
+
+class Foo
+end
+    SIG
+  end
+
+  def test_module_decl_singleton_self_types
+    assert_writer <<-SIG
+module X : singleton(Foo), singleton(Bar), _Each
 end
     SIG
   end

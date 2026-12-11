@@ -53,7 +53,6 @@ class UDPSocket < IPSocket
   # *   `outbuf` - destination String buffer
   # *   `options` - keyword hash, supporting `exception: false`
   #
-  #
   # ### Example
   #     require 'socket'
   #     s1 = UDPSocket.new
@@ -82,12 +81,14 @@ class UDPSocket < IPSocket
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # recvfrom_nonblock should not raise an IO::WaitReadable exception, but return
-  # the symbol `:wait_readable` instead.
+  # the symbol <code>:wait_readable</code> instead.
   #
   # ### See
   # *   Socket#recvfrom
   #
-  def recvfrom_nonblock: (Integer len, ?Integer flag, ?String outbuf, ?exception: boolish) -> [ String, [ String, Integer, String, String ] ]
+  def recvfrom_nonblock: (Integer len, ?Integer flag, ?String outbuf) -> [ String, [ String, Integer, String, String ] ]
+                       | (Integer len, ?Integer flag, ?String outbuf, exception: true) -> [ String, [ String, Integer, String, String ] ]
+                       | (Integer len, ?Integer flag, ?String outbuf, exception: false) -> ([ String, [ String, Integer, String, String ] ] | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/udpsocket.c

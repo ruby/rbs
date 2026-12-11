@@ -2,11 +2,7 @@
 # UNIXSocket represents a UNIX domain stream client socket.
 #
 class UNIXSocket < BasicSocket
-  # <!--
-  #   rdoc-file=ext/socket/unixsocket.c
-  #   - UNIXSocket.pair([type [, protocol]])       => [unixsocket1, unixsocket2]
-  #   - UNIXSocket.socketpair([type [, protocol]]) => [unixsocket1, unixsocket2]
-  # -->
+  # <!-- rdoc-file=ext/socket/unixsocket.c -->
   # Creates a pair of sockets connected to each other.
   #
   # *type* should be a socket type such as: :STREAM, :DGRAM, :RAW, etc.
@@ -104,7 +100,9 @@ class UNIXSocket < BasicSocket
   #
   # *mode* is the same as the argument passed to IO.for_fd
   #
-  def recv_io: (?singleton(BasicSocket), ?String mode) -> BasicSocket
+  def recv_io: () -> IO
+             | (singleton(Integer)?) -> Integer
+             | [T] (IO::_ForFd[T], ?untyped mode) -> T
 
   # <!--
   #   rdoc-file=ext/socket/unixsocket.c
@@ -151,7 +149,7 @@ class UNIXSocket < BasicSocket
   #
   # *io* may be any kind of IO object or integer file descriptor.
   #
-  def send_io: (BasicSocket | Integer) -> void
+  def send_io: (IO | Integer) -> void
 
   private
 

@@ -7,9 +7,9 @@
 # classes in the Ruby standard library are also subclasses of IO; these include
 # TCPSocket and UDPSocket.
 #
-# The global constant ARGF (also accessible as `$<`) provides an IO-like stream
-# that allows access to all file paths found in ARGV (or found in STDIN if ARGV
-# is empty). ARGF is not itself a subclass of IO.
+# The global constant ARGF (also accessible as <code>$<</code>) provides an
+# IO-like stream that allows access to all file paths found in ARGV (or found in
+# STDIN if ARGV is empty). ARGF is not itself a subclass of IO.
 #
 # Class StringIO provides an IO-like stream that handles a String. StringIO is
 # not itself a subclass of IO.
@@ -21,7 +21,6 @@
 # *   $stderr.
 # *   Instances of class File.
 #
-#
 # An instance of IO may be created using:
 #
 # *   IO.new: returns a new IO object for the given integer file descriptor.
@@ -31,7 +30,6 @@
 # *   Kernel#open: Returns a new IO object connected to a given source: stream,
 #     file, or subprocess.
 #
-#
 # Like a File stream, an IO stream has:
 #
 # *   A read/write mode, which may be read-only, write-only, or read/write; see
@@ -39,7 +37,6 @@
 # *   A data mode, which may be text-only or binary; see [Data
 #     Mode](rdoc-ref:File@Data+Mode).
 # *   Internal and external encodings; see [Encodings](rdoc-ref:File@Encodings).
-#
 #
 # And like other IO streams, it has:
 #
@@ -49,11 +46,10 @@
 #     from the position mentioned above); see [Line
 #     Number](rdoc-ref:IO@Line+Number).
 #
+# ## Extension <code>io/console</code>
 #
-# ## Extension `io/console`
-#
-# Extension `io/console` provides numerous methods for interacting with the
-# console; requiring it adds numerous methods to class IO.
+# Extension <code>io/console</code> provides numerous methods for interacting
+# with the console; requiring it adds numerous methods to class IO.
 #
 # ## Example Files
 #
@@ -90,24 +86,23 @@
 # A number of IO methods accept optional keyword arguments that determine how a
 # new stream is to be opened:
 #
-# *   `:mode`: Stream mode.
-# *   `:flags`: Integer file open flags; If `mode` is also given, the two are
-#     bitwise-ORed.
-# *   `:external_encoding`: External encoding for the stream.
-# *   `:internal_encoding`: Internal encoding for the stream. `'-'` is a synonym
-#     for the default internal encoding. If the value is `nil` no conversion
-#     occurs.
-# *   `:encoding`: Specifies external and internal encodings as
-#     `'extern:intern'`.
-# *   `:textmode`: If a truthy value, specifies the mode as text-only, binary
-#     otherwise.
-# *   `:binmode`: If a truthy value, specifies the mode as binary, text-only
-#     otherwise.
-# *   `:autoclose`: If a truthy value, specifies that the `fd` will close when
-#     the stream closes; otherwise it remains open.
-# *   `:path:` If a string value is provided, it is used in #inspect and is
-#     available as #path method.
-#
+# *   <code>:mode</code>: Stream mode.
+# *   <code>:flags</code>: Integer file open flags; If `mode` is also given, the
+#     two are bitwise-ORed.
+# *   <code>:external_encoding</code>: External encoding for the stream.
+# *   <code>:internal_encoding</code>: Internal encoding for the stream.
+#     <code>'-'</code> is a synonym for the default internal encoding. If the
+#     value is `nil` no conversion occurs.
+# *   <code>:encoding</code>: Specifies external and internal encodings as
+#     <code>'extern:intern'</code>.
+# *   <code>:textmode</code>: If a truthy value, specifies the mode as
+#     text-only, binary otherwise.
+# *   <code>:binmode</code>: If a truthy value, specifies the mode as binary,
+#     text-only otherwise.
+# *   <code>:autoclose</code>: If a truthy value, specifies that the `fd` will
+#     close when the stream closes; otherwise it remains open.
+# *   <code>:path:</code> If a string value is provided, it is used in #inspect
+#     and is available as #path method.
 #
 # Also available are the options offered in String#encode, which may control
 # conversion between external and internal encoding.
@@ -122,7 +117,6 @@
 # *   IO#write: Writes zero or more strings to the stream; each given object
 #     that is not already a string is converted via `to_s`.
 #
-#
 # ### Position
 #
 # An IO stream has a nonnegative integer *position*, which is the byte offset at
@@ -130,10 +124,13 @@
 # line number zero); method `rewind` resets the position (and line number) to
 # zero.
 #
+# These methods discard [buffers](rdoc-ref:IO@Buffering) and the
+# Encoding::Converter instances used for that IO.
+#
 # The relevant methods:
 #
-# *   IO#tell (aliased as `#pos`): Returns the current position (in bytes) in
-#     the stream.
+# *   IO#tell (aliased as <code>#pos</code>): Returns the current position (in
+#     bytes) in the stream.
 # *   IO#pos=: Sets the position of the stream to a given integer `new_position`
 #     (in bytes).
 # *   IO#seek: Sets the position of the stream to a given integer `offset` (in
@@ -141,7 +138,6 @@
 #     end, or current position).
 # *   IO#rewind: Positions the stream at the beginning (also resetting the line
 #     number).
-#
 #
 # ### Open and Closed Streams
 #
@@ -158,14 +154,12 @@
 # *   IO#close_write: Closes the stream for writing.
 # *   IO#closed?: Returns whether the stream is closed.
 #
-#
 # ### End-of-Stream
 #
 # You can query whether a stream is positioned at its end:
 #
-# *   IO#eof? (also aliased as `#eof`): Returns whether the stream is at
-#     end-of-stream.
-#
+# *   IO#eof? (also aliased as <code>#eof</code>): Returns whether the stream is
+#     at end-of-stream.
 #
 # You can reposition to end-of-stream by using method IO#seek:
 #
@@ -184,58 +178,62 @@
 #
 # ## Line IO
 #
-# You can read an IO stream line-by-line using these methods:
+# Class IO supports line-oriented [input](rdoc-ref:IO@Line+Input) and
+# [output](rdoc-ref:IO@Line+Output)
+#
+# ### Line Input
+#
+# Class IO supports line-oriented input for [files](rdoc-ref:IO@File+Line+Input)
+# and [IO streams](rdoc-ref:IO@Stream+Line+Input)
+#
+# #### File Line Input
+#
+# You can read lines from a file using these methods:
+#
+# *   IO.foreach: Reads each line and passes it to the given block.
+# *   IO.readlines: Reads and returns all lines in an array.
+#
+# For each of these methods:
+#
+# *   You can specify [open options](rdoc-ref:IO@Open+Options).
+# *   Line parsing depends on the effective *line separator*; see [Line
+#     Separator](rdoc-ref:IO@Line+Separator).
+# *   The length of each returned line depends on the effective *line limit*;
+#     see [Line Limit](rdoc-ref:IO@Line+Limit).
+#
+# #### Stream Line Input
+#
+# You can read lines from an IO stream using these methods:
 #
 # *   IO#each_line: Reads each remaining line, passing it to the given block.
 # *   IO#gets: Returns the next line.
 # *   IO#readline: Like #gets, but raises an exception at end-of-stream.
 # *   IO#readlines: Returns all remaining lines in an array.
 #
+# For each of these methods:
 #
-# Each of these reader methods accepts:
-#
-# *   An optional line separator, `sep`; see [Line
+# *   Reading may begin mid-line, depending on the stream's *position*; see
+#     [Position](rdoc-ref:IO@Position).
+# *   Line parsing depends on the effective *line separator*; see [Line
 #     Separator](rdoc-ref:IO@Line+Separator).
-# *   An optional line-size limit, `limit`; see [Line
-#     Limit](rdoc-ref:IO@Line+Limit).
+# *   The length of each returned line depends on the effective *line limit*;
+#     see [Line Limit](rdoc-ref:IO@Line+Limit).
 #
+# ##### Line Separator
 #
-# For each of these reader methods, reading may begin mid-line, depending on the
-# stream's position; see [Position](rdoc-ref:IO@Position):
+# Each of the [line input methods](rdoc-ref:IO@Line+Input) uses a *line
+# separator*: the string that determines what is considered a line; it is
+# sometimes called the *input record separator*.
 #
-#     f = File.new('t.txt')
-#     f.pos = 27
-#     f.each_line {|line| p line }
-#     f.close
+# The default line separator is taken from global variable <code>$/</code>,
+# whose initial value is <code>"\n"</code>.
 #
-# Output:
-#
-#     "rth line\n"
-#     "Fifth line\n"
-#
-# You can write to an IO stream line-by-line using this method:
-#
-# *   IO#puts: Writes objects to the stream.
-#
-#
-# ### Line Separator
-#
-# Each of these methods uses a *line separator*, which is the string that
-# delimits lines:
-#
-# *   IO.foreach.
-# *   IO.readlines.
-# *   IO#each_line.
-# *   IO#gets.
-# *   IO#readline.
-# *   IO#readlines.
-#
-#
-# The default line separator is the given by the global variable `$/`, whose
-# value is by default `"\n"`. The line to be read next is all data from the
-# current position to the next line separator:
+# Generally, the line to be read next is all data from the current
+# [position](rdoc-ref:IO@Position) to the next line separator (but see [Special
+# Line Separator Values](rdoc-ref:IO@Special+Line+Separator+Values)):
 #
 #     f = File.new('t.txt')
+#     # Method gets with no sep argument returns the next line, according to $/.
 #     f.gets # => "First line\n"
 #     f.gets # => "Second line\n"
 #     f.gets # => "\n"
@@ -243,7 +241,7 @@
 #     f.gets # => "Fifth line\n"
 #     f.close
 #
-# You can specify a different line separator:
+# You can use a different line separator by passing argument `sep`:
 #
 #     f = File.new('t.txt')
 #     f.gets('l')   # => "First l"
@@ -252,40 +250,45 @@
 #     f.gets        # => "e\n"
 #     f.close
 #
-# There are two special line separators:
+# Or by setting global variable <code>$/</code>:
 #
-# *   `nil`: The entire stream is read into a single string:
+#     f = File.new('t.txt')
+#     $/ = 'l'
+#     f.gets # => "First l"
+#     f.gets # => "ine\nSecond l"
+#     f.gets # => "ine\n\nFourth l"
+#     f.close
+#
+# ##### Special Line Separator Values
+#
+# Each of the [line input methods](rdoc-ref:IO@Line+Input) accepts two special
+# values for parameter `sep`:
+#
+# *   `nil`: The entire stream is to be read ("slurped") into a single string:
 #
 #         f = File.new('t.txt')
 #         f.gets(nil) # => "First line\nSecond line\n\nFourth line\nFifth line\n"
 #         f.close
 #
-# *   `''` (the empty string): The next "paragraph" is read (paragraphs being
-#     separated by two consecutive line separators):
+# *   <code>''</code> (the empty string): The next "paragraph" is to be read
+#     (paragraphs being separated by two consecutive line separators):
 #
 #         f = File.new('t.txt')
 #         f.gets('') # => "First line\nSecond line\n\n"
 #         f.gets('') # => "Fourth line\nFifth line\n"
 #         f.close
 #
+# ##### Line Limit
 #
-# ### Line Limit
+# Each of the [line input methods](rdoc-ref:IO@Line+Input) uses an integer *line
+# limit*, which restricts the number of bytes that may be returned. (A
+# multi-byte character will not be split, and so a returned line may be slightly
+# longer than the limit).
 #
-# Each of these methods uses a *line limit*, which specifies that the number of
-# bytes returned may not be (much) longer than the given `limit`;
+# The default limit value is <code>-1</code>; any negative limit value means
+# that there is no limit.
 #
-# *   IO.foreach.
-# *   IO.readlines.
-# *   IO#each_line.
-# *   IO#gets.
-# *   IO#readline.
-# *   IO#readlines.
-#
-#
-# A multi-byte character will not be split, and so a line may be slightly longer
-# than the given limit.
-#
-# If `limit` is not given, the line is determined only by `sep`.
+# If there is no limit, the line is determined only by `sep`.
 #
 #     # Text with 1-byte characters.
 #     File.open('t.txt') {|f| f.gets(1) }  # => "F"
@@ -303,39 +306,34 @@
 #     File.open('t.rus') {|f| f.gets(3).size } # => 2
 #     File.open('t.rus') {|f| f.gets(4).size } # => 2
 #
-# ### Line Separator and Line Limit
+# ##### Line Separator and Line Limit
 #
 # With arguments `sep` and `limit` given, combines the two behaviors:
 #
 # *   Returns the next line as determined by line separator `sep`.
-# *   But returns no more bytes than are allowed by the limit.
-#
+# *   But returns no more bytes than are allowed by the limit `limit`.
 #
 # Example:
 #
 #     File.open('t.txt') {|f| f.gets('li', 20) } # => "First li"
 #     File.open('t.txt') {|f| f.gets('li', 2) }  # => "Fi"
 #
-# ### Line Number
+# ##### Line Number
 #
-# A readable IO stream has a non-negative integer *line number*.
-#
-# The relevant methods:
+# A readable IO stream has a non-negative integer *line number*:
 #
 # *   IO#lineno: Returns the line number.
 # *   IO#lineno=: Resets and returns the line number.
 #
-#
 # Unless modified by a call to method IO#lineno=, the line number is the number
-# of lines read by certain line-oriented methods, according to the given line
-# separator `sep`:
+# of lines read by certain line-oriented methods, according to the effective
+# [line separator](rdoc-ref:IO@Line+Separator):
 #
 # *   IO.foreach: Increments the line number on each call to the block.
 # *   IO#each_line: Increments the line number on each call to the block.
 # *   IO#gets: Increments the line number.
 # *   IO#readline: Increments the line number.
 # *   IO#readlines: Increments the line number for each line read.
-#
 #
 # A new stream is initially has line number zero (and position zero); method
 # `rewind` resets the line number (and position) to zero:
@@ -387,10 +385,10 @@
 #     f.lineno # => 1001
 #     f.close
 #
-# Associated with the line number is the global variable `$.`:
+# Associated with the line number is the global variable <code>$.</code>:
 #
-# *   When a stream is opened, `$.` is not set; its value is left over from
-#     previous activity in the process:
+# *   When a stream is opened, <code>$.</code> is not set; its value is left
+#     over from previous activity in the process:
 #
 #         $. = 41
 #         f = File.new('t.txt')
@@ -398,7 +396,8 @@
 #         # => 41
 #         f.close
 #
-# *   When a stream is read, `$.` is set to the line number for that stream:
+# *   When a stream is read, <code>$.</code> is set to the line number for that
+#     stream:
 #
 #         f0 = File.new('t.txt')
 #         f1 = File.new('t.dat')
@@ -409,7 +408,7 @@
 #         f0.close
 #         f1.close
 #
-# *   Methods IO#rewind and IO#seek do not affect `$.`:
+# *   Methods IO#rewind and IO#seek do not affect <code>$.</code>:
 #
 #         f = File.new('t.txt')
 #         f.readlines # => ["First line\n", "Second line\n", "\n", "Fourth line\n", "Fifth line\n"]
@@ -419,6 +418,11 @@
 #         $.          # => 5
 #         f.close
 #
+# ### Line Output
+#
+# You can write to an IO stream line-by-line using this method:
+#
+# *   IO#puts: Writes objects to the stream.
 #
 # ## Character IO
 #
@@ -442,14 +446,12 @@
 # *   IO#each_byte: Reads each remaining byte in the stream, passing the byte to
 #     the given block.
 #
-#
 # ## Codepoint IO
 #
 # You can process an IO stream codepoint-by-codepoint:
 #
 # *   IO#each_codepoint: Reads each remaining codepoint, passing it to the given
 #     block.
-#
 #
 # ## What's Here
 #
@@ -458,7 +460,6 @@
 # *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
 # *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
 #     provides dozens of additional methods.
-#
 #
 # Here, class IO provides methods that are useful for:
 #
@@ -473,7 +474,6 @@
 # *   [Low-Level Access](rdoc-ref:IO@Low-Level+Access)
 # *   [Other](rdoc-ref:IO@Other)
 #
-#
 # ### Creating
 #
 # *   ::new (aliased as ::for_fd): Creates and returns a new IO object for the
@@ -483,7 +483,6 @@
 # *   ::popen: Creates an IO object to interact with a subprocess.
 # *   ::select: Selects which given IO instances are ready for reading, writing,
 #     or have pending exceptions.
-#
 #
 # ### Reading
 #
@@ -511,7 +510,6 @@
 # *   #readlines: Returns an array of all lines read read from `self`.
 # *   #readpartial: Returns up to the given number of bytes from `self`.
 #
-#
 # ### Writing
 #
 # *   ::binwrite: Writes the given string to the file at the given filepath, in
@@ -528,7 +526,6 @@
 # *   #write_nonblock: Writes one or more given strings to `self` in
 #     non-blocking mode.
 #
-#
 # ### Positioning
 #
 # *   #lineno: Returns the current line number in `self`.
@@ -538,7 +535,6 @@
 # *   #reopen: Reassociates `self` with a new or existing IO stream.
 # *   #rewind: Positions `self` to the beginning of input.
 # *   #seek: Sets the offset for `self` relative to given position.
-#
 #
 # ### Iterating
 #
@@ -552,7 +548,6 @@
 # *   #each_codepoint: Calls the given block with each successive codepoint in
 #     `self` as an integer.
 #
-#
 # ### Settings
 #
 # *   #autoclose=: Sets whether `self` auto-closes.
@@ -565,7 +560,6 @@
 # *   #set_encoding_by_bom: Sets the encoding for `self`, based on its Unicode
 #     byte-order-mark.
 # *   #sync=: Sets the sync-mode to the given value.
-#
 #
 # ### Querying
 #
@@ -584,7 +578,6 @@
 # *   #sync: Returns whether `self` is in sync-mode.
 # *   #tty? (aliased as #isatty): Returns whether `self` is a terminal.
 #
-#
 # ### Buffering
 #
 # *   #fdatasync: Immediately writes all buffered data in `self` to disk.
@@ -594,7 +587,6 @@
 #     disk.
 # *   #ungetbyte: Prepends buffer for `self` with given integer byte or string.
 # *   #ungetc: Prepends buffer for `self` with given string.
-#
 #
 # ### Low-Level Access
 #
@@ -610,7 +602,6 @@
 #     low-level read.
 # *   #sysseek: Sets the offset for `self`.
 # *   #syswrite: Writes the given string to `self` using a low-level write.
-#
 #
 # ### Other
 #
@@ -660,19 +651,19 @@ class IO < Object
   # *   `len`: The number of bytes to be accessed; if `len` is zero, or is larger
   #     than the number of bytes remaining, all remaining bytes will be accessed.
   #
-  #
   # Argument `advice` is one of the following symbols:
   #
-  # *   `:normal`: The application has no advice to give about its access pattern
-  #     for the specified data. If no advice is given for an open file, this is
-  #     the default assumption.
-  # *   `:sequential`: The application expects to access the specified data
-  #     sequentially (with lower offsets read before higher ones).
-  # *   `:random`: The specified data will be accessed in random order.
-  # *   `:noreuse`: The specified data will be accessed only once.
-  # *   `:willneed`: The specified data will be accessed in the near future.
-  # *   `:dontneed`: The specified data will not be accessed in the near future.
-  #
+  # *   <code>:normal</code>: The application has no advice to give about its
+  #     access pattern for the specified data. If no advice is given for an open
+  #     file, this is the default assumption.
+  # *   <code>:sequential</code>: The application expects to access the specified
+  #     data sequentially (with lower offsets read before higher ones).
+  # *   <code>:random</code>: The specified data will be accessed in random order.
+  # *   <code>:noreuse</code>: The specified data will be accessed only once.
+  # *   <code>:willneed</code>: The specified data will be accessed in the near
+  #     future.
+  # *   <code>:dontneed</code>: The specified data will not be accessed in the
+  #     near future.
   #
   # Not implemented on all platforms.
   #
@@ -736,8 +727,11 @@ class IO < Object
   # If the stream is open for writing, flushes any buffered writes to the
   # operating system before closing.
   #
-  # If the stream was opened by IO.popen, sets global variable `$?` (child exit
-  # status).
+  # If the stream was opened by IO.popen, sets global variable <code>$?</code>
+  # (child exit status).
+  #
+  # It is not an error to close an IO object that has already been closed. It just
+  # returns nil.
   #
   # Example:
   #
@@ -799,7 +793,7 @@ class IO < Object
   # and Closed Streams](rdoc-ref:IO@Open+and+Closed+Streams).
   #
   # If the stream was opened by IO.popen and is also closed for writing, sets
-  # global variable `$?` (child exit status).
+  # global variable <code>$?</code> (child exit status).
   #
   # Example:
   #
@@ -833,7 +827,7 @@ class IO < Object
   # Flushes any buffered writes to the operating system before closing.
   #
   # If the stream was opened by IO.popen and is also closed for reading, sets
-  # global variable `$?` (child exit status).
+  # global variable <code>$?</code> (child exit status).
   #
   #     IO.popen('ruby', 'r+') do |pipe|
   #       puts pipe.closed?
@@ -980,6 +974,17 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
+  #   - external_encoding -> encoding or nil
+  # -->
+  # Returns the Encoding object that represents the encoding of the stream, or
+  # `nil` if the stream is in write mode and no encoding is specified.
+  #
+  # See [Encodings](rdoc-ref:File@Encodings).
+  #
+  def external_encoding: () -> Encoding?
+
+  # <!--
+  #   rdoc-file=io.c
   #   - fcntl(integer_cmd, argument) -> integer
   # -->
   # Invokes Posix system call [fcntl(2)](https://linux.die.net/man/2/fcntl), which
@@ -992,15 +997,15 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def fcntl: (Integer integer_cmd, String | Integer argument) -> Integer
+  def fcntl: (Integer integer_cmd, ?String | Integer argument) -> Integer
 
   # <!--
   #   rdoc-file=io.c
   #   - fdatasync -> 0
   # -->
   # Immediately writes to disk all data buffered in the stream, via the operating
-  # system's: `fdatasync(2)`, if supported, otherwise via `fsync(2)`, if
-  # supported; otherwise raises an exception.
+  # system's: <code>fdatasync(2)</code>, if supported, otherwise via
+  # <code>fsync(2)</code>, if supported; otherwise raises an exception.
   #
   def fdatasync: () -> Integer?
 
@@ -1035,7 +1040,7 @@ class IO < Object
   #   - fsync -> 0
   # -->
   # Immediately writes to disk all data buffered in the stream, via the operating
-  # system's `fsync(2)`.
+  # system's <code>fsync(2)</code>.
   #
   # Note this difference:
   #
@@ -1045,8 +1050,8 @@ class IO < Object
   # *   IO#fsync: Ensures both that data is flushed from internal buffers, and
   #     that data is written to disk.
   #
-  #
-  # Raises an exception if the operating system does not support `fsync(2)`.
+  # Raises an exception if the operating system does not support
+  # <code>fsync(2)</code>.
   #
   def fsync: () -> Integer?
 
@@ -1092,11 +1097,11 @@ class IO < Object
   #   - gets(limit, chomp: false)      -> string or nil
   #   - gets(sep, limit, chomp: false) -> string or nil
   # -->
-  # Reads and returns a line from the stream; assigns the return value to `$_`.
-  # See [Line IO](rdoc-ref:IO@Line+IO).
+  # Reads and returns a line from the stream; assigns the return value to
+  # <code>$_</code>. See [Line IO](rdoc-ref:IO@Line+IO).
   #
   # With no arguments given, returns the next line as determined by line separator
-  # `$/`, or `nil` if none:
+  # <code>$/</code>, or `nil` if none:
   #
   #     f = File.open('t.txt')
   #     f.gets # => "First line\n"
@@ -1136,12 +1141,8 @@ class IO < Object
   #     File.open('t.txt') {|f| f.gets(11) } # => "First line\n"
   #     File.open('t.txt') {|f| f.gets(12) } # => "First line\n"
   #
-  # With arguments `sep` and `limit` given, combines the two behaviors:
-  #
-  # *   Returns the next line as determined by line separator `sep`, or `nil` if
-  #     none.
-  # *   But returns no more bytes than are allowed by the limit.
-  #
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted:
@@ -1156,7 +1157,7 @@ class IO < Object
   #     f.gets(chomp: true) # => nil
   #     f.close
   #
-  def gets: (string? sep, ?int limit, ?chomp: boolish) -> String?
+  def gets: (string? sep, ?int? limit, ?chomp: boolish) -> String?
           | (?int limit, ?chomp: boolish) -> String?
 
   # <!--
@@ -1193,13 +1194,12 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  #
   # Examples:
   #
   #     IO.new(fd, internal_encoding: nil) # => #<IO:fd 3>
   #     IO.new(fd, autoclose: true)        # => #<IO:fd 3>
   #
-  def initialize: ( int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> void
+  def initialize: ( int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -1222,7 +1222,7 @@ class IO < Object
   #
   # See [Encodings](rdoc-ref:File@Encodings).
   #
-  def internal_encoding: () -> Encoding
+  def internal_encoding: () -> Encoding?
 
   # <!--
   #   rdoc-file=io.c
@@ -1240,6 +1240,24 @@ class IO < Object
   # Not implemented on all platforms.
   #
   def ioctl: (Integer integer_cmd, String | Integer argument) -> Integer
+
+  # <!--
+  #   rdoc-file=ext/etc/etc.c
+  #   - pathconf(name)       ->  Integer
+  # -->
+  # Returns pathname configuration variable using fpathconf().
+  #
+  # *name* should be a constant under `Etc` which begins with `PC_`.
+  #
+  # The return value is an integer or nil. nil means indefinite limit.
+  # (fpathconf() returns -1 but errno is not set.)
+  #
+  #     require 'etc'
+  #     IO.pipe {|r, w|
+  #       p w.pathconf(Etc::PC_PIPE_BUF) #=> 4096
+  #     }
+  #
+  def pathconf: (Integer name) -> Integer?
 
   # <!--
   #   rdoc-file=io.c
@@ -1271,7 +1289,7 @@ class IO < Object
   # Sets and returns the line number for the stream; see [Line
   # Number](rdoc-ref:IO@Line+Number).
   #
-  def lineno=: (Integer integer) -> Integer
+  def lineno=: [T < _ToInt] (T integer) -> T
 
   # <!--
   #   rdoc-file=io.c
@@ -1307,7 +1325,7 @@ class IO < Object
   #     In child, pid is 26209
   #     In parent, child pid is 26209
   #
-  def pid: () -> Integer
+  def pid: () -> Integer?
 
   # <!--
   #   rdoc-file=io.c
@@ -1331,16 +1349,15 @@ class IO < Object
   #   - print(*objects) -> nil
   # -->
   # Writes the given objects to the stream; returns `nil`. Appends the output
-  # record separator `$OUTPUT_RECORD_SEPARATOR` (`$\`), if it is not `nil`. See
-  # [Line IO](rdoc-ref:IO@Line+IO).
+  # record separator <code>$OUTPUT_RECORD_SEPARATOR</code> (<code>$\</code>), if
+  # it is not `nil`. See [Line IO](rdoc-ref:IO@Line+IO).
   #
   # With argument `objects` given, for each object:
   #
   # *   Converts via its method `to_s` if not a string.
   # *   Writes to the stream.
   # *   If not the last object, writes the output field separator
-  #     `$OUTPUT_FIELD_SEPARATOR` (`$,`) if it is not `nil`.
-  #
+  #     <code>$OUTPUT_FIELD_SEPARATOR</code> (<code>$,</code>) if it is not `nil`.
   #
   # With default separators:
   #
@@ -1372,8 +1389,8 @@ class IO < Object
   #
   #     "0,0.0,0/1,0+0i,zero,zero\n"
   #
-  # With no argument given, writes the content of `$_` (which is usually the most
-  # recent user input):
+  # With no argument given, writes the content of <code>$_</code> (which is
+  # usually the most recent user input):
   #
   #     f = File.open('t.tmp', 'w+')
   #     gets # Sets $_ to the most recent user input.
@@ -1389,7 +1406,7 @@ class IO < Object
   # Formats and writes `objects` to the stream.
   #
   # For details on `format_string`, see [Format
-  # Specifications](rdoc-ref:format_specifications.rdoc).
+  # Specifications](rdoc-ref:language/format_specifications.rdoc).
   #
   def printf: (String format_string, *untyped objects) -> nil
 
@@ -1411,7 +1428,8 @@ class IO < Object
   #
   #     AA
   #
-  def putc: (Numeric | String object) -> (Numeric | String)
+  def putc: (real) -> real
+          | (String) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -1422,15 +1440,14 @@ class IO < Object
   # newline sequence. If called without arguments, writes a newline. See [Line
   # IO](rdoc-ref:IO@Line+IO).
   #
-  # Note that each added newline is the character `"\n"<//tt>, not the output
-  # record separator (<tt>$\`).
+  # Note that each added newline is the character <code>"\n"<//tt>, not the output
+  # record separator (<tt>$\</code>).
   #
   # Treatment for each object:
   #
   # *   String: writes the string.
-  # *   Neither string nor array: writes `object.to_s`.
+  # *   Neither string nor array: writes <code>object.to_s</code>.
   # *   Array: writes each element of the array; arrays may be nested.
-  #
   #
   # To keep these examples brief, we define this helper method:
   #
@@ -1462,6 +1479,61 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
+  #   - pread(maxlen, offset)             -> string
+  #   - pread(maxlen, offset, out_string) -> string
+  # -->
+  # Behaves like IO#readpartial, except that it:
+  #
+  # *   Reads at the given `offset` (in bytes).
+  # *   Disregards, and does not modify, the stream's position (see
+  #     [Position](rdoc-ref:IO@Position)).
+  # *   Bypasses any user space buffering in the stream.
+  #
+  # Because this method does not disturb the stream's state (its position, in
+  # particular), `pread` allows multiple threads and processes to use the same IO
+  # object for reading at various offsets.
+  #
+  #     f = File.open('t.txt')
+  #     f.read # => "First line\nSecond line\n\nFourth line\nFifth line\n"
+  #     f.pos  # => 52
+  #     # Read 12 bytes at offset 0.
+  #     f.pread(12, 0) # => "First line\n"
+  #     # Read 9 bytes at offset 8.
+  #     f.pread(9, 8)  # => "ne\nSecon"
+  #     f.close
+  #
+  # Not available on some platforms.
+  #
+  def pread: (int maxlen, int offset, ?string? out_string) -> String
+
+  # <!--
+  #   rdoc-file=io.c
+  #   - pwrite(object, offset) -> integer
+  # -->
+  # Behaves like IO#write, except that it:
+  #
+  # *   Writes at the given `offset` (in bytes).
+  # *   Disregards, and does not modify, the stream's position (see
+  #     [Position](rdoc-ref:IO@Position)).
+  # *   Bypasses any user space buffering in the stream.
+  #
+  # Because this method does not disturb the stream's state (its position, in
+  # particular), `pwrite` allows multiple threads and processes to use the same IO
+  # object for writing at various offsets.
+  #
+  #     f = File.open('t.tmp', 'w+')
+  #     # Write 6 bytes at offset 3.
+  #     f.pwrite('ABCDEF', 3) # => 6
+  #     f.rewind
+  #     f.read # => "\u0000\u0000\u0000ABCDEF"
+  #     f.close
+  #
+  # Not available on some platforms.
+  #
+  def pwrite: (_ToS object, int offset) -> Integer
+
+  # <!--
+  #   rdoc-file=io.c
   #   - read(maxlen = nil, out_string = nil) -> new_string, out_string, or nil
   # -->
   # Reads bytes from the stream; the stream must be opened for reading (see
@@ -1469,7 +1541,6 @@ class IO < Object
   #
   # *   If `maxlen` is `nil`, reads all bytes using the stream's data mode.
   # *   Otherwise reads up to `maxlen` bytes in binary mode.
-  #
   #
   # Returns a string (either a new string or the given `out_string`) containing
   # the bytes read. The encoding of the string depends on both `maxLen` and
@@ -1482,9 +1553,7 @@ class IO < Object
   #     *   `out_string` given: encoding of `out_string` not modified.
   #     *   `out_string` not given: ASCII-8BIT is used.
   #
-  #
-  #
-  # **Without Argument `out_string`**
+  # <strong>Without Argument `out_string`</strong>
   #
   # When argument `out_string` is omitted, the returned value is a new string:
   #
@@ -1499,7 +1568,7 @@ class IO < Object
   #
   # If `maxlen` is zero, returns an empty string.
   #
-  # ** With Argument `out_string`**
+  # <strong> With Argument `out_string`</strong>
   #
   # When argument `out_string` is given, the returned value is `out_string`, whose
   # content is replaced:
@@ -1532,8 +1601,8 @@ class IO < Object
   #
   # Related: IO#write.
   #
-  def read: (?nil, ?string outbuf) -> String
-          | (int? length, ?string outbuf) -> String?
+  def read: (?nil, ?string? outbuf) -> String
+          | (int? length, ?string? outbuf) -> String?
 
   # <!--
   #   rdoc-file=io.rb
@@ -1585,11 +1654,11 @@ class IO < Object
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # read_nonblock should not raise an IO::WaitReadable exception, but return the
-  # symbol `:wait_readable` instead. At EOF, it will return nil instead of raising
-  # EOFError.
+  # symbol <code>:wait_readable</code> instead. At EOF, it will return nil instead
+  # of raising EOFError.
   #
-  def read_nonblock: (int len, ?string buf, ?exception: true) -> String
-                   | (int len, ?string buf, exception: false) -> (String | :wait_readable | nil)
+  def read_nonblock: (int len, ?string? buf, ?exception: true) -> String
+                   | (int len, ?string? buf, exception: false) -> (String | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=io.c
@@ -1638,7 +1707,8 @@ class IO < Object
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted.
   #
-  def readline: (?String sep, ?Integer limit, ?chomp: boolish) -> String
+  def readline: (string? sep, ?int? limit, ?chomp: boolish) -> String
+              | (?int limit, ?chomp: boolish) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -1646,11 +1716,11 @@ class IO < Object
   #   - readlines(limit, chomp: false)       -> array
   #   - readlines(sep, limit, chomp: false) -> array
   # -->
-  # Reads and returns all remaining line from the stream; does not modify `$_`.
-  # See [Line IO](rdoc-ref:IO@Line+IO).
+  # Reads and returns all remaining line from the stream; does not modify
+  # <code>$_</code>. See [Line IO](rdoc-ref:IO@Line+IO).
   #
-  # With no arguments given, returns lines as determined by line separator `$/`,
-  # or `nil` if none:
+  # With no arguments given, returns lines as determined by line separator
+  # <code>$/</code>, or `nil` if none:
   #
   #     f = File.new('t.txt')
   #     f.readlines
@@ -1687,11 +1757,8 @@ class IO < Object
   #     # => ["First li", "ne\n", "Second l", "ine\n", "\n", "Fourth l", "ine\n", "Fifth li", "ne\n"]
   #     f.close
   #
-  # With arguments `sep` and `limit` given, combines the two behaviors:
-  #
-  # *   Returns lines as determined by line separator `sep`.
-  # *   But returns no more bytes in a line than are allowed by the limit.
-  #
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted:
@@ -1701,7 +1768,8 @@ class IO < Object
   #     # => ["First line", "Second line", "", "Fourth line", "Fifth line"]
   #     f.close
   #
-  def readlines: (?String sep, ?Integer limit, ?chomp: boolish) -> ::Array[String]
+  def readlines: (string? sep, ?int? limit, ?chomp: boolish) -> ::Array[String]
+               | (?int limit, ?chomp: boolish) -> ::Array[String]
 
   # <!--
   #   rdoc-file=io.c
@@ -1717,7 +1785,6 @@ class IO < Object
   # *   Contains `maxlen` bytes from the stream, if available.
   # *   Otherwise contains all available bytes, if any available.
   # *   Otherwise is an empty string.
-  #
   #
   # With the single non-negative integer argument `maxlen` given, returns a new
   # string:
@@ -1747,19 +1814,16 @@ class IO < Object
   # *   The content of the stream is empty.
   # *   The stream is not at EOF.
   #
-  #
   # When blocked, the method waits for either more data or EOF on the stream:
   #
   # *   If more data is read, the method returns the data.
   # *   If EOF is reached, the method raises EOFError.
-  #
   #
   # When not blocked, the method responds immediately:
   #
   # *   Returns data from the buffer if there is any.
   # *   Otherwise returns data from the stream if there is any.
   # *   Otherwise raises EOFError if the stream has reached EOF.
-  #
   #
   # Note that this method is similar to sysread. The differences are:
   #
@@ -1768,7 +1832,6 @@ class IO < Object
   # *   It doesn't cause Errno::EWOULDBLOCK and Errno::EINTR.  When readpartial
   #     meets EWOULDBLOCK and EINTR by read system call, readpartial retries the
   #     system call.
-  #
   #
   # The latter means that readpartial is non-blocking-flag insensitive. It blocks
   # on the situation IO#sysread causes Errno::EWOULDBLOCK as if the fd is blocking
@@ -1797,7 +1860,7 @@ class IO < Object
   #     r.readpartial(4096)      # => "def\n"    ""                "ghi\n"
   #     r.readpartial(4096)      # => "ghi\n"    ""                ""
   #
-  def readpartial: (int maxlen, ?string outbuf) -> String
+  def readpartial: (int maxlen, ?string? outbuf) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -1864,8 +1927,8 @@ class IO < Object
   # Seeks to the position given by integer `offset` (see
   # [Position](rdoc-ref:IO@Position)) and constant `whence`, which is one of:
   #
-  # *   `:CUR` or `IO::SEEK_CUR`: Repositions the stream to its current position
-  #     plus the given `offset`:
+  # *   <code>:CUR</code> or <code>IO::SEEK_CUR</code>: Repositions the stream to
+  #     its current position plus the given `offset`:
   #
   #         f = File.open('t.txt')
   #         f.tell            # => 0
@@ -1875,8 +1938,8 @@ class IO < Object
   #         f.tell            # => 10
   #         f.close
   #
-  # *   `:END` or `IO::SEEK_END`: Repositions the stream to its end plus the given
-  #     `offset`:
+  # *   <code>:END</code> or <code>IO::SEEK_END</code>: Repositions the stream to
+  #     its end plus the given `offset`:
   #
   #         f = File.open('t.txt')
   #         f.tell            # => 0
@@ -1888,7 +1951,8 @@ class IO < Object
   #         f.tell            # => 12
   #         f.close
   #
-  # *   `:SET` or `IO:SEEK_SET`: Repositions the stream to the given `offset`:
+  # *   <code>:SET</code> or <code>IO:SEEK_SET</code>: Repositions the stream to
+  #     the given `offset`:
   #
   #         f = File.open('t.txt')
   #         f.tell            # => 0
@@ -1898,10 +1962,9 @@ class IO < Object
   #         f.tell           # => 40
   #         f.close
   #
-  #
   # Related: IO#pos=, IO#tell.
   #
-  def seek: (Integer amount, ?Integer whence) -> Integer
+  def seek: (Integer amount, ?Integer | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1917,7 +1980,7 @@ class IO < Object
   # Argument `int_enc`, if given, must be an Encoding object or a String with the
   # encoding name; it is assigned as the encoding for the internal string.
   #
-  # Argument `'ext_enc:int_enc'`, if given, is a string containing two
+  # Argument <code>'ext_enc:int_enc'</code>, if given, is a string containing two
   # colon-separated encoding names; corresponding Encoding objects are assigned as
   # the external and internal encodings for the stream.
   #
@@ -1927,8 +1990,7 @@ class IO < Object
   # Optional keyword arguments `enc_opts` specify [Encoding
   # options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def set_encoding: (?String | Encoding ext_or_ext_int_enc) -> self
-                  | (?String | Encoding ext_or_ext_int_enc, ?String | Encoding int_enc) -> self
+  def set_encoding: (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?invalid: :replace ?, ?undef: :replace ?, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) -> self
 
   # <!--
   #   rdoc-file=io.c
@@ -1997,7 +2059,6 @@ class IO < Object
   #     system and is not buffered internally.
   # *   `false`: Output may be buffered internally.
   #
-  #
   # Example;
   #
   #     f = File.open('t.tmp', 'w')
@@ -2019,7 +2080,7 @@ class IO < Object
   #
   # This method should not be used with other stream-reader methods.
   #
-  def sysread: (Integer maxlen, String outbuf) -> String
+  def sysread: (Integer maxlen, ?String? outbuf) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2030,7 +2091,7 @@ class IO < Object
   # *   Uses low-level system functions.
   # *   Returns the new position.
   #
-  def sysseek: (Integer amount, ?Integer whence) -> Integer
+  def sysseek: (Integer amount, ?Integer | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2128,6 +2189,17 @@ class IO < Object
   def to_io: () -> self
 
   # <!-- rdoc-file=io.c -->
+  # Returns the path associated with the IO, or `nil` if there is no path
+  # associated with the IO. It is not guaranteed that the path exists on the
+  # filesystem.
+  #
+  #     $stdin.path # => "<STDIN>"
+  #
+  #     File.open("testfile") {|f| f.path} # => "testfile"
+  #
+  alias to_path path
+
+  # <!-- rdoc-file=io.c -->
   # Returns `true` if the stream is associated with a terminal device (tty),
   # `false` otherwise:
   #
@@ -2153,7 +2225,6 @@ class IO < Object
   #     IO#sysread).
   # *   Calling #rewind on the stream discards the pushed-back data.
   #
-  #
   # When argument `integer` is given, uses only its low-order byte:
   #
   #     File.write('t.tmp', '012')
@@ -2176,7 +2247,7 @@ class IO < Object
   #     f.read              # => "BCDE012"
   #     f.close
   #
-  def ungetbyte: (String | Integer object) -> nil
+  def ungetbyte: (String | Integer | nil object) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -2192,7 +2263,6 @@ class IO < Object
   # *   Calling the method has no effect with unbuffered reads (such as
   #     IO#sysread).
   # *   Calling #rewind on the stream discards the pushed-back data.
-  #
   #
   # When argument `integer` is given, interprets the integer as a character:
   #
@@ -2219,7 +2289,7 @@ class IO < Object
   #     f.getc.ord      # => 1090
   #     f.close
   #
-  def ungetc: (String object) -> nil
+  def ungetc: (Integer | string object) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -2290,11 +2360,11 @@ class IO < Object
   #
   # On some platforms such as Windows, write_nonblock is not supported according
   # to the kind of the IO object. In such cases, write_nonblock raises
-  # `Errno::EBADF`.
+  # <code>Errno::EBADF</code>.
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # write_nonblock should not raise an IO::WaitWritable exception, but return the
-  # symbol `:wait_writable` instead.
+  # symbol <code>:wait_writable</code> instead.
   #
   def write_nonblock: (_ToS s, ?exception: true) -> Integer
                     | (_ToS s, exception: false) -> (Integer | :wait_writable | nil)
@@ -2306,11 +2376,7 @@ class IO < Object
   # Behaves like IO.read, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
-  #
-  def self.binread: (String name, ?Integer length, ?Integer offset) -> String
+  def self.binread: (path name, ?Integer? length, ?Integer offset) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2319,11 +2385,7 @@ class IO < Object
   # Behaves like IO.write, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
-  #
-  def self.binwrite: (String name, _ToS string, ?Integer offset, ?mode: String mode) -> Integer
+  def self.binwrite: (path name, _ToS string, ?Integer offset, ?mode: String mode, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2336,18 +2398,15 @@ class IO < Object
   #
   #     *   The path to a readable file, from which source data is to be read.
   #     *   An IO-like object, opened for reading and capable of responding to
-  #         method `:readpartial` or method `:read`.
-  #
+  #         method <code>:readpartial</code> or method <code>:read</code>.
   #
   # *   The given `dst` must be one of the following:
   #
   #     *   The path to a writable file, to which data is to be written.
   #     *   An IO-like object, opened for writing and capable of responding to
-  #         method `:write`.
+  #         method <code>:write</code>.
   #
-  #
-  #
-  # The examples here use file `t.txt` as source:
+  # The examples here use file <code>t.txt</code> as source:
   #
   #     File.read('t.txt')
   #     # => "First line\nSecond line\n\nThird line\nFourth line\n"
@@ -2378,7 +2437,7 @@ class IO < Object
   #     IO.copy_stream('t.txt', 't.tmp', 11, 11) # => 11
   #     IO.read('t.tmp')                         # => "Second line"
   #
-  def self.copy_stream: (String | _Reader | _ReaderPartial src, String | _Writer dst, ?Integer copy_length, ?Integer src_offset) -> Integer
+  def self.copy_stream: (String | _CopyStreamReader | _CopyStreamReaderPartial src, String | _CopyStreamWriter dst, ?Integer? copy_length, ?Integer src_offset) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2389,15 +2448,16 @@ class IO < Object
   # connected to a new stream `io`.
   #
   # This method has potential security vulnerabilities if called with untrusted
-  # input; see [Command Injection](rdoc-ref:command_injection.rdoc).
+  # input; see [Command Injection](rdoc-ref:security/command_injection.rdoc).
   #
   # If no block is given, returns the new stream, which depending on given `mode`
   # may be open for reading, writing, or both. The stream should be explicitly
   # closed (eventually) to avoid resource leaks.
   #
   # If a block is given, the stream is passed to the block (again, open for
-  # reading, writing, or both); when the block exits, the stream is closed, and
-  # the block's value is assigned to global variable `$?` and returned.
+  # reading, writing, or both); when the block exits, the stream is closed, the
+  # block's value is returned, and the global variable <code>$?</code> is set to
+  # the child's exit status.
   #
   # Optional argument `mode` may be any valid IO mode. See [Access
   # Modes](rdoc-ref:File@Access+Modes).
@@ -2408,7 +2468,6 @@ class IO < Object
   # *   A specified program runs in a shell.
   # *   A specified program runs with specified arguments.
   # *   A specified program runs with specified arguments and a specified `argv0`.
-  #
   #
   # Each of these is detailed below.
   #
@@ -2427,11 +2486,10 @@ class IO < Object
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   # *   Options for Kernel#spawn.
   #
+  # **Forked Process**
   #
-  # **Forked \Process**
-  #
-  # When argument `cmd` is the 1-character string `'-'`, causes the process to
-  # fork:
+  # When argument `cmd` is the 1-character string <code>'-'</code>, causes the
+  # process to fork:
   #     IO.popen('-') do |pipe|
   #       if pipe
   #         $stderr.puts "In parent, child pid is #{pipe.pid}\n"
@@ -2449,8 +2507,8 @@ class IO < Object
   #
   # **Shell Subprocess**
   #
-  # When argument `cmd` is a single string (but not `'-'`), the program named
-  # `cmd` is run as a shell command:
+  # When argument `cmd` is a single string (but not <code>'-'</code>), the program
+  # named `cmd` is run as a shell command:
   #
   #     IO.popen('uname') do |pipe|
   #       pipe.readlines
@@ -2474,8 +2532,8 @@ class IO < Object
   #
   # **Program Subprocess**
   #
-  # When argument `cmd` is an array of strings, the program named `cmd[0]` is run
-  # with all elements of `cmd` as its arguments:
+  # When argument `cmd` is an array of strings, the program named
+  # <code>cmd[0]</code> is run with all elements of `cmd` as its arguments:
   #
   #     IO.popen(['du', '..', '.']) do |pipe|
   #       $stderr.puts pipe.readlines.size
@@ -2485,19 +2543,19 @@ class IO < Object
   #
   #     1111
   #
-  # **Program Subprocess with `argv0`**
+  # <strong>Program Subprocess with `argv0`</strong>
   #
   # When argument `cmd` is an array whose first element is a 2-element string
   # array and whose remaining elements (if any) are strings:
   #
-  # *   `cmd[0][0]` (the first string in the nested array) is the name of a
-  #     program that is run.
-  # *   `cmd[0][1]` (the second string in the nested array) is set as the
-  #     program's `argv[0]`.
-  # *   `cmd[1..-1]` (the strings in the outer array) are the program's arguments.
+  # *   <code>cmd[0][0]</code> (the first string in the nested array) is the name
+  #     of a program that is run.
+  # *   <code>cmd[0][1]</code> (the second string in the nested array) is set as
+  #     the program's <code>argv[0]</code>.
+  # *   <code>cmd[1..-1]</code> (the strings in the outer array) are the program's
+  #     arguments.
   #
-  #
-  # Example (sets `$0` to 'foo'):
+  # Example (sets <code>$0</code> to 'foo'):
   #
   #     IO.popen([['/bin/sh', 'foo'], '-c', 'echo $0']).read # => "foo\n"
   #
@@ -2541,10 +2599,10 @@ class IO < Object
   #
   # Raises exceptions that IO.pipe and Kernel.spawn raise.
   #
-  def self.popen: (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: boolish, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: boolish, ?chdir: String) -> instance
-                | (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: boolish, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: boolish, ?chdir: String) -> instance
-                | [X] (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: boolish, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: boolish, ?chdir: String) { (instance) -> X } -> X
-                | [X] (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: boolish, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: boolish, ?chdir: String) { (instance) -> X } -> X
+  def self.popen: (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) -> instance
+                | (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) -> instance
+                | [X] (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) { (instance) -> X } -> X
+                | [X] (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) { (instance) -> X } -> X
 
   # The command can be given as:
   #
@@ -2563,10 +2621,6 @@ class IO < Object
   #   - IO.foreach(...)                                          -> an_enumerator
   # -->
   # Calls the block with each successive line read from the stream.
-  #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
   #
   # The first argument must be a string that is the path to a file.
   #
@@ -2604,6 +2658,7 @@ class IO < Object
   #
   # With argument `limit` given, parses lines as determined by the default line
   # separator and the given line-length limit (see [Line
+  # Separator](rdoc-ref:IO@Line+Separator) and [Line
   # Limit](rdoc-ref:IO@Line+Limit)):
   #
   #     File.foreach('t.txt', 7) {|line| p line }
@@ -2620,9 +2675,8 @@ class IO < Object
   #     "Fourth l"
   #     "line\n"
   #
-  # With arguments `sep` and  `limit` given, parses lines as determined by the
-  # given line separator and the given line-length limit (see [Line Separator and
-  # Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)):
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword arguments `opts` specify:
   #
@@ -2630,11 +2684,12 @@ class IO < Object
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   # *   [Line Options](rdoc-ref:IO@Line+IO).
   #
-  #
   # Returns an Enumerator if no block is given.
   #
-  def self.foreach: (string | _ToPath path, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (String line) -> void } -> nil
-                  | (string | _ToPath path, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Enumerator[String, nil]
+  def self.foreach: (path path, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (String line) -> void } -> nil
+                  | (path path, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (String line) -> void } -> nil
+                  | (path path, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Enumerator[String, nil]
+                  | (path path, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Enumerator[String, nil]
 
   # <!--
   #   rdoc-file=io.c
@@ -2654,7 +2709,6 @@ class IO < Object
   # *   The colon-separated names of two encodings to be used as the external and
   #     internal encodings.
   #
-  #
   # If argument `int_enc` is given, it must be an Encoding object or encoding name
   # string that specifies the internal encoding to be used; if argument `ext_enc`
   # is also given, it must be an Encoding object or encoding name string that
@@ -2671,7 +2725,6 @@ class IO < Object
   #
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding Options](rdoc-ref:encodings.rdoc@Encoding+Options).
-  #
   #
   # With no block given, returns the two endpoints in an array:
   #
@@ -2692,8 +2745,8 @@ class IO < Object
   # In the example below, the two processes close the ends of the pipe that they
   # are not using. This is not just a cosmetic nicety. The read end of a pipe will
   # not generate an end of file condition if there are any writers with the pipe
-  # still open. In the case of the parent process, the `rd.read` will never return
-  # if it does not first issue a `wr.close`:
+  # still open. In the case of the parent process, the <code>rd.read</code> will
+  # never return if it does not first issue a <code>wr.close</code>:
   #
   #     rd, wr = IO.pipe
   #
@@ -2709,13 +2762,13 @@ class IO < Object
   #       wr.close
   #     end
   #
-  # *produces:*
+  # <em>produces:</em>
   #
   #     Sending message to parent
   #     Parent got: <Hi Dad>
   #
-  def self.pipe: (?String | Encoding | nil ext_or_ext_int_enc, ?String | Encoding | nil int_enc, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> [IO, IO]
-               | [X] (?String | Encoding | nil ext_or_ext_int_enc, ?String | Encoding | nil int_enc, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (IO read_io, IO write_io) -> X } -> X
+  def self.pipe: (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish, ?invalid: :replace ?, ?undef: :replace ?, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) -> [IO, IO]
+               | [X] (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish, ?invalid: :replace ?, ?undef: :replace ?, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) { ([IO, IO] pipe) -> X } -> X
 
   # <!--
   #   rdoc-file=io.c
@@ -2723,10 +2776,6 @@ class IO < Object
   # -->
   # Opens the stream, reads and returns some or all of its content, and closes the
   # stream; returns `nil` if no bytes were read.
-  #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
   #
   # The first argument must be a string that is the path to a file.
   #
@@ -2757,7 +2806,7 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.read: (String name, ?Integer length, ?Integer offset, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> String
+  def self.read: %a{implicitly-returns-nil} (path name, ?Integer? length, ?Integer? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?open_args: array[untyped]) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2766,10 +2815,6 @@ class IO < Object
   #   - IO.readlines(path, sep, limit, **opts) -> array
   # -->
   # Returns an array of all lines read from the stream.
-  #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
   #
   # The first argument must be a string that is the path to a file.
   #
@@ -2795,14 +2840,14 @@ class IO < Object
   #
   # With argument `limit` given, parses lines as determined by the default line
   # separator and the given line-length limit (see [Line
-  # Limit](rdoc-ref:IO@Line+Limit)):
+  # Separator](rdoc-ref:IO@Line+Separator) and [Line
+  # Limit](rdoc-ref:IO@Line+Limit):
   #
   #     IO.readlines('t.txt', 7)
   #     # => ["First l", "ine\n", "Second ", "line\n", "\n", "Third l", "ine\n", "Fourth ", "line\n"]
   #
-  # With arguments `sep` and  `limit` given, parses lines as determined by the
-  # given line separator and the given line-length limit (see [Line Separator and
-  # Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)):
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword arguments `opts` specify:
   #
@@ -2810,7 +2855,8 @@ class IO < Object
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   # *   [Line Options](rdoc-ref:IO@Line+IO).
   #
-  def self.readlines: (String | _ToPath name, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Array[String]
+  def self.readlines: (path name, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Array[String]
+                    | (path name, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Array[String]
 
   # <!--
   #   rdoc-file=io.c
@@ -2825,7 +2871,10 @@ class IO < Object
   # Each of the arguments `read_ios`, `write_ios`, and `error_ios` is an array of
   # IO objects.
   #
-  # Argument `timeout` is an integer timeout interval in seconds.
+  # Argument `timeout` is a numeric value (such as integer or float) timeout
+  # interval in seconds. `timeout` can also be `nil` or
+  # <code>Float::INFINITY</code>. `nil` and <code>Float::INFINITY</code> means no
+  # timeout.
   #
   # The method monitors the IO objects given in all three arrays, waiting for some
   # to be ready; returns a 3-element array whose elements are:
@@ -2833,7 +2882,6 @@ class IO < Object
   # *   An array of the objects in `read_ios` that are ready for reading.
   # *   An array of the objects in `write_ios` that are ready for writing.
   # *   An array of the objects in `error_ios` have pending exceptions.
-  #
   #
   # If no object becomes ready within the given `timeout`, `nil` is returned.
   #
@@ -2901,8 +2949,8 @@ class IO < Object
   #
   # The writability notified by select(2) doesn't show how many bytes are
   # writable. IO#write method blocks until given whole string is written. So,
-  # `IO#write(two or more bytes)` can block after writability is notified by
-  # IO.select.  IO#write_nonblock is required to avoid the blocking.
+  # <code>IO#write(two or more bytes)</code> can block after writability is
+  # notified by IO.select.  IO#write_nonblock is required to avoid the blocking.
   #
   # Blocking write (#write) can be emulated using #write_nonblock and IO.select as
   # follows: IO::WaitReadable should also be rescued for SSL renegotiation in
@@ -2968,7 +3016,7 @@ class IO < Object
   #     IO.sysopen('t.tmp')      # => 8
   #     IO.sysopen('t.tmp', 'w') # => 9
   #
-  def self.sysopen: (String path, ?String mode, ?String perm) -> Integer
+  def self.sysopen: (path path, ?string | int | nil mode, ?int? perm) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2990,10 +3038,6 @@ class IO < Object
   # -->
   # Opens the stream, writes the given `data` to it, and closes the stream;
   # returns the number of bytes written.
-  #
-  # When called from class IO (but not subclasses of IO), this method has
-  # potential security vulnerabilities if called with untrusted input; see
-  # [Command Injection](rdoc-ref:command_injection.rdoc).
   #
   # The first argument must be a string that is the path to a file.
   #
@@ -3017,7 +3061,7 @@ class IO < Object
   #     File.read('t.tmp')          # => "ab012f"
   #
   # If `offset` is outside the file content, the file is padded with null
-  # characters `"\u0000"`:
+  # characters <code>"\u0000"</code>:
   #
   #     IO.write('t.tmp', 'xyz', 10) # => 3
   #     File.read('t.tmp')           # => "ab012f\u0000\u0000\u0000\u0000xyz"
@@ -3027,7 +3071,7 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.write: (String path, _ToS data, ?Integer offset, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> Integer
+  def self.write: (path path, _ToS data, ?Integer offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -3049,14 +3093,15 @@ class IO < Object
   # With a block given, calls the block with the IO object and returns the block's
   # value.
   #
-  def self.open: (int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> instance
-               | [X] (int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) { (instance) -> X } -> X
+  def self.open: (int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) -> instance
+               | [X] (int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) { (instance) -> X } -> X
 
   # <!-- rdoc-file=io.c -->
   # Calls the block with each remaining line read from the stream; returns `self`.
   # Does nothing if already at end-of-stream; See [Line IO](rdoc-ref:IO@Line+IO).
   #
-  # With no arguments given, reads lines as determined by line separator `$/`:
+  # With no arguments given, reads lines as determined by line separator
+  # <code>$/</code>:
   #
   #     f = File.new('t.txt')
   #     f.each_line {|line| p line }
@@ -3125,11 +3170,8 @@ class IO < Object
   #     "Fifth li"
   #     "ne\n"
   #
-  # With arguments `sep` and `limit` given, combines the two behaviors:
-  #
-  # *   Calls with the next line as determined by line separator `sep`.
-  # *   But returns no more bytes than are allowed by the limit.
-  #
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted:
@@ -3148,8 +3190,10 @@ class IO < Object
   #
   # Returns an Enumerator if no block is given.
   #
-  def each_line: (?String sep, ?Integer limit) { (String line) -> void } -> self
-               | (?String sep, ?Integer limit) -> ::Enumerator[String, self]
+  def each_line: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> void } -> self
+               | (?int limit, ?chomp: boolish) { (String line) -> void } -> self
+               | (string? sep, ?int? limit, ?chomp: boolish) -> ::Enumerator[String, self]
+               | (?int limit, ?chomp: boolish) -> ::Enumerator[String, self]
 
   # <!--
   #   rdoc-file=io.c
@@ -3161,7 +3205,8 @@ class IO < Object
   # Calls the block with each remaining line read from the stream; returns `self`.
   # Does nothing if already at end-of-stream; See [Line IO](rdoc-ref:IO@Line+IO).
   #
-  # With no arguments given, reads lines as determined by line separator `$/`:
+  # With no arguments given, reads lines as determined by line separator
+  # <code>$/</code>:
   #
   #     f = File.new('t.txt')
   #     f.each_line {|line| p line }
@@ -3230,11 +3275,8 @@ class IO < Object
   #     "Fifth li"
   #     "ne\n"
   #
-  # With arguments `sep` and `limit` given, combines the two behaviors:
-  #
-  # *   Calls with the next line as determined by line separator `sep`.
-  # *   But returns no more bytes than are allowed by the limit.
-  #
+  # With arguments `sep` and `limit` given, combines the two behaviors (see [Line
+  # Separator and Line Limit](rdoc-ref:IO@Line+Separator+and+Line+Limit)).
   #
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted:
@@ -3298,6 +3340,34 @@ class IO < Object
   #     f.close
   #
   alias to_i fileno
+
+  # The source object of IO.copy_stream, that responds to `read`
+  #
+  # IO.copy_stream always calls `read` with the length and the buffer.
+  #
+  interface _CopyStreamReader
+    def read: (Integer length, String outbuf) -> String?
+  end
+
+  # The source object of IO.copy_stream, that responds to `readpartial`
+  #
+  # IO.copy_stream always calls `readpartial` with the length and the buffer.
+  #
+  interface _CopyStreamReaderPartial
+    def readpartial: (Integer maxlen, String outbuf) -> String
+  end
+
+  # The destination object of IO.copy_stream, that responds to `write`
+  #
+  # IO.copy_stream always calls `write` with one String.
+  #
+  interface _CopyStreamWriter
+    def write: (String data) -> Integer
+  end
+
+  interface _ForFd[RET]
+    def for_fd: (?) -> RET
+  end
 end
 
 IO::APPEND: Integer
@@ -3446,4 +3516,10 @@ end
 # exception to wait for writing. see IO.select.
 #
 module IO::WaitWritable
+end
+
+# <!-- rdoc-file=io.c -->
+# Can be raised by IO operations when IO#timeout= is set.
+#
+class IO::TimeoutError < IOError
 end

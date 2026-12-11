@@ -1,73 +1,4 @@
-# <!-- rdoc-file=ext/zlib/zlib.c -->
-# This module provides access to the [zlib library](http://zlib.net). Zlib is
-# designed to be a portable, free, general-purpose, legally unencumbered -- that
-# is, not covered by any patents -- lossless data-compression library for use on
-# virtually any computer hardware and operating system.
-#
-# The zlib compression library provides in-memory compression and decompression
-# functions, including integrity checks of the uncompressed data.
-#
-# The zlib compressed data format is described in RFC 1950, which is a wrapper
-# around a deflate stream which is described in RFC 1951.
-#
-# The library also supports reading and writing files in gzip (.gz) format with
-# an interface similar to that of IO. The gzip format is described in RFC 1952
-# which is also a wrapper around a deflate stream.
-#
-# The zlib format was designed to be compact and fast for use in memory and on
-# communications channels. The gzip format was designed for single-file
-# compression on file systems, has a larger header than zlib to maintain
-# directory information, and uses a different, slower check method than zlib.
-#
-# See your system's zlib.h for further information about zlib
-#
-# ## Sample usage
-#
-# Using the wrapper to compress strings with default parameters is quite simple:
-#
-#     require "zlib"
-#
-#     data_to_compress = File.read("don_quixote.txt")
-#
-#     puts "Input size: #{data_to_compress.size}"
-#     #=> Input size: 2347740
-#
-#     data_compressed = Zlib::Deflate.deflate(data_to_compress)
-#
-#     puts "Compressed size: #{data_compressed.size}"
-#     #=> Compressed size: 887238
-#
-#     uncompressed_data = Zlib::Inflate.inflate(data_compressed)
-#
-#     puts "Uncompressed data is: #{uncompressed_data}"
-#     #=> Uncompressed data is: The Project Gutenberg EBook of Don Quixote...
-#
-# ## Class tree
-#
-# *   Zlib::Deflate
-# *   Zlib::Inflate
-# *   Zlib::ZStream
-# *   Zlib::Error
-#     *   Zlib::StreamEnd
-#     *   Zlib::NeedDict
-#     *   Zlib::DataError
-#     *   Zlib::StreamError
-#     *   Zlib::MemError
-#     *   Zlib::BufError
-#     *   Zlib::VersionError
-#     *   Zlib::InProgressError
-#
-#
-#
-# (if you have GZIP_SUPPORT)
-# *   Zlib::GzipReader
-# *   Zlib::GzipWriter
-# *   Zlib::GzipFile
-# *   Zlib::GzipFile::Error
-#     *   Zlib::GzipFile::LengthError
-#     *   Zlib::GzipFile::CRCError
-#     *   Zlib::GzipFile::NoFooter
-#
+%a{annotate:rdoc:skip}
 module Zlib
   # <!-- rdoc-file=ext/zlib/zlib.c -->
   # Zlib::GzipReader is the class for reading a gzipped file.  GzipReader should
@@ -101,12 +32,11 @@ module Zlib
   # *   #readlines
   # *   #ungetc
   #
-  #
   # Be careful of the footer of the gzip file. A gzip file has the checksum of
   # pre-compressed data in its footer. GzipReader checks all uncompressed data
   # against that checksum at the following cases, and if it fails, raises
-  # `Zlib::GzipFile::NoFooter`, `Zlib::GzipFile::CRCError`, or
-  # `Zlib::GzipFile::LengthError` exception.
+  # <code>Zlib::GzipFile::NoFooter</code>, <code>Zlib::GzipFile::CRCError</code>,
+  # or <code>Zlib::GzipFile::LengthError</code> exception.
   #
   # *   When an reading request is received beyond the end of file (the end of
   #     compressed data). That is, when Zlib::GzipReader#read,
@@ -116,14 +46,27 @@ module Zlib
   # *   When Zlib::GzipReader#unused method is called after the object reaches the
   #     end of file.
   #
-  #
   # The rest of the methods are adequately described in their own documentation.
   #
   class GzipReader < Zlib::GzipFile
     include Enumerable[String]
 
-    def self.wrap: (IO io) -> instance
-                 | (IO io) { (instance gz) -> void } -> void
+    # <!--
+    #   rdoc-file=ext/zlib/zlib.c
+    #   - Zlib::GzipReader.wrap(io, ...) { |gz| ... }
+    #   - Zlib::GzipWriter.wrap(io, ...) { |gz| ... }
+    # -->
+    # Creates a GzipReader or GzipWriter associated with `io`, passing in any
+    # necessary extra options, and executes the block with the newly created object
+    # just like File.open.
+    #
+    # The GzipFile object will be closed automatically after executing the block. If
+    # you want to keep the associated IO object open, you may call
+    # Zlib::GzipFile#finish method in the block.
+    #
+    %a{annotate:rdoc:copy:Zlib::GzipFile.wrap}
+    def self.wrap: (_Reader io, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> instance
+                 | [T] (_Reader io, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) { (instance gz) -> T } -> T
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -133,8 +76,8 @@ module Zlib
     # GzipReader object associated with that file.  Further details of this method
     # are in Zlib::GzipReader.new and ZLib::GzipFile.wrap.
     #
-    def self.open: (String | _ToPath filename) -> instance
-                 | (String | _ToPath filename) { (instance gz) -> void } -> void
+    def self.open: (path filename, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> instance
+                 | [T] (path filename, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) { (instance gz) -> T } -> T
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -149,8 +92,8 @@ module Zlib
     # method returns `nil`. If a block is not given, the method returns the
     # concatenation of all uncompressed data in all gzip streams.
     #
-    def self.zcat: (IO io, **untyped) -> String
-                 | (IO io, **untyped) { (String chunk) -> void } -> nil
+    def self.zcat: (IO io) -> String
+                 | (IO io) { (String chunk) -> void } -> nil
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -158,7 +101,9 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def each: (*untyped) { (String) -> void } -> void
+    def each: (string? sep, ?int? limit) { (String line) -> void } -> self
+            | (?int limit) { (String line) -> void } -> self
+            | () -> ::Enumerator[String, self]
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -166,7 +111,8 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def each_byte: () { (String) -> void } -> void
+    def each_byte: () { (Integer byte) -> void } -> nil
+                 | () -> ::Enumerator[Integer, nil]
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -174,12 +120,15 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def each_char: () { (String) -> void } -> void
+    def each_char: () { (String char) -> void } -> nil
+                 | () -> ::Enumerator[String, nil]
 
     # <!-- rdoc-file=ext/zlib/zlib.c -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def each_line: (*untyped) { (String) -> void } -> void
+    def each_line: (string? sep, ?int? limit) { (String line) -> void } -> self
+                 | (?int limit) { (String line) -> void } -> self
+                 | () -> ::Enumerator[String, self]
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -226,7 +175,8 @@ module Zlib
     # method can return `nil` even if #eof? returns false, unlike the behavior of
     # File#gets.
     #
-    def gets: (?String sep, ?Integer limit) -> String?
+    def gets: (string? sep, ?int? limit) -> String?
+            | (?int limit) -> String?
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -254,11 +204,12 @@ module Zlib
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
-    #   - read(p1 = v1)
+    #   - read(p1 = v1, p2 = v2)
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def read: (?int? length, ?string outbuf) -> String?
+    def read: (?nil, ?string? outbuf) -> String
+            | (int? length, ?string? outbuf) -> String?
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -282,7 +233,8 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def readline: (?String sep, ?Integer limit) -> String
+    def readline: (string? sep, ?int? limit) -> String
+                | (?int limit) -> String
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -290,18 +242,19 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def readlines: (?String sep, ?Integer limit) -> ::Array[String]
+    def readlines: (string? sep, ?int? limit) -> ::Array[String]
+                 | (?int limit) -> ::Array[String]
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
     #   - gzipreader.readpartial(maxlen [, outbuf]) => string, outbuf
     # -->
-    # Reads at most *maxlen* bytes from the gziped stream but it blocks only if
+    # Reads at most *maxlen* bytes from the gzipped stream but it blocks only if
     # *gzipreader* has no data immediately available. If the optional *outbuf*
     # argument is present, it must reference a String, which will receive the data.
     # It raises `EOFError` on end of file.
     #
-    def readpartial: (int maxlen, ?string outbuf) -> String
+    def readpartial: (int maxlen, ?string? outbuf) -> String
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -331,7 +284,7 @@ module Zlib
     # -->
     # See Zlib::GzipReader documentation for a description.
     #
-    def ungetc: (String arg0) -> NilClass
+    def ungetc: (string | Integer char) -> nil
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -353,12 +306,12 @@ module Zlib
     # `read` method that behaves same as the IO#read.
     #
     # The `options` hash may be used to set the encoding of the data.
-    # `:external_encoding`, `:internal_encoding` and `:encoding` may be set as in
-    # IO::new.
+    # <code>:external_encoding</code>, <code>:internal_encoding</code> and
+    # <code>:encoding</code> may be set as in IO::new.
     #
     # If the gzip file header is incorrect, raises an Zlib::GzipFile::Error
     # exception.
     #
-    def initialize: (_Reader io, **untyped opts) -> void
+    def initialize: (_Reader io, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> void
   end
 end

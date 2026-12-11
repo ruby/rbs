@@ -1,310 +1,485 @@
 # <!-- rdoc-file=error.c -->
-# Class Exception and its subclasses are used to communicate between
-# Kernel#raise and `rescue` statements in `begin ... end` blocks.
+# Class `Exception` and its subclasses are used to indicate that an error or
+# other problem has occurred, and may need to be handled. See
+# [Exceptions](rdoc-ref:exceptions.md).
 #
-# An Exception object carries information about an exception:
-# *   Its type (the exception's class).
-# *   An optional descriptive message.
-# *   Optional backtrace information.
+# An `Exception` object carries certain information:
 #
+# *   The type (the exception's class), commonly StandardError, RuntimeError, or
+#     a subclass of one or the other; see [Built-In Exception Class
+#     Hierarchy](rdoc-ref:Exception@Built-In+Exception+Class+Hierarchy).
+# *   An optional descriptive message; see methods ::new, #message.
+# *   Optional backtrace information; see methods #backtrace,
+#     #backtrace_locations, #set_backtrace.
+# *   An optional cause; see method #cause.
 #
-# Some built-in subclasses of Exception have additional methods: e.g.,
-# NameError#name.
+# ## Built-In Exception Class Hierarchy
 #
-# ## Defaults
-#
-# Two Ruby statements have default exception classes:
-# *   `raise`: defaults to RuntimeError.
-# *   `rescue`: defaults to StandardError.
-#
-#
-# ## Global Variables
-#
-# When an exception has been raised but not yet handled (in `rescue`, `ensure`,
-# `at_exit` and `END` blocks), two global variables are set:
-# *   `$!` contains the current exception.
-# *   `$@` contains its backtrace.
-#
-#
-# ## Custom Exceptions
-#
-# To provide additional or alternate information, a program may create custom
-# exception classes that derive from the built-in exception classes.
-#
-# A good practice is for a library to create a single "generic" exception class
-# (typically a subclass of StandardError or RuntimeError) and have its other
-# exception classes derive from that class. This allows the user to rescue the
-# generic exception, thus catching all exceptions the library may raise even if
-# future versions of the library add new exception subclasses.
-#
-# For example:
-#
-#     class MyLibrary
-#       class Error < ::StandardError
-#       end
-#
-#       class WidgetError < Error
-#       end
-#
-#       class FrobError < Error
-#       end
-#
-#     end
-#
-# To handle both MyLibrary::WidgetError and MyLibrary::FrobError the library
-# user can rescue MyLibrary::Error.
-#
-# ## Built-In Exception Classes
-#
-# The built-in subclasses of Exception are:
+# The hierarchy of built-in subclasses of class `Exception`:
 #
 # *   NoMemoryError
 # *   ScriptError
 #     *   LoadError
 #     *   NotImplementedError
 #     *   SyntaxError
-#
 # *   SecurityError
 # *   SignalException
 #     *   Interrupt
-#
 # *   StandardError
 #     *   ArgumentError
 #         *   UncaughtThrowError
-#
 #     *   EncodingError
 #     *   FiberError
 #     *   IOError
 #         *   EOFError
-#
 #     *   IndexError
 #         *   KeyError
 #         *   StopIteration
 #             *   ClosedQueueError
-#
-#
 #     *   LocalJumpError
 #     *   NameError
 #         *   NoMethodError
-#
 #     *   RangeError
 #         *   FloatDomainError
-#
 #     *   RegexpError
 #     *   RuntimeError
 #         *   FrozenError
-#
 #     *   SystemCallError
-#         *   Errno::*
-#
+#         *   Errno (and its subclasses, representing system errors)
 #     *   ThreadError
 #     *   TypeError
 #     *   ZeroDivisionError
-#
 # *   SystemExit
 # *   SystemStackError
-# *   fatal
+# *   [fatal](rdoc-ref:fatal)
 #
 class Exception
   # <!--
   #   rdoc-file=error.c
-  #   - Exception.to_tty?   ->  true or false
+  #   - Exception.to_tty? -> true or false
   # -->
-  # Returns `true` if exception messages will be sent to a tty.
+  # Returns `true` if exception messages will be sent to a terminal device.
   #
   def self.to_tty?: () -> bool
 
   # <!--
   #   rdoc-file=error.c
-  #   - exc.exception([string])  ->  an_exception or exc
+  #   - exception(message = nil) -> self or new_exception
   # -->
-  # With no argument, or if the argument is the same as the receiver, return the
-  # receiver. Otherwise, create a new exception object of the same class as the
-  # receiver, but with a message equal to `string.to_str`.
+  # Returns an exception object of the same class as `self`; useful for creating a
+  # similar exception, but with a different message.
+  #
+  # With `message` `nil`, returns `self`:
+  #
+  #     x0 = StandardError.new('Boom') # => #<StandardError: Boom>
+  #     x1 = x0.exception              # => #<StandardError: Boom>
+  #     x0.__id__ == x1.__id__         # => true
+  #
+  # With [string-convertible
+  # object](rdoc-ref:implicit_conversion.rdoc@String-Convertible+Objects)
+  # `message` (even the same as the original message), returns a new exception
+  # object whose class is the same as `self`, and whose message is the given
+  # `message`:
+  #
+  #     x1 = x0.exception('Boom') # => #<StandardError: Boom>
+  #     x0..equal?(x1)            # => false
   #
   def self.exception: (?string | _ToS msg) -> instance
 
   # <!--
   #   rdoc-file=error.c
-  #   - exc == obj   -> true or false
+  #   - self == object -> true or false
   # -->
-  # Equality---If *obj* is not an Exception, returns `false`. Otherwise, returns
-  # `true` if *exc* and *obj* share same class, messages, and backtrace.
+  # Returns whether `object` is the same class as `self` and its #message and
+  # #backtrace are equal to those of `self`.
   #
   def ==: (untyped obj) -> bool
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.backtrace    -> array or nil
+  #   - backtrace -> array or nil
   # -->
-  # Returns any backtrace associated with the exception. The backtrace is an array
-  # of strings, each containing either ``filename:lineNo: in `method''' or
-  # ``filename:lineNo.''
+  # Returns the backtrace (the list of code locations that led to the exception),
+  # as an array of strings.
   #
-  #     def a
-  #       raise "boom"
-  #     end
+  # Example (assuming the code is stored in the file named <code>t.rb</code>):
   #
-  #     def b
-  #       a()
+  #     def division(numerator, denominator)
+  #       numerator / denominator
   #     end
   #
   #     begin
-  #       b()
-  #     rescue => detail
-  #       print detail.backtrace.join("\n")
+  #       division(1, 0)
+  #     rescue => ex
+  #       p ex.backtrace
+  #       # ["t.rb:2:in 'Integer#/'", "t.rb:2:in 'Object#division'", "t.rb:6:in '<main>'"]
+  #       loc = ex.backtrace.first
+  #       p loc.class
+  #       # String
   #     end
   #
-  # *produces:*
+  # The value returned by this method might be adjusted when raising (see
+  # Kernel#raise), or during intermediate handling by #set_backtrace.
   #
-  #     prog.rb:2:in `a'
-  #     prog.rb:6:in `b'
-  #     prog.rb:10
+  # See also #backtrace_locations that provide the same value, as structured
+  # objects. (Note though that two values might not be consistent with each other
+  # when backtraces are manually adjusted.)
   #
-  # In the case no backtrace has been set, `nil` is returned
+  # see [Backtraces](rdoc-ref:exceptions.md@Backtraces).
   #
-  #     ex = StandardError.new
-  #     ex.backtrace
-  #     #=> nil
-  #
-  def backtrace: () -> Array[String]?
+  def backtrace: %a{implicitly-returns-nil} () -> Array[String]
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.backtrace_locations    -> array or nil
+  #   - backtrace_locations -> array or nil
   # -->
-  # Returns any backtrace associated with the exception. This method is similar to
-  # Exception#backtrace, but the backtrace is an array of
-  # Thread::Backtrace::Location.
+  # Returns the backtrace (the list of code locations that led to the exception),
+  # as an array of Thread::Backtrace::Location instances.
   #
-  # This method is not affected by Exception#set_backtrace().
+  # Example (assuming the code is stored in the file named <code>t.rb</code>):
   #
-  def backtrace_locations: () -> Array[Thread::Backtrace::Location]?
+  #     def division(numerator, denominator)
+  #       numerator / denominator
+  #     end
+  #
+  #     begin
+  #       division(1, 0)
+  #     rescue => ex
+  #       p ex.backtrace_locations
+  #       # ["t.rb:2:in 'Integer#/'", "t.rb:2:in 'Object#division'", "t.rb:6:in '<main>'"]
+  #       loc = ex.backtrace_locations.first
+  #       p loc.class
+  #       # Thread::Backtrace::Location
+  #       p loc.path
+  #       # "t.rb"
+  #       p loc.lineno
+  #       # 2
+  #       p loc.label
+  #       # "Integer#/"
+  #     end
+  #
+  # The value returned by this method might be adjusted when raising (see
+  # Kernel#raise), or during intermediate handling by #set_backtrace.
+  #
+  # See also #backtrace that provide the same value as an array of strings. (Note
+  # though that two values might not be consistent with each other when backtraces
+  # are manually adjusted.)
+  #
+  # See [Backtraces](rdoc-ref:exceptions.md@Backtraces).
+  #
+  def backtrace_locations: %a{implicitly-returns-nil} () -> Array[Thread::Backtrace::Location]
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.cause   -> an_exception or nil
+  #   - cause -> exception or nil
   # -->
-  # Returns the previous exception ($!) at the time this exception was raised.
-  # This is useful for wrapping exceptions and retaining the original exception
-  # information.
+  # Returns the previous value of global variable <code>$!</code>, which may be
+  # `nil` (see [Global Variables](rdoc-ref:exceptions.md@Global+Variables)):
+  #
+  #     begin
+  #       raise('Boom 0')
+  #     rescue => x0
+  #       puts "Exception: #{x0};  $!: #{$!};  cause: #{x0.cause.inspect}."
+  #       begin
+  #         raise('Boom 1')
+  #       rescue => x1
+  #         puts "Exception: #{x1};  $!: #{$!};  cause: #{x1.cause}."
+  #         begin
+  #           raise('Boom 2')
+  #         rescue => x2
+  #           puts "Exception: #{x2};  $!: #{$!};  cause: #{x2.cause}."
+  #         end
+  #       end
+  #     end
+  #
+  # Output:
+  #
+  #     Exception: Boom 0;  $!: Boom 0;  cause: nil.
+  #     Exception: Boom 1;  $!: Boom 1;  cause: Boom 0.
+  #     Exception: Boom 2;  $!: Boom 2;  cause: Boom 1.
   #
   def cause: () -> Exception?
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.detailed_message(highlight: bool, **opt)   ->  string
+  #   - detailed_message(highlight: false, **kwargs) -> string
   # -->
-  # Processes a string returned by #message.
+  # Returns the message string with enhancements:
   #
-  # It may add the class name of the exception to the end of the first line. Also,
-  # when `highlight` keyword is true, it adds ANSI escape sequences to make the
-  # message bold.
+  # *   Includes the exception class name in the first line.
+  # *   If the value of keyword `highlight` is `true`, includes bolding and
+  #     underlining ANSI codes (see below) to enhance the appearance of the
+  #     message.
   #
-  # If you override this method, it must be tolerant for unknown keyword
-  # arguments. All keyword arguments passed to #full_message are delegated to this
-  # method.
+  # Examples:
   #
-  # This method is overridden by did_you_mean and error_highlight to add their
-  # information.
+  #     begin
+  #       1 / 0
+  #     rescue => x
+  #       p x.message
+  #       p x.detailed_message                  # Class name added.
+  #       p x.detailed_message(highlight: true) # Class name, bolding, and underlining added.
+  #     end
   #
-  # A user-defined exception class can also define their own `detailed_message`
-  # method to add supplemental information. When `highlight` is true, it can
-  # return a string containing escape sequences, but use widely-supported ones. It
-  # is recommended to limit the following codes:
+  # Output:
   #
-  # *   Reset (`\e[0m`)
-  # *   Bold (`\e[1m`)
-  # *   Underline (`\e[4m`)
-  # *   Foreground color except white and black
-  #     *   Red (`\e[31m`)
-  #     *   Green (`\e[32m`)
-  #     *   Yellow (`\e[33m`)
-  #     *   Blue (`\e[34m`)
-  #     *   Magenta (`\e[35m`)
-  #     *   Cyan (`\e[36m`)
+  #     "divided by 0"
+  #     "divided by 0 (ZeroDivisionError)"
+  #     "\e[1mdivided by 0 (\e[1;4mZeroDivisionError\e[m\e[1m)\e[m"
   #
+  # This method is overridden by some gems in the Ruby standard library to add
+  # information:
   #
+  # *   DidYouMean::Correctable#detailed_message.
+  # *   ErrorHighlight::CoreExt#detailed_message.
+  # *   SyntaxSuggest#detailed_message.
   #
-  # Use escape sequences carefully even if `highlight` is true. Do not use escape
-  # sequences to express essential information; the message should be readable
-  # even if all escape sequences are ignored.
+  # An overriding method must be tolerant of passed keyword arguments, which may
+  # include (but may not be limited to):
+  #
+  # *   <code>:highlight</code>.
+  # *   <code>:did_you_mean</code>.
+  # *   <code>:error_highlight</code>.
+  # *   <code>:syntax_suggest</code>.
+  #
+  # An overriding method should also be careful with ANSI code enhancements; see
+  # [Messages](rdoc-ref:exceptions.md@Messages).
   #
   def detailed_message: (?highlight: bool?, **untyped ignored) -> String
 
   # <!--
   #   rdoc-file=error.c
-  #   - exc.exception([string])  ->  an_exception or exc
+  #   - exception(message = nil) -> self or new_exception
   # -->
-  # With no argument, or if the argument is the same as the receiver, return the
-  # receiver. Otherwise, create a new exception object of the same class as the
-  # receiver, but with a message equal to `string.to_str`.
+  # Returns an exception object of the same class as `self`; useful for creating a
+  # similar exception, but with a different message.
+  #
+  # With `message` `nil`, returns `self`:
+  #
+  #     x0 = StandardError.new('Boom') # => #<StandardError: Boom>
+  #     x1 = x0.exception              # => #<StandardError: Boom>
+  #     x0.__id__ == x1.__id__         # => true
+  #
+  # With [string-convertible
+  # object](rdoc-ref:implicit_conversion.rdoc@String-Convertible+Objects)
+  # `message` (even the same as the original message), returns a new exception
+  # object whose class is the same as `self`, and whose message is the given
+  # `message`:
+  #
+  #     x1 = x0.exception('Boom') # => #<StandardError: Boom>
+  #     x0..equal?(x1)            # => false
   #
   def exception: (?self) -> self
-               | (string | _ToS message) -> instance
+               | (string | _ToS message) -> self
 
   # <!--
   #   rdoc-file=error.c
-  #   - Exception.new(msg = nil)        ->  exception
-  #   - Exception.exception(msg = nil)  ->  exception
+  #   - Exception.new(message = nil) -> exception
   # -->
-  # Construct a new Exception object, optionally passing in a message.
+  # Returns a new exception object.
+  #
+  # The given `message` should be a [string-convertible
+  # object](rdoc-ref:implicit_conversion.rdoc@String-Convertible+Objects); see
+  # method #message; if not given, the message is the class name of the new
+  # instance (which may be the name of a subclass):
+  #
+  # Examples:
+  #
+  #     Exception.new         # => #<Exception: Exception>
+  #     LoadError.new         # => #<LoadError: LoadError> # Subclass of Exception.
+  #     Exception.new('Boom') # => #<Exception: Boom>
   #
   def initialize: (?string | _ToS message) -> void
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.inspect   -> string
+  #   - inspect -> string
   # -->
-  # Return this exception's class name and message.
+  # Returns a string representation of `self`:
+  #
+  #     x = RuntimeError.new('Boom')
+  #     x.inspect # => "#<RuntimeError: Boom>"
+  #     x = RuntimeError.new
+  #     x.inspect # => "#<RuntimeError: RuntimeError>"
   #
   def inspect: () -> String
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.message   ->  string
+  #   - message -> string
   # -->
-  # Returns the result of invoking `exception.to_s`. Normally this returns the
-  # exception's message or name.
+  # Returns #to_s.
+  #
+  # See [Messages](rdoc-ref:exceptions.md@Messages).
   #
   def message: () -> String
 
   # <!--
   #   rdoc-file=error.c
-  #   - exc.set_backtrace(backtrace)   ->  array
+  #   - set_backtrace(value) -> value
   # -->
-  # Sets the backtrace information associated with `exc`. The `backtrace` must be
-  # an array of String objects or a single String in the format described in
-  # Exception#backtrace.
+  # Sets the backtrace value for `self`; returns the given `value`.
   #
-  def set_backtrace: (String | Array[String] backtrace) -> Array[String]
+  # The `value` might be:
+  #
+  # *   an array of Thread::Backtrace::Location;
+  # *   an array of String instances;
+  # *   a single String instance; or
+  # *   `nil`.
+  #
+  # Using array of Thread::Backtrace::Location is the most consistent option: it
+  # sets both #backtrace and #backtrace_locations. It should be preferred when
+  # possible. The suitable array of locations can be obtained from
+  # Kernel#caller_locations, copied from another error, or just set to the
+  # adjusted result of the current error's #backtrace_locations:
+  #
+  #     require 'json'
+  #
+  #     def parse_payload(text)
+  #       JSON.parse(text)  # test.rb, line 4
+  #     rescue JSON::ParserError => ex
+  #       ex.set_backtrace(ex.backtrace_locations[2...])
+  #       raise
+  #     end
+  #
+  #     parse_payload('{"wrong: "json"')
+  #     # test.rb:4:in 'Object#parse_payload': unexpected token at '{"wrong: "json"' (JSON::ParserError)
+  #     #
+  #     # An error points to the body of parse_payload method,
+  #     # hiding the parts of the backtrace related to the internals
+  #     # of the "json" library
+  #
+  #     # The error has both #backtace and #backtrace_locations set
+  #     # consistently:
+  #     begin
+  #       parse_payload('{"wrong: "json"')
+  #     rescue => ex
+  #       p ex.backtrace
+  #       # ["test.rb:4:in 'Object#parse_payload'", "test.rb:20:in '<main>'"]
+  #       p ex.backtrace_locations
+  #       # ["test.rb:4:in 'Object#parse_payload'", "test.rb:20:in '<main>'"]
+  #     end
+  #
+  # When the desired stack of locations is not available and should be constructed
+  # from scratch, an array of strings or a singular string can be used. In this
+  # case, only #backtrace is affected:
+  #
+  #     def parse_payload(text)
+  #       JSON.parse(text)
+  #     rescue JSON::ParserError => ex
+  #       ex.set_backtrace(["dsl.rb:34", "framework.rb:1"])
+  #       # The error have the new value in #backtrace:
+  #       p ex.backtrace
+  #       # ["dsl.rb:34", "framework.rb:1"]
+  #
+  #       # but the original one in #backtrace_locations
+  #       p ex.backtrace_locations
+  #       # [".../json/common.rb:221:in 'JSON::Ext::Parser.parse'", ...]
+  #     end
+  #
+  #     parse_payload('{"wrong: "json"')
+  #
+  # Calling #set_backtrace with `nil` clears up #backtrace but doesn't affect
+  # #backtrace_locations:
+  #
+  #     def parse_payload(text)
+  #       JSON.parse(text)
+  #     rescue JSON::ParserError => ex
+  #       ex.set_backtrace(nil)
+  #       p ex.backtrace
+  #       # nil
+  #       p ex.backtrace_locations
+  #       # [".../json/common.rb:221:in 'JSON::Ext::Parser.parse'", ...]
+  #     end
+  #
+  #     parse_payload('{"wrong: "json"')
+  #
+  # On reraising of such an exception, both #backtrace and #backtrace_locations is
+  # set to the place of reraising:
+  #
+  #     def parse_payload(text)
+  #       JSON.parse(text)
+  #     rescue JSON::ParserError => ex
+  #       ex.set_backtrace(nil)
+  #       raise # test.rb, line 7
+  #     end
+  #
+  #     begin
+  #       parse_payload('{"wrong: "json"')
+  #     rescue => ex
+  #       p ex.backtrace
+  #       # ["test.rb:7:in 'Object#parse_payload'", "test.rb:11:in '<main>'"]
+  #       p ex.backtrace_locations
+  #       # ["test.rb:7:in 'Object#parse_payload'", "test.rb:11:in '<main>'"]
+  #     end
+  #
+  # See [Backtraces](rdoc-ref:exceptions.md@Backtraces).
+  #
+  def set_backtrace: (String | Array[String]) -> Array[String]
+                   | (Array[Thread::Backtrace::Location]) -> Array[Thread::Backtrace::Location]
                    | (nil) -> nil
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.to_s   ->  string
+  #   - to_s -> string
   # -->
-  # Returns exception's message (or the name of the exception if no message is
-  # set).
+  # Returns a string representation of `self`:
+  #
+  #     x = RuntimeError.new('Boom')
+  #     x.to_s # => "Boom"
+  #     x = RuntimeError.new
+  #     x.to_s # => "RuntimeError"
   #
   def to_s: () -> String
 
   # <!--
   #   rdoc-file=error.c
-  #   - exception.full_message(highlight: bool, order: [:top or :bottom]) ->  string
+  #   - full_message(highlight: true, order: :top) -> string
   # -->
-  # Returns formatted string of *exception*. The returned string is formatted
-  # using the same format that Ruby uses when printing an uncaught exceptions to
-  # stderr.
+  # Returns an enhanced message string:
   #
-  # If *highlight* is `true` the default error handler will send the messages to a
-  # tty.
+  # *   Includes the exception class name.
+  # *   If the value of keyword `highlight` is true (not `nil` or `false`),
+  #     includes bolding ANSI codes (see below) to enhance the appearance of the
+  #     message.
+  # *   Includes the [backtrace](rdoc-ref:exceptions.md@Backtraces):
   #
-  # *order* must be either of `:top` or `:bottom`, and places the error message
-  # and the innermost backtrace come at the top or the bottom.
+  #     *   If the value of keyword `order` is <code>:top</code> (the default),
+  #         lists the error message and the innermost backtrace entry first.
+  #     *   If the value of keyword `order` is <code>:bottom</code>, lists the
+  #         error message the innermost entry last.
   #
-  # The default values of these options depend on `$stderr` and its `tty?` at the
-  # timing of a call.
+  # Example:
   #
-  def full_message: (?highlight: bool?, ?order: (:top | :bottom | string)?) -> String
+  #     def baz
+  #       begin
+  #         1 / 0
+  #       rescue => x
+  #         pp x.message
+  #         pp x.full_message(highlight: false).split("\n")
+  #         pp x.full_message.split("\n")
+  #       end
+  #     end
+  #     def bar; baz; end
+  #     def foo; bar; end
+  #     foo
+  #
+  # Output:
+  #
+  #     "divided by 0"
+  #     ["t.rb:3:in 'Integer#/': divided by 0 (ZeroDivisionError)",
+  #      "\tfrom t.rb:3:in 'Object#baz'",
+  #      "\tfrom t.rb:10:in 'Object#bar'",
+  #      "\tfrom t.rb:11:in 'Object#foo'",
+  #      "\tfrom t.rb:12:in '<main>'"]
+  #     ["t.rb:3:in 'Integer#/': \e[1mdivided by 0 (\e[1;4mZeroDivisionError\e[m\e[1m)\e[m",
+  #      "\tfrom t.rb:3:in 'Object#baz'",
+  #      "\tfrom t.rb:10:in 'Object#bar'",
+  #      "\tfrom t.rb:11:in 'Object#foo'",
+  #      "\tfrom t.rb:12:in '<main>'"]
+  #
+  # An overriding method should be careful with ANSI code enhancements; see
+  # [Messages](rdoc-ref:exceptions.md@Messages).
+  #
+  def full_message: (?highlight: bool?, ?order: (:top | :bottom | string)?, **untyped) -> String
 end

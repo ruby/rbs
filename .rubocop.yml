@@ -1,9 +1,11 @@
-require:
+plugins:
   - rubocop-rubycw
   - rubocop-on-rbs
 
+require:
+  - ./rubocop/stdlib_test_non_type_assertion.rb
+
 AllCops:
-  TargetRubyVersion: 3.0
   DisabledByDefault: true
   Exclude:
     - 'vendor/bundle/**/*'
@@ -15,6 +17,7 @@ Rubycw/Rubycw:
 
 RBS:
   Enabled: true
+
 RBS/Layout:
   Enabled: true
   Exclude:
@@ -23,17 +26,41 @@ RBS/Layout:
 RBS/Layout/CommentIndentation:
   Exclude:
     - core/string.rbs
+
 RBS/Lint:
   Enabled: true
   Exclude:
     - 'sig/**/*'
     - 'test/**/*'
+RBS/Lint/TopLevelInterface:
+  Enabled: false
+RBS/Lint/TopLevelTypeAlias:
+  Enabled: false
+RBS/Lint/AmbiguousKeywordArgumentKey:
+  Exclude:
+    # OpenSSL::KDF.scrypt
+    - 'stdlib/openssl/0/openssl.rbs'
+
 RBS/Style:
   Enabled: false
   Exclude:
     - 'sig/**/*'
     - 'test/**/*'
+RBS/Style/BlockReturnBoolish:
+  Enabled: true
+RBS/Style/ClassWithSingleton:
+  Enabled: true
+RBS/Style/DuplicatedType:
+  Enabled: true
+RBS/Style/EmptyArgument:
+  Enabled: true
 RBS/Style/InitializeReturnType:
+  Enabled: true
+RBS/Style/InstanceWithInstance:
+  Enabled: true
+RBS/Style/OptionalNil:
+  Enabled: true
+RBS/Style/RedundantParentheses:
   Enabled: true
 
 Lint/DuplicateMethods:
@@ -45,3 +72,18 @@ Style/FrozenStringLiteralComment:
   Enabled: true
   Include:
     - 'lib/**/*.rb'
+
+StdlibTest/NonTypeAssertion:
+  Enabled: true
+  Include:
+    - 'test/stdlib/**/*_test.rb'
+  Exclude:
+    # Compares RBS constant declarations with runtime constants.
+    - 'test/stdlib/constant_drift_test.rb'
+  AllowedMethods:
+    - assert_send_type
+    - assert_send_type_error
+    - refute_send_type
+    - assert_const_type
+    - assert_visibility
+    - assert_type

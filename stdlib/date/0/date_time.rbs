@@ -24,10 +24,10 @@
 #                         #=> #<DateTime: 2001-02-03T12:00:00+00:00 ...>
 #
 # An optional argument, the offset, indicates the difference between the local
-# time and UTC. For example, `Rational(3,24)` represents ahead of 3 hours of
-# UTC, `Rational(-5,24)` represents behind of 5 hours of UTC. The offset should
-# be -1 to +1, and its precision is assumed at most second. The default value is
-# zero (equals to UTC).
+# time and UTC. For example, <code>Rational(3,24)</code> represents ahead of 3
+# hours of UTC, <code>Rational(-5,24)</code> represents behind of 5 hours of
+# UTC. The offset should be -1 to +1, and its precision is assumed at most
+# second. The default value is zero (equals to UTC).
 #
 #     DateTime.new(2001,2,3,4,5,6,Rational(3,24))
 #                         #=> #<DateTime: 2001-02-03T04:05:06+03:00 ...>
@@ -39,7 +39,7 @@
 #
 # An optional argument, the day of calendar reform (`start`), denotes a Julian
 # day number, which should be 2298874 to 2426355 or negative/positive infinity.
-# The default value is `Date::ITALY` (2299161=1582-10-15).
+# The default value is <code>Date::ITALY</code> (2299161=1582-10-15).
 #
 # A DateTime object has various methods. See each reference.
 #
@@ -130,11 +130,9 @@
 # [Standard Time](https://en.wikipedia.org/wiki/Standard_time#Great_Britain) and
 # eventually timezones.
 #
+%a{deprecated: Use Time instead}
 class DateTime < Date
-  # <!--
-  #   rdoc-file=ext/date/date_core.c
-  #   - new(*args)
-  # -->
+  # <!-- rdoc-file=ext/date/date_core.c -->
   # Same as DateTime.new.
   #
   def initialize: (?Integer year, ?Integer month, ?Integer mday, ?Integer hour, ?Integer minute, ?Integer second, ?Integer offset, ?Integer start) -> void
@@ -183,10 +181,10 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T04:05:06+00:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.httpdate: (String str, ?Integer start) -> DateTime
+  def self.httpdate: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -203,10 +201,10 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.iso8601: (String str, ?Integer start) -> DateTime
+  def self.iso8601: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -237,10 +235,10 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.jisx0301: (String str, ?Integer start) -> DateTime
+  def self.jisx0301: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -288,10 +286,10 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T16:05:06+00:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.parse: (String str, ?boolish complete, ?Integer start) -> DateTime
+  def self.parse: (String str, ?boolish complete, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -305,10 +303,10 @@ class DateTime < Date
   #                              #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.rfc2822: (String str, ?Integer start) -> DateTime
+  def self.rfc2822: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -321,16 +319,12 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.rfc3339: (String str, ?Integer start) -> DateTime
+  def self.rfc3339: (String str, ?Integer start, ?limit: int?) -> DateTime
 
-  # <!--
-  #   rdoc-file=ext/date/date_core.c
-  #   - DateTime.rfc2822(string='Mon, 1 Jan -4712 00:00:00 +0000'[, start=Date::ITALY], limit: 128)  ->  datetime
-  #   - DateTime.rfc822(string='Mon, 1 Jan -4712 00:00:00 +0000'[, start=Date::ITALY], limit: 128)   ->  datetime
-  # -->
+  # <!-- rdoc-file=ext/date/date_core.c -->
   # Creates a new DateTime object by parsing from a string according to some
   # typical RFC 2822 formats.
   #
@@ -338,10 +332,10 @@ class DateTime < Date
   #                              #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.rfc822: (String str, ?Integer start) -> DateTime
+  def self.rfc822: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
@@ -383,18 +377,19 @@ class DateTime < Date
   #                               #=> #<DateTime: 2001-02-03T04:05:06+07:00 ...>
   #
   # Raise an ArgumentError when the string length is longer than *limit*. You can
-  # stop this check by passing `limit: nil`, but note that it may take a long time
-  # to parse.
+  # stop this check by passing <code>limit: nil</code>, but note that it may take
+  # a long time to parse.
   #
-  def self.xmlschema: (String str, ?Integer start) -> DateTime
+  def self.xmlschema: (String str, ?Integer start, ?limit: int?) -> DateTime
 
   # <!--
   #   rdoc-file=ext/date/date_core.c
   #   - deconstruct_keys(array_of_names_or_nil) -> hash
   # -->
   # Returns a hash of the name/value pairs, to use in pattern matching. Possible
-  # keys are: `:year`, `:month`, `:day`, `:wday`, `:yday`, `:hour`, `:min`,
-  # `:sec`, `:sec_fraction`, `:zone`.
+  # keys are: <code>:year</code>, <code>:month</code>, <code>:day</code>,
+  # <code>:wday</code>, <code>:yday</code>, <code>:hour</code>, <code>:min</code>,
+  # <code>:sec</code>, <code>:sec_fraction</code>, <code>:zone</code>.
   #
   # Possible usages:
   #
@@ -555,7 +550,7 @@ class DateTime < Date
   #     DateTime.now.strftime # => "2022-07-01T11:03:19-05:00"
   #
   # For other formats, see [Formats for Dates and
-  # Times](rdoc-ref:strftime_formatting.rdoc):
+  # Times](rdoc-ref:language/strftime_formatting.rdoc):
   #
   def strftime: (?String format) -> String
 

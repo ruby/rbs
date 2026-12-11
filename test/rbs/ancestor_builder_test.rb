@@ -141,6 +141,51 @@ EOF
     end
   end
 
+  def test_one_ancestors_module_self_types_type_param_alignment
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("a.rbs")] = <<EOF
+interface _EachItem[out T]
+end
+
+interface _FooItem[out T]
+end
+
+module M[out A] : _EachItem[A]
+end
+EOF
+      manager.files[Pathname("b.rbs")] = <<EOF
+module M[out B] : _EachItem[B], _FooItem[Array[B]]
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        builder.one_instance_ancestors(type_name("::M")).tap do |a|
+          assert_equal type_name("::M"), a.type_name
+          assert_equal [:A], a.params
+
+          # Type parameters in self types are renamed to the primary declaration's type parameters,
+          # and `_EachItem[A]`/`_EachItem[B]` are deduplicated
+          assert_equal [
+                         Ancestor::Instance.new(name: type_name("::_EachItem"), args: [parse_type("A", variables: [:A])], source: nil),
+                         Ancestor::Instance.new(name: type_name("::_FooItem"), args: [parse_type("::Array[A]", variables: [:A])], source: nil)
+                       ],
+                       a.self_types
+
+          # The source of each self type keeps pointing to the original declaration
+          a.self_types or raise
+          a.self_types.each do |self_type|
+            source = self_type.source
+            assert_instance_of AST::Declarations::Module::Self, source
+            location = source.location or raise
+            expected_file = source.name == type_name("::_FooItem") ? "b.rbs" : "a.rbs"
+            assert_equal expected_file, Pathname(location.buffer.name).basename.to_s
+          end
+        end
+      end
+    end
+  end
+
   def test_one_ancestors_module_no_self_type
     SignatureManager.new(system_builtin: true) do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
@@ -340,13 +385,13 @@ EOF
           assert_equal 5, a.ancestors.size
           a.ancestors[0].tap do |ancestor|
             assert_instance_of Ancestor::Instance, ancestor
-            assert_equal TypeName("::Foo"), ancestor.name
+            assert_equal RBS::TypeName.parse("::Foo"), ancestor.name
             assert_equal [Types::Variable.build(:X)], ancestor.args
             assert_nil ancestor.source
           end
           a.ancestors[1].tap do |ancestor|
             assert_instance_of Ancestor::Instance, ancestor
-            assert_equal TypeName("::Bar"), ancestor.name
+            assert_equal RBS::TypeName.parse("::Bar"), ancestor.name
             assert_equal [Types::Variable.build(:X), parse_type("::String")], ancestor.args
             assert_instance_of AST::Members::Include, ancestor.source
           end
@@ -403,6 +448,45 @@ end
 
         # ::B is valid.
         builder.instance_ancestors(type_name("::B"))
+      end
+    end
+  end
+
+  def test_instance_ancestors_super_class_validation_renamed_params
+    SignatureManager.new do |manager|
+      manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
+class Base[T]
+end
+
+class A[X] < Base[X]
+end
+
+class B[X] < Base[X]
+end
+
+class B[Y] < Base[Integer]
+end
+      EOF
+
+      manager.files.merge!(Pathname("foo2.rbs") => <<-EOF)
+class A[Y] < Base[Y]
+end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        # ::A is valid: the declarations declare the same superclass modulo type parameter renaming.
+        builder.one_instance_ancestors(type_name("::A")).tap do |a|
+          assert_equal Ancestor::Instance.new(name: type_name("::Base"), args: [parse_type("X", variables: [:X])], source: :super),
+                       a.super_class
+        end
+
+        # ::B is invalid: the superclass args are different.
+        error = assert_raises SuperclassMismatchError do
+          builder.one_instance_ancestors(type_name("::B"))
+        end
+        assert_equal error.name, type_name("::B")
       end
     end
   end
@@ -645,6 +729,25 @@ EOF
     end
   end
 
+  def test_singleton_ancestors_recursive_superclass
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class A < B
+end
+
+class B < A
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        assert_raises(RecursiveAncestorError) do
+          builder.singleton_ancestors(type_name("::A"))
+        end
+      end
+    end
+  end
+
   def test_build_invalid_type_application
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
@@ -665,7 +768,18 @@ end
 class C
   extend X
 end
+
+class D
+end
+
+class E < D[Integer]
+end
+
+module F : D[Integer]
+end
 EOF
+
+
       manager.build do |env|
         builder = DefinitionBuilder::AncestorBuilder.new(env: env)
 
@@ -679,6 +793,69 @@ EOF
 
         assert_raises InvalidTypeApplicationError do
           builder.singleton_ancestors(type_name("::C"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::E"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::F"))
+        end
+      end
+    end
+  end
+
+  def test_invalid_ancestor_args
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module X
+end
+
+class Y
+end
+
+class A < Y[top]
+end
+
+class B
+  include X[bool]
+end
+
+class C
+  extend X[untyped]
+end
+
+class D
+  prepend X[void]
+end
+
+module E : X[untyped]
+end
+EOF
+
+
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::A"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::B"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.singleton_ancestors(type_name("::C"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::D"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::E"))
         end
       end
     end
@@ -1092,6 +1269,278 @@ EOF
             assert_equal [parse_type("untyped")], ancestor.args
             assert_instance_of AST::Declarations::Module::Self, ancestor.source
           end
+        end
+      end
+    end
+  end
+
+  def test__one_ancestors__class__ruby
+    SignatureManager.new(system_builtin: true) do |manager|
+
+      manager.ruby_files[Pathname("lib/foo.rb")] = <<~EOF
+        class Foo
+        end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        builder.one_instance_ancestors(type_name("::Foo")).tap do |a|
+          assert_equal type_name("::Foo"), a.type_name
+          assert_equal [], a.params
+
+          assert_equal Ancestor::Instance.new(name: type_name("::Object"), args: [], source: :super), a.super_class
+          assert_equal [],
+                       a.included_modules
+          assert_equal [],
+                       a.included_interfaces
+          assert_equal [], a.prepended_modules
+          assert_nil a.extended_modules
+          assert_nil a.extended_interfaces
+          assert_nil a.self_types
+        end
+
+        builder.one_singleton_ancestors(type_name("::Foo")).tap do |a|
+          assert_equal type_name("::Foo"), a.type_name
+          assert_nil a.params
+
+          assert_equal Ancestor::Singleton.new(name: type_name("::Object")), a.super_class
+          assert_nil a.included_modules
+          assert_nil a.included_interfaces
+          assert_nil a.prepended_modules
+          assert_equal [],
+                       a.extended_modules
+          assert_equal [],
+                       a.extended_interfaces
+          assert_nil a.self_types
+        end
+      end
+    end
+  end
+
+  def test__one_ancestors__ruby_include_extend_prepend
+    SignatureManager.new(system_builtin: true) do |manager|
+      manager.files[Pathname("mixin.rbs")] = <<~EOF
+        module TestMixin
+        end
+      EOF
+
+      manager.ruby_files[Pathname("lib/test.rb")] = <<~EOF
+        module TestMixin
+        end
+
+        class TestClass
+          include TestMixin
+        end
+
+        class TestExtendClass
+          extend TestMixin
+        end
+
+        class TestPrependClass
+          prepend TestMixin
+        end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        # Test include
+        builder.one_instance_ancestors(type_name("::TestClass")).tap do |a|
+          assert_equal type_name("::TestClass"), a.type_name
+          assert_equal [], a.params
+
+          assert_equal Ancestor::Instance.new(name: type_name("::Object"), args: [], source: :super), a.super_class
+          assert_equal 1, a.included_modules.size
+          assert_equal type_name("::TestMixin"), a.included_modules[0].name
+          assert_equal [], a.included_modules[0].args
+          assert_instance_of AST::Ruby::Members::IncludeMember, a.included_modules[0].source
+          assert_equal [], a.included_interfaces
+          assert_equal [], a.prepended_modules
+          assert_nil a.extended_modules
+          assert_nil a.extended_interfaces
+          assert_nil a.self_types
+        end
+
+        # Test extend
+        builder.one_singleton_ancestors(type_name("::TestExtendClass")).tap do |a|
+          assert_equal type_name("::TestExtendClass"), a.type_name
+          assert_nil a.params
+
+          assert_equal Ancestor::Singleton.new(name: type_name("::Object")), a.super_class
+          assert_nil a.included_modules
+          assert_nil a.included_interfaces
+          assert_nil a.prepended_modules
+          assert_equal 1, a.extended_modules.size
+          assert_equal type_name("::TestMixin"), a.extended_modules[0].name
+          assert_equal [], a.extended_modules[0].args
+          assert_instance_of AST::Ruby::Members::ExtendMember, a.extended_modules[0].source
+          assert_equal [], a.extended_interfaces
+          assert_nil a.self_types
+        end
+
+        # Test prepend
+        builder.one_instance_ancestors(type_name("::TestPrependClass")).tap do |a|
+          assert_equal type_name("::TestPrependClass"), a.type_name
+          assert_equal [], a.params
+
+          assert_equal Ancestor::Instance.new(name: type_name("::Object"), args: [], source: :super), a.super_class
+          assert_equal [], a.included_modules
+          assert_equal [], a.included_interfaces
+          assert_equal 1, a.prepended_modules.size
+          assert_equal type_name("::TestMixin"), a.prepended_modules[0].name
+          assert_equal [], a.prepended_modules[0].args
+          assert_instance_of AST::Ruby::Members::PrependMember, a.prepended_modules[0].source
+          assert_nil a.extended_modules
+          assert_nil a.extended_interfaces
+          assert_nil a.self_types
+        end
+      end
+    end
+  end
+
+  def test__ruby__invalid_ancestor_args
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<-EOF
+module X
+end
+      EOF
+
+      manager.ruby_files[Pathname("lib/test.rb")] = <<-RUBY
+class A
+  include X #[bool]
+end
+
+class B
+  extend X #[untyped]
+end
+
+class C
+  prepend X #[void]
+end
+      RUBY
+
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::A"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.singleton_ancestors(type_name("::B"))
+        end
+
+        assert_raises InvalidTypeApplicationError do
+          builder.instance_ancestors(type_name("::C"))
+        end
+      end
+    end
+  end
+
+  def test_one_ancestors_module_singleton_self_types
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class Model
+end
+
+class Box[T]
+end
+
+module ClassMethods : singleton(Model), singleton(Box)
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        builder.one_instance_ancestors(type_name("::ClassMethods")).tap do |a|
+          assert_equal [
+                         Ancestor::Singleton.new(name: type_name("::Model")),
+                         Ancestor::Singleton.new(name: type_name("::Box"))
+                       ],
+                       a.self_types
+
+          a.self_types.each do |self_type|
+            assert_instance_of AST::Declarations::Module::SingletonSelf, self_type.source
+          end
+        end
+      end
+    end
+  end
+
+  def test_one_ancestors_module_singleton_self_types_error
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+interface _Each
+end
+
+module A : singleton(Unknown)
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        assert_raises(RBS::NoSelfTypeFoundError) do
+          builder.one_instance_ancestors(type_name("::A"))
+        end
+
+        # Singleton of an interface is rejected by the parser, but the check also rejects it
+        self_type = AST::Declarations::Module::SingletonSelf.new(name: type_name("::_Each"), location: nil)
+        assert_raises(RBS::NoSelfTypeFoundError) do
+          RBS::NoSelfTypeFoundError.check!(self_type, env: env)
+        end
+      end
+    end
+  end
+
+  def test_build_ancestors_module_singleton_self_type
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class Model
+end
+
+module ClassMethods : singleton(Model)
+end
+
+class User < Model
+  extend ClassMethods
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        builder.singleton_ancestors(type_name("::User")).tap do |a|
+          assert_equal [
+                         Ancestor::Singleton.new(name: type_name("::User")),
+                         Ancestor::Instance.new(name: type_name("::ClassMethods"), args: [], source: nil),
+                         Ancestor::Singleton.new(name: type_name("::Model")),
+                       ],
+                       a.ancestors.take(3)
+        end
+      end
+    end
+  end
+
+  def test_build_ancestors_module_singleton_self_type_cycle
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module Loop : singleton(Model)
+end
+
+class Model
+  extend Loop
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        # Same as `module M : Foo` with `class Foo include M`
+        assert_raises(RecursiveAncestorError) do
+          builder.instance_ancestors(type_name("::Loop"))
+        end
+
+        assert_raises(RecursiveAncestorError) do
+          builder.singleton_ancestors(type_name("::Model"))
         end
       end
     end

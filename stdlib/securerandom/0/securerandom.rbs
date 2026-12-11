@@ -14,7 +14,6 @@
 # *   /dev/urandom
 # *   Win32
 #
-#
 # SecureRandom is extended by the Random::Formatter module which defines the
 # following methods:
 #
@@ -29,29 +28,27 @@
 # *   urlsafe_base64
 # *   uuid
 #
-#
 # These methods are usable as class methods of SecureRandom such as
-# `SecureRandom.hex`.
+# <code>SecureRandom.hex</code>.
 #
 # If a secure random number generator is not available, `NotImplementedError` is
 # raised.
 #
 module SecureRandom
+  # <!-- rdoc-file=lib/securerandom.rb -->
+  # The version
+  #
+  VERSION: String
+
+  # <!--
+  #   rdoc-file=lib/securerandom.rb
+  #   - bytes(n)
+  # -->
+  # Returns a random binary string containing `size` bytes.
+  #
+  # See Random.bytes
+  #
+  def self.bytes: (Integer) -> String
+
   extend Random::Formatter
-
-  def self.alphanumeric: (?Integer?) -> String
-
-  def self.base64: (?Integer?) -> String
-
-  def self.hex: (?Integer?) -> String
-
-  def self.random_bytes: (?Integer?) -> String
-
-  def self.random_number: () -> Float
-                        | (Integer) -> Integer
-                        | (Numeric) -> Numeric
-
-  def self.urlsafe_base64: (?Integer?, ?bool?) -> String
-
-  def self.uuid: () -> String
 end

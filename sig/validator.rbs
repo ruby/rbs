@@ -2,7 +2,7 @@ module RBS
   class Validator
     attr_reader env: Environment
 
-    attr_reader resolver: Resolver::TypeNameResolver
+    attr_reader resolver: Resolver::TypeNameResolver?
 
     attr_reader definition_builder: DefinitionBuilder
 
@@ -10,7 +10,7 @@ module RBS
 
     attr_reader type_alias_regularity: TypeAliasRegularity
 
-    def initialize: (env: Environment, resolver: Resolver::TypeNameResolver) -> void
+    def initialize: (env: Environment, ?resolver: Resolver::TypeNameResolver?) -> void
 
     # Validates the presence of type names and type application arity match.
     #
@@ -29,7 +29,7 @@ module RBS
 
     # Validates the type parameters in generic methods.
     #
-    def validate_method_definition: (AST::Members::MethodDefinition, type_name: TypeName) -> void
+    def validate_method_definition: (AST::Members::MethodDefinition | AST::Ruby::Members::DefMember, type_name: TypeName) -> void
 
     # Validates the type parameters if there is no circular dependencies between the bounds.
     #
@@ -48,6 +48,10 @@ module RBS
     # - No mixing alias declaration between class and modules
     #
     def validate_class_alias: (entry: Environment::ClassAliasEntry | Environment::ModuleAliasEntry) -> void
+
+    # Validates instance/class-instance/class variables.
+    #
+    def validate_variable: (AST::Members::Var) -> void
 
     private
 

@@ -80,23 +80,9 @@ class RangeTest < StdlibTest
     ('A'...'Z').last
   end
 
-  def test_max
-    (1..10).max
-    (1..10).max(3)
-    (1..10).max { |i, j| i <=> j }
-    (1..10).max(3) { |i, j| i <=> j }
-  end
-
-  def test_min
-    (1..10).min
-    (1..10).min(3)
-    (1..10).min { |i, j| i <=> j }
-    (1..10).min(3) { |i, j| i <=> j }
-  end
-
   def test_percent
     (1..10).%(2)
-    if_ruby(..."3.4.0") do
+    if_ruby(..."3.4.0", skip: false) do
       ('A'...'Z').%(2) { |s| s.downcase }
     end
   end
@@ -110,9 +96,14 @@ class RangeTest < StdlibTest
   def test_step
     (1..10).step
     (1..10).step(2)
-    if_ruby(..."3.4.0") do
+
+    if_ruby(..."3.4.0", skip: false) do
       ('A'...'Z').step { |s| s.downcase }
       ('A'...'Z').step(2) { |s| s.downcase }
+    end
+
+    if_ruby("3.4.0"..., skip: false) do
+      ('A'...'AAA').step('A') { |s| s.downcase }
     end
   end
 
@@ -141,10 +132,105 @@ class RangeInstanceTest < Test::Unit::TestCase
 
   testing "::Range[::Integer]"
 
+  def test_step
+    assert_send_type "() -> Enumerator::ArithmeticSequence",
+                     (1..10), :step
+    assert_send_type "(Integer) -> Enumerator::ArithmeticSequence",
+                     (1..10), :step, 2
+    assert_send_type "(Float) -> Enumerator::ArithmeticSequence",
+                     (1..), :step, 0.5
+    assert_send_type "(Integer) { (Integer) -> void } -> Range[Integer]",
+                     (1..10), :step, 2 do end
+  end
+
+  def test_mod
+    assert_send_type "(Integer) -> Enumerator::ArithmeticSequence",
+                     (1..10), :%, 2
+    assert_send_type "(Integer) { (Integer) -> void } -> Range[Integer]",
+                     (1..10), :%, 2 do end
+  end
+
+  def test_first
+    with_int(2) do |n|
+      assert_send_type "(int) -> ::Array[::Integer]", (1..4), :first, n
+    end
+  end
+
+  def test_last
+    with_int(2) do |n|
+      assert_send_type "(int) -> ::Array[::Integer]", (1..4), :last, n
+    end
+  end
+
+  def test_bsearch
+    assert_send_type(
+      "() { (::Integer) -> bool } -> ::Integer",
+      (1..10), :bsearch
+    ) { |x| x >= 5 }
+    assert_send_type(
+      "() { (::Integer) -> nil } -> nil",
+      (1..10), :bsearch
+    ) { nil }
+    assert_send_type(
+      "() { (::Integer) -> ::Integer } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| 2 <=> x }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| x < 2 ? 1.0 : x > 2 ? -1.0 : 0.0 }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> nil",
+      (0..4), :bsearch
+    ) { Float::INFINITY }
+    assert_send_type(
+      "() { (::Integer) -> ::Rational } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| (2 - x).to_r }
+  end
+
   def test_overlap?
     assert_send_type(
       "(::Range[::Integer]) -> bool",
       (2..5), :overlap?, (3..4)
     )
+  end
+
+  def test_min
+    assert_send_type "() -> ::Integer", (1..4), :min
+    assert_send_type "() -> nil", (4..1), :min
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> ::Integer", (1..4), :min do |a, b| a <=> b end
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> nil", (4..1), :min do |a, b| a <=> b end
+    assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :min, 2
+    assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (1..4), :min, 0 do |a, b| a <=> b end
+    assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :min, ToInt.new(2)
+  end
+
+  def test_max
+    assert_send_type "() -> ::Integer", (1..4), :max
+    assert_send_type "() -> nil", (4..1), :max
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> ::Integer", (1..4), :max do |a, b| a <=> b end
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> nil", (4..1), :max do |a, b| a <=> b end
+    assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :max, 2
+    assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (4..1), :max, 0 do |a, b| a <=> b end
+    assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :max, ToInt.new(2)
+  end
+
+  def test_minmax
+    assert_send_type "() -> [::Integer, ::Integer]", (1..4), :minmax
+    assert_send_type "() -> [nil, nil]", [], :minmax
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> [::Integer, ::Integer]", (1..4), :minmax do |a, b| a.size <=> b.size end
+    assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> [nil, nil]", [], :minmax do |a, b| a <=> b end
+  end
+
+  def test_count
+    assert_send_type "() -> ::Integer", (1..4), :count
+    assert_send_type "() -> ::Float", (1..), :count
+    assert_send_type "(::Integer) -> ::Integer", (1..4), :count, 2
+    assert_send_type "() { (::Integer) -> boolish } -> ::Integer", (1..4), :count do |element| element < 3 end
+  end
+
+  def test_to_a
+    assert_send_type "() -> ::Array[::Integer]", (1..4), :to_a
   end
 end

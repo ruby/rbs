@@ -131,10 +131,10 @@ You may need to specify `-r` or `-I` to load signatures.
 The default is `-I sig`.
 
 ```shell
-RBS_TEST_OPT='-r pathname -I sig'
+RBS_TEST_OPT='-r logger -I sig'
 ```
 
-Replacing `pathname` with the `stdlib` you want to include. For example, if you need to load `Set` and `BigDecimal` in `stdlib`, you would need to have `RBS_TEST_OPT='-r set -r bigdecimal -I sig'`
+Replacing `logger` with the `stdlib` you want to include. For example, if you need to load `Set` and `BigDecimal` in `stdlib`, you would need to have `RBS_TEST_OPT='-r set -r bigdecimal -I sig'`
 
 `RBS_TEST_LOGLEVEL` can be used to configure log level. Defaults to `info`.
 
@@ -148,13 +148,30 @@ So, a typical command line to start the test would look like the following:
 $ RBS_TEST_LOGLEVEL=error \
   RBS_TEST_TARGET='Kaigi::*' \
   RBS_TEST_SKIP='Kaigi::MonkeyPatch' \
-  RBS_TEST_OPT='-rset -rpathname -Isig -Iprivate' \
+  RBS_TEST_OPT='-rlogger -Isig -Iprivate' \
   RBS_TEST_RAISE=true \
   RUBYOPT='-rbundler/setup -rrbs/test/setup' \
   bundle exec rake test
 ```
 
 ## Testing tips
+
+### Enumerators
+
+`rbs test` checks an `Enumerator` by its class, and doesn't type check its elements. Iterating an enumerator runs the computation that produces the elements, which may consume data that the program reads later (from a socket, for example), or never terminate.
+
+The elements are checked when they are yielded from a method that `rbs test` checks. For example, `Producer#each_chunk` below is checked for the block arguments when `chunks` is iterated by the program.
+
+```rbs
+class Producer
+  def each_chunk: () { (String) -> void } -> void
+
+  # Returns `to_enum(:each_chunk)`
+  def chunks: () -> Enumerator[String, void]
+end
+```
+
+The block arguments are checked when the method returns, so they are not checked while the enumerator is iterated by `#next`, or if the iteration never ends.
 
 ### Skipping a method
 

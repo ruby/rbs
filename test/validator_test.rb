@@ -27,7 +27,7 @@ type ty = String | Integer
       manager.build do |env|
         root = nil
 
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type(parse_type("::Foo"), context: root)
@@ -83,7 +83,7 @@ type u_2 = string & u & Numeric
       EOF
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
         env.type_alias_decls.each do |name, decl|
           assert_raises RBS::RecursiveTypeAliasError do
@@ -113,7 +113,7 @@ type proc = ^(proc) -> proc
 type record = { foo: record }
       EOF
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         env.type_alias_decls.each do |name, entry|
@@ -134,7 +134,7 @@ type baz[out T] = ^(T) -> void
       EOF
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type_alias(entry: env.type_alias_decls[type_name("::foo")])
@@ -157,7 +157,7 @@ type baz[out T] = ^(T) -> void
     end
   end
 
-  def test_generic_type_bound
+  def test_generic_type_upper_bound
     SignatureManager.new do |manager|
       manager.add_file("test.rbs", <<-EOF)
 type foo[T < String, S < Array[T]] = [T, S]
@@ -166,7 +166,7 @@ type bar[T < _Foo[S], S < _Bar[T]] = nil
       EOF
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type_alias(entry: env.type_alias_decls[type_name("::foo")])
@@ -175,12 +175,42 @@ type bar[T < _Foo[S], S < _Bar[T]] = nil
           validator.validate_type_alias(entry: env.type_alias_decls[type_name("::bar")])
         end
 
-        assert_equal error.type_name, TypeName("::bar")
+        assert_equal error.type_name, RBS::TypeName.parse("::bar")
         assert_equal "[T < _Foo[S], S < _Bar[T]]", error.location.source
         assert_equal <<~DETAILED_MESSAGE, error.detailed_message if Exception.method_defined?(:detailed_message)
           #{error.message} (RBS::CyclicTypeParameterBound)
 
             type bar[T < _Foo[S], S < _Bar[T]] = nil
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+        DETAILED_MESSAGE
+      end
+    end
+  end
+
+  def test_generic_type_lower_bound
+    SignatureManager.new do |manager|
+      manager.add_file("test.rbs", <<-EOF)
+type foo[T > String, S > Array[T]] = [T, S]
+
+type bar[T > _Foo[S], S > _Bar[T]] = nil
+      EOF
+
+      manager.build do |env|
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
+        validator = RBS::Validator.new(env: env, resolver: resolver)
+
+        validator.validate_type_alias(entry: env.type_alias_decls[type_name("::foo")])
+
+        error = assert_raises(RBS::CyclicTypeParameterBound) do
+          validator.validate_type_alias(entry: env.type_alias_decls[type_name("::bar")])
+        end
+
+        assert_equal error.type_name, RBS::TypeName.parse("::bar")
+        assert_equal "[T > _Foo[S], S > _Bar[T]]", error.location.source
+        assert_equal <<~DETAILED_MESSAGE, error.detailed_message if Exception.method_defined?(:detailed_message)
+          #{error.message} (RBS::CyclicTypeParameterBound)
+
+            type bar[T > _Foo[S], S > _Bar[T]] = nil
                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
         DETAILED_MESSAGE
       end
@@ -197,7 +227,7 @@ type foo[unchecked out A, unchecked in B] = Foo[A, B]
       RBS
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type_alias(entry: env.type_alias_decls[type_name("::foo")])
@@ -212,7 +242,7 @@ type foo = bar
       RBS
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         # No error is raised.
@@ -221,7 +251,7 @@ type foo = bar
         # Passing a block and validating the given type raises an error.
         assert_raises RBS::NoTypeFoundError do
           validator.validate_type_alias(entry: env.type_alias_decls[type_name("::foo")]) do |type|
-            validator.validate_type(type, context: [])
+            validator.validate_type(type, context: nil)
           end
         end
       end
@@ -239,10 +269,10 @@ class Baz = Baz
       EOF
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
-        env.class_alias_decls[TypeName("::Foo")].tap do |entry|
+        env.class_alias_decls[RBS::TypeName.parse("::Foo")].tap do |entry|
           assert_raises RBS::InconsistentClassModuleAliasError do
             validator.validate_class_alias(entry: entry)
           end.tap do |error|
@@ -255,13 +285,13 @@ class Baz = Baz
           end
         end
 
-        env.class_alias_decls[TypeName("::Bar")].tap do |entry|
+        env.class_alias_decls[RBS::TypeName.parse("::Bar")].tap do |entry|
           assert_raises RBS::NoTypeFoundError do
             validator.validate_class_alias(entry: entry)
           end
         end
 
-        env.class_alias_decls[TypeName("::Baz")].tap do |entry|
+        env.class_alias_decls[RBS::TypeName.parse("::Baz")].tap do |entry|
           assert_raises RBS::CyclicClassAliasDefinitionError do
             validator.validate_class_alias(entry: entry)
           end.tap do |error|
@@ -293,7 +323,7 @@ type foo = Bar::Baz
       manager.build do |env|
         root = nil
 
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type(parse_type("Bar::Baz"), context: root)
@@ -315,7 +345,7 @@ class Foo::Baz = Integer
       manager.build do |env|
         root = nil
 
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type(parse_type("singleton(Bar::Baz)"), context: root)
@@ -336,7 +366,7 @@ module Bar = Foo
       manager.build do |env|
         root = nil
 
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type(parse_type("Bar::list[Bar]"), context: root)
@@ -358,10 +388,10 @@ type Foo::list[T < Baz] = nil | [T, Bar::list[T]]
       EOF
 
       manager.build do |env|
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
-        validator.validate_type_alias(entry: env.type_alias_decls[TypeName("::Foo::list")])
+        validator.validate_type_alias(entry: env.type_alias_decls[RBS::TypeName.parse("::Foo::list")])
       end
     end
   end
@@ -380,13 +410,67 @@ end
       manager.build do |env|
         root = nil
 
-        resolver = RBS::Resolver::TypeNameResolver.new(env)
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
         validator = RBS::Validator.new(env: env, resolver: resolver)
 
         validator.validate_type(parse_type("::A"), context: root)
         validator.validate_type(parse_type("::A[Integer]"), context: root)
         assert_raises(RBS::InvalidTypeApplicationError) do
           validator.validate_type(parse_type("::A[Integer, untyped]"), context: root)
+        end
+      end
+    end
+  end
+
+  def test_validate_type__variable
+    SignatureManager.new do |manager|
+      manager.add_file("foo.rbs", <<-EOF)
+class Foo
+  @foo: Nothing
+  @bar: Integer
+
+  self.@foo: Nothing
+  self.@bar: Integer
+
+  @@foo: Nothing
+  @@bar: Integer
+end
+      EOF
+
+      manager.build do |env|
+        resolver = RBS::Resolver::TypeNameResolver.build(env)
+        validator = RBS::Validator.new(env: env, resolver: resolver)
+
+        env.class_decls[RBS::TypeName.parse("::Foo")].primary_decl.members.tap do |members|
+          members[0].tap do |member|
+            assert_raises(RBS::NoTypeFoundError) do
+              validator.validate_variable(member)
+            end
+          end
+
+          members[1].tap do |member|
+            validator.validate_variable(member)
+          end
+
+          members[2].tap do |member|
+            assert_raises(RBS::NoTypeFoundError) do
+              validator.validate_variable(member)
+            end
+          end
+
+          members[3].tap do |member|
+            validator.validate_variable(member)
+          end
+
+          members[4].tap do |member|
+            assert_raises(RBS::NoTypeFoundError) do
+              validator.validate_variable(member)
+            end
+          end
+
+          members[5].tap do |member|
+            validator.validate_variable(member)
+          end
         end
       end
     end

@@ -23,10 +23,10 @@
 # two-member Array containing an object that has been coerced into an instance
 # of the new class and `self` (see #coerce).
 #
-# Inheriting classes should also implement arithmetic operator methods (`+`,
-# `-`, `*` and `/`) and the `<=>` operator (see Comparable). These methods may
-# rely on `coerce` to ensure interoperability with instances of other numeric
-# classes.
+# Inheriting classes should also implement arithmetic operator methods
+# (<code>+</code>, <code>-</code>, <code>*</code> and <code>/</code>) and the
+# <code><=></code> operator (see Comparable). These methods may rely on `coerce`
+# to ensure interoperability with instances of other numeric classes.
 #
 #     class Tally < Numeric
 #       def initialize(string)
@@ -77,7 +77,6 @@
 # *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
 # *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
 #
-#
 # Here, class Numeric provides methods for:
 #
 # *   [Querying](rdoc-ref:Numeric@Querying)
@@ -85,19 +84,17 @@
 # *   [Converting](rdoc-ref:Numeric@Converting)
 # *   [Other](rdoc-ref:Numeric@Other)
 #
-#
 # ### Querying
 #
 # *   #finite?: Returns true unless `self` is infinite or not a number.
 # *   #infinite?: Returns -1, `nil` or +1, depending on whether `self` is
-#     `-Infinity<tt>, finite, or <tt>+Infinity`.
+#     <code>-Infinity<tt>, finite, or <tt>+Infinity</code>.
 # *   #integer?: Returns whether `self` is an integer.
 # *   #negative?: Returns whether `self` is negative.
 # *   #nonzero?: Returns whether `self` is not zero.
 # *   #positive?: Returns whether `self` is positive.
 # *   #real?: Returns whether `self` is a real value.
 # *   #zero?: Returns whether `self` is zero.
-#
 #
 # ### Comparing
 #
@@ -108,10 +105,8 @@
 #     *   1 if `self` is greater than the given value.
 #     *   `nil` if `self` and the given value are not comparable.
 #
-#
 # *   #eql?: Returns whether `self` and the given value have the same value and
 #     type.
-#
 #
 # ### Converting
 #
@@ -124,34 +119,35 @@
 #     Math::PI otherwise.
 # *   #ceil: Returns the smallest number greater than or equal to `self`, to a
 #     given precision.
-# *   #coerce: Returns array `[coerced_self, coerced_other]` for the given other
-#     value.
+# *   #coerce: Returns array <code>[coerced_self, coerced_other]</code> for the
+#     given other value.
 # *   #conj (aliased as #conjugate): Returns the complex conjugate of `self`.
 # *   #denominator: Returns the denominator (always positive) of the Rational
 #     representation of `self`.
 # *   #div: Returns the value of `self` divided by the given value and converted
 #     to an integer.
-# *   #divmod: Returns array `[quotient, modulus]` resulting from dividing
-#     `self` the given divisor.
+# *   #divmod: Returns array <code>[quotient, modulus]</code> resulting from
+#     dividing `self` the given divisor.
 # *   #fdiv: Returns the Float result of dividing `self` by the given divisor.
 # *   #floor: Returns the largest number less than or equal to `self`, to a
 #     given precision.
-# *   #i: Returns the Complex object `Complex(0, self)`. the given value.
+# *   #i: Returns the Complex object <code>Complex(0, self)</code>. the given
+#     value.
 # *   #imaginary (aliased as #imag): Returns the imaginary part of the `self`.
 # *   #numerator: Returns the numerator of the Rational representation of
 #     `self`; has the same sign as `self`.
-# *   #polar: Returns the array `[self.abs, self.arg]`.
+# *   #polar: Returns the array <code>[self.abs, self.arg]</code>.
 # *   #quo: Returns the value of `self` divided by the given value.
 # *   #real: Returns the real part of `self`.
-# *   #rect (aliased as #rectangular): Returns the array `[self, 0]`.
-# *   #remainder: Returns `self-arg*(self/arg).truncate` for the given `arg`.
+# *   #rect (aliased as #rectangular): Returns the array <code>[self, 0]</code>.
+# *   #remainder: Returns <code>self-arg*(self/arg).truncate</code> for the
+#     given `arg`.
 # *   #round: Returns the value of `self` rounded to the nearest value for the
 #     given a precision.
 # *   #to_c: Returns the Complex representation of `self`.
 # *   #to_int: Returns the Integer representation of `self`, truncating if
 #     necessary.
 # *   #truncate: Returns `self` truncated (toward zero) to a given precision.
-#
 #
 # ### Other
 #
@@ -162,11 +158,14 @@
 class Numeric
   include Comparable
 
+  # The direction you can round
+  type round_mode = :up | :down | :even | 'up' | 'down' | 'even' | string | nil
+
   # <!--
   #   rdoc-file=numeric.c
   #   - self % other -> real_numeric
   # -->
-  # Returns `self` modulo `other` as a real number.
+  # Returns `self` modulo `other` as a real numeric (Integer, Float, or Rational).
   #
   # Of the Core and Standard Library classes, only Rational uses this
   # implementation.
@@ -202,12 +201,12 @@ class Numeric
   def +: (Numeric) -> Numeric
 
   # <!--
-  #   rdoc-file=numeric.c
+  #   rdoc-file=numeric.rb
   #   - +self -> self
   # -->
   # Returns `self`.
   #
-  def +@: () -> Numeric
+  def +@: () -> self
 
   # Performs subtraction: the class of the resulting object depends on the class
   # of `numeric`.
@@ -218,19 +217,27 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - -self -> numeric
   # -->
-  # Unary Minus---Returns the receiver, negated.
+  # Returns `self`, negated.
   #
-  def -@: () -> Numeric
+  def -@: () -> self
 
   # <!--
   #   rdoc-file=numeric.c
   #   - self <=> other -> zero or nil
   # -->
-  # Returns zero if `self` is the same as `other`, `nil` otherwise.
+  # Compares `self` and `other`.
+  #
+  # Returns:
+  #
+  # *   Zero, if `self` is the same as `other`.
+  # *   `nil`, otherwise.
+  #
+  # Class Numeric includes module Comparable, each of whose methods uses
+  # Numeric#<=> for comparison.
   #
   # No subclass in the Ruby Core or Standard Library uses this implementation.
   #
-  def <=>: (Numeric other) -> Integer
+  def <=>: (Numeric other) -> Integer?
 
   # <!--
   #   rdoc-file=numeric.c
@@ -250,12 +257,12 @@ class Numeric
   # -->
   # Returns the square of `self`.
   #
-  def abs2: () -> Numeric
+  def abs2: () -> self
 
   # <!-- rdoc-file=complex.c -->
   # Returns zero if `self` is positive, Math::PI otherwise.
   #
-  def angle: () -> Numeric
+  def angle: () -> (0 | Float)
 
   # <!--
   #   rdoc-file=complex.c
@@ -267,13 +274,15 @@ class Numeric
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - ceil(digits = 0) -> integer or float
+  #   - ceil(ndigits = 0) -> float or integer
   # -->
-  # Returns the smallest number that is greater than or equal to `self` with a
-  # precision of `digits` decimal digits.
+  # Returns the smallest float or integer that is greater than or equal to `self`,
+  # as specified by the given `ndigits`, which must be an [integer-convertible
+  # object](rdoc-ref:implicit_conversion.rdoc@Integer-Convertible+Objects).
   #
-  # Numeric implements this by converting `self` to a Float and invoking
-  # Float#ceil.
+  # Equivalent to <code>self.to_f.ceil(ndigits)</code>.
+  #
+  # Related: #floor, Float#ceil.
   #
   def ceil: () -> Integer
           | (Integer digits) -> (Integer | Numeric)
@@ -314,18 +323,18 @@ class Numeric
 
   # <!--
   #   rdoc-file=numeric.rb
-  #   - conj()
-  # -->
-  #
-  def conj: () -> Numeric
-
-  # <!--
-  #   rdoc-file=numeric.rb
   #   - conj -> self
   # -->
   # Returns `self`.
   #
-  def conjugate: () -> Numeric
+  def conjugate: () -> self
+
+  # <!--
+  #   rdoc-file=numeric.rb
+  #   - conj()
+  # -->
+  #
+  alias conj conjugate
 
   # <!--
   #   rdoc-file=rational.c
@@ -339,9 +348,9 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - div(other) -> integer
   # -->
-  # Returns the quotient `self/other` as an integer (via `floor`), using method
-  # `/` in the derived class of `self`. (Numeric itself does not define method
-  # `/`.)
+  # Returns the quotient <code>self/other</code> as an integer (via `floor`),
+  # using method <code>/</code> as defined in the subclass of Numeric. (Numeric
+  # itself does not define <code>/</code>.)
   #
   # Of the Core and Standard Library classes, Only Float and Rational use this
   # implementation.
@@ -352,7 +361,7 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - divmod(other) -> array
   # -->
-  # Returns a 2-element array `[q, r]`, where
+  # Returns a 2-element array <code>[q, r]</code>, where
   #
   #     q = (self/other).floor                  # Quotient
   #     r = self % other                        # Remainder
@@ -393,8 +402,8 @@ class Numeric
   #     1.eql?(Rational(1, 1)) # => false
   #     1.eql?(Complex(1, 0))  # => false
   #
-  # Method `eql?` is different from +==+ in that `eql?` requires matching types,
-  # while +==+ does not.
+  # Method <code>eql?</code> is different from <code>==</code> in that
+  # <code>eql?</code> requires matching types, while <code>==</code> does not.
   #
   def eql?: (untyped) -> bool
 
@@ -402,8 +411,9 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - fdiv(other) -> float
   # -->
-  # Returns the quotient `self/other` as a float, using method `/` in the derived
-  # class of `self`. (Numeric itself does not define method `/`.)
+  # Returns the quotient <code>self/other</code> as a float, using method
+  # <code>/</code> as defined in the subclass of Numeric. (Numeric itself does not
+  # define <code>/</code>.)
   #
   # Of the Core and Standard Library classes, only BigDecimal uses this
   # implementation.
@@ -420,13 +430,15 @@ class Numeric
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - floor(digits = 0) -> integer or float
+  #   - floor(ndigits = 0) -> float or integer
   # -->
-  # Returns the largest number that is less than or equal to `self` with a
-  # precision of `digits` decimal digits.
+  # Returns the largest float or integer that is less than or equal to `self`, as
+  # specified by the given `ndigits`, which must be an [integer-convertible
+  # object](rdoc-ref:implicit_conversion.rdoc@Integer-Convertible+Objects).
   #
-  # Numeric implements this by converting `self` to a Float and invoking
-  # Float#floor.
+  # Equivalent to <code>self.to_f.floor(ndigits)</code>.
+  #
+  # Related: #ceil, Float#floor.
   #
   def floor: () -> Integer
            | (Integer digits) -> Numeric
@@ -435,7 +447,7 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - i -> complex
   # -->
-  # Returns `Complex(0, self)`:
+  # Returns <code>Complex(0, self)</code>:
   #
   #     2.i              # => (0+2i)
   #     -2.i             # => (0-2i)
@@ -447,25 +459,25 @@ class Numeric
 
   # <!--
   #   rdoc-file=numeric.rb
-  #   - imag()
-  # -->
-  #
-  def imag: () -> Numeric
-
-  # <!--
-  #   rdoc-file=numeric.rb
   #   - imag -> 0
   # -->
   # Returns zero.
   #
-  def imaginary: () -> Numeric
+  def imaginary: () -> 0
+
+  # <!--
+  #   rdoc-file=numeric.rb
+  #   - imag()
+  # -->
+  #
+  alias imag imaginary
 
   # <!--
   #   rdoc-file=numeric.rb
   #   - infinite? -> -1, 1, or nil
   # -->
-  # Returns `nil`, -1, or 1 depending on whether `self` is finite, `-Infinity`, or
-  # `+Infinity`.
+  # Returns `nil`, -1, or 1 depending on whether `self` is finite,
+  # <code>-Infinity</code>, or <code>+Infinity</code>.
   #
   def infinite?: () -> Integer?
 
@@ -490,7 +502,7 @@ class Numeric
   alias magnitude abs
 
   # <!-- rdoc-file=numeric.c -->
-  # Returns `self` modulo `other` as a real number.
+  # Returns `self` modulo `other` as a real numeric (Integer, Float, or Rational).
   #
   # Of the Core and Standard Library classes, only Rational uses this
   # implementation.
@@ -533,7 +545,7 @@ class Numeric
   #   - nonzero?  ->  self or nil
   # -->
   # Returns `self` if `self` is not a zero value, `nil` otherwise; uses method
-  # `zero?` for the evaluation.
+  # <code>zero?</code> for the evaluation.
   #
   # The returned `self` allows the method to be chained:
   #
@@ -543,6 +555,8 @@ class Numeric
   #
   # Of the Core and Standard Library classes, Integer, Float, Rational, and
   # Complex use this implementation.
+  #
+  # Related: #zero?
   #
   def nonzero?: () -> self?
 
@@ -563,7 +577,7 @@ class Numeric
   #   rdoc-file=complex.c
   #   - polar -> array
   # -->
-  # Returns array `[self.abs, self.arg]`.
+  # Returns array <code>[self.abs, self.arg]</code>.
   #
   def polar: () -> [ Numeric, Numeric ]
 
@@ -590,7 +604,7 @@ class Numeric
   # -->
   # Returns `self`.
   #
-  def real: () -> Numeric
+  def real: () -> self
 
   # <!--
   #   rdoc-file=numeric.rb
@@ -598,10 +612,10 @@ class Numeric
   # -->
   # Returns `true` if `self` is a real number (i.e. not Complex).
   #
-  def real?: () -> bool
+  def real?: () -> true
 
   # <!-- rdoc-file=complex.c -->
-  # Returns array `[self, 0]`.
+  # Returns array <code>[self, 0]</code>.
   #
   def rect: () -> [ Numeric, Numeric ]
 
@@ -609,7 +623,7 @@ class Numeric
   #   rdoc-file=complex.c
   #   - rect -> array
   # -->
-  # Returns array `[self, 0]`.
+  # Returns array <code>[self, 0]</code>.
   #
   alias rectangular rect
 
@@ -654,8 +668,8 @@ class Numeric
   # Numeric implements this by converting `self` to a Float and invoking
   # Float#round.
   #
-  def round: () -> Integer
-           | (Integer digits) -> Numeric
+  def round: (?half: round_mode) -> Integer
+           | (Integer digits, ?half: round_mode) -> Numeric
 
   # <!--
   #   rdoc-file=numeric.c
@@ -670,91 +684,90 @@ class Numeric
   # -->
   # Generates a sequence of numbers; with a block given, traverses the sequence.
   #
-  #     Of the Core and Standard Library classes,
-  #     Integer, Float, and Rational use this implementation.
+  # Of the Core and Standard Library classes, Integer, Float, and Rational use
+  # this implementation.
   #
-  #     A quick example:
+  # A quick example:
   #
-  #       squares = []
-  #       1.step(by: 2, to: 10) {|i| squares.push(i*i) }
-  #       squares # => [1, 9, 25, 49, 81]
+  #     squares = []
+  #     1.step(by: 2, to: 10) {|i| squares.push(i*i) }
+  #     squares # => [1, 9, 25, 49, 81]
   #
-  #     The generated sequence:
+  # The generated sequence:
   #
-  #     - Begins with +self+.
-  #     - Continues at intervals of +by+ (which may not be zero).
-  #     - Ends with the last number that is within or equal to +to+;
-  #       that is, less than or equal to +to+ if +by+ is positive,
-  #       greater than or equal to +to+ if +by+ is negative.
-  #       If +to+ is +nil+, the sequence is of infinite length.
+  # *   Begins with `self`.
+  # *   Continues at intervals of `by` (which may not be zero).
+  # *   Ends with the last number that is within or equal to `to`; that is, less
+  #     than or equal to `to` if `by` is positive, greater than or equal to `to`
+  #     if `by` is negative. If `to` is `nil`, the sequence is of infinite length.
   #
-  #     If a block is given, calls the block with each number in the sequence;
-  #     returns +self+.  If no block is given, returns an Enumerator::ArithmeticSequence.
+  # If a block is given, calls the block with each number in the sequence; returns
+  # `self`. If no block is given, returns an Enumerator::ArithmeticSequence.
   #
-  #     <b>Keyword Arguments</b>
+  # **Keyword Arguments**
   #
-  #     With keyword arguments +by+ and +to+,
-  #     their values (or defaults) determine the step and limit:
+  # With keyword arguments `by` and `to`, their values (or defaults) determine the
+  # step and limit:
   #
-  #       # Both keywords given.
-  #       squares = []
-  #       4.step(by: 2, to: 10) {|i| squares.push(i*i) }    # => 4
-  #       squares # => [16, 36, 64, 100]
-  #       cubes = []
-  #       3.step(by: -1.5, to: -3) {|i| cubes.push(i*i*i) } # => 3
-  #       cubes   # => [27.0, 3.375, 0.0, -3.375, -27.0]
-  #       squares = []
-  #       1.2.step(by: 0.2, to: 2.0) {|f| squares.push(f*f) }
-  #       squares # => [1.44, 1.9599999999999997, 2.5600000000000005, 3.24, 4.0]
+  #     # Both keywords given.
+  #     squares = []
+  #     4.step(by: 2, to: 10) {|i| squares.push(i*i) }    # => 4
+  #     squares # => [16, 36, 64, 100]
+  #     cubes = []
+  #     3.step(by: -1.5, to: -3) {|i| cubes.push(i*i*i) } # => 3
+  #     cubes   # => [27.0, 3.375, 0.0, -3.375, -27.0]
+  #     squares = []
+  #     1.2.step(by: 0.2, to: 2.0) {|f| squares.push(f*f) }
+  #     squares # => [1.44, 1.9599999999999997, 2.5600000000000005, 3.24, 4.0]
   #
-  #       squares = []
-  #       Rational(6/5).step(by: 0.2, to: 2.0) {|r| squares.push(r*r) }
-  #       squares # => [1.0, 1.44, 1.9599999999999997, 2.5600000000000005, 3.24, 4.0]
+  #     squares = []
+  #     Rational(6/5).step(by: 0.2, to: 2.0) {|r| squares.push(r*r) }
+  #     squares # => [1.0, 1.44, 1.9599999999999997, 2.5600000000000005, 3.24, 4.0]
   #
-  #       # Only keyword to given.
-  #       squares = []
-  #       4.step(to: 10) {|i| squares.push(i*i) }           # => 4
-  #       squares # => [16, 25, 36, 49, 64, 81, 100]
-  #       # Only by given.
+  #     # Only keyword to given.
+  #     squares = []
+  #     4.step(to: 10) {|i| squares.push(i*i) }           # => 4
+  #     squares # => [16, 25, 36, 49, 64, 81, 100]
+  #     # Only by given.
   #
-  #       # Only keyword by given
-  #       squares = []
-  #       4.step(by:2) {|i| squares.push(i*i); break if i > 10 }
-  #       squares # => [16, 36, 64, 100, 144]
+  #     # Only keyword by given
+  #     squares = []
+  #     4.step(by:2) {|i| squares.push(i*i); break if i > 10 }
+  #     squares # => [16, 36, 64, 100, 144]
   #
-  #       # No block given.
-  #       e = 3.step(by: -1.5, to: -3) # => (3.step(by: -1.5, to: -3))
-  #       e.class                      # => Enumerator::ArithmeticSequence
+  #     # No block given.
+  #     e = 3.step(by: -1.5, to: -3) # => (3.step(by: -1.5, to: -3))
+  #     e.class                      # => Enumerator::ArithmeticSequence
   #
-  #     <b>Positional Arguments</b>
+  # **Positional Arguments**
   #
-  #     With optional positional arguments +to+ and +by+,
-  #     their values (or defaults) determine the step and limit:
+  # With optional positional arguments `to` and `by`, their values (or defaults)
+  # determine the step and limit:
   #
-  #       squares = []
-  #       4.step(10, 2) {|i| squares.push(i*i) }    # => 4
-  #       squares # => [16, 36, 64, 100]
-  #       squares = []
-  #       4.step(10) {|i| squares.push(i*i) }
-  #       squares # => [16, 25, 36, 49, 64, 81, 100]
-  #       squares = []
-  #       4.step {|i| squares.push(i*i); break if i > 10 }  # => nil
-  #       squares # => [16, 25, 36, 49, 64, 81, 100, 121]
+  #     squares = []
+  #     4.step(10, 2) {|i| squares.push(i*i) }    # => 4
+  #     squares # => [16, 36, 64, 100]
+  #     squares = []
+  #     4.step(10) {|i| squares.push(i*i) }
+  #     squares # => [16, 25, 36, 49, 64, 81, 100]
+  #     squares = []
+  #     4.step {|i| squares.push(i*i); break if i > 10 }  # => nil
+  #     squares # => [16, 25, 36, 49, 64, 81, 100, 121]
   #
   # **Implementation Notes**
   #
-  #     If all the arguments are integers, the loop operates using an integer
-  #     counter.
+  # If all the arguments are integers, the loop operates using an integer counter.
   #
-  #     If any of the arguments are floating point numbers, all are converted
-  #     to floats, and the loop is executed
-  #     <i>floor(n + n*Float::EPSILON) + 1</i> times,
-  #     where <i>n = (limit - self)/step</i>.
+  # If any of the arguments are floating point numbers, all are converted to
+  # floats, and the loop is executed <em>floor(n + n*Float::EPSILON) + 1</em>
+  # times, where <em>n = (limit - self)/step</em>.
   #
-  def step: (?Numeric limit, ?Numeric step) { (Numeric) -> void } -> self
-          | (?Numeric limit, ?Numeric step) -> Enumerator[Numeric, self]
-          | (?by: Numeric, ?to: Numeric) { (Numeric) -> void } -> self
-          | (?by: Numeric, ?to: Numeric) -> Enumerator[Numeric, self]
+  def step: (?Numeric? limit, ?Numeric step) { (Numeric) -> void } -> self
+          | (?Numeric? limit, ?Numeric step) -> Enumerator::ArithmeticSequence
+          | (?by: Numeric, ?to: Numeric?) { (Numeric) -> void } -> self
+          | (?by: Numeric, ?to: Numeric?) -> Enumerator::ArithmeticSequence
+          | (Numeric limit, by: Numeric) { (Numeric) -> void } -> self
+          | (Numeric limit, by: Numeric) -> Enumerator::ArithmeticSequence
 
   # <!--
   #   rdoc-file=complex.c
@@ -768,8 +781,8 @@ class Numeric
   #   rdoc-file=numeric.c
   #   - to_int -> integer
   # -->
-  # Returns `self` as an integer; converts using method `to_i` in the derived
-  # class.
+  # Returns `self` as an integer; converts using method `to_i` in the subclass of
+  # Numeric. (Numeric itself does not define `to_i`.)
   #
   # Of the Core and Standard Library classes, only Rational and Complex use this
   # implementation.
@@ -779,7 +792,7 @@ class Numeric
   #     Rational(1, 2).to_int # => 0
   #     Rational(2, 1).to_int # => 2
   #     Complex(2, 0).to_int  # => 2
-  #     Complex(2, 1)         # Raises RangeError (non-zero imaginary part)
+  #     Complex(2, 1).to_int  # Raises RangeError (non-zero imaginary part)
   #
   def to_int: () -> Integer
 

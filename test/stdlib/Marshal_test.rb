@@ -1,5 +1,4 @@
 require_relative "test_helper"
-require "pathname"
 require "tmpdir"
 
 class MarshalSingletonTest < Test::Unit::TestCase
@@ -67,6 +66,10 @@ class MarshalSingletonTest < Test::Unit::TestCase
 
       assert_send_type  '(string | Marshal::_Source, Marshal::_Proc[Rational]) -> Rational',
                         Marshal, meth, source, result_proc
+      source.reset!
+
+      assert_send_type  '(string | Marshal::_Source, nil) -> untyped',
+                        Marshal, meth, source, nil
       source.reset!
 
       with_boolish do |freeze|

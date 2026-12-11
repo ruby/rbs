@@ -24,8 +24,8 @@ module RBS
         loop do
           config_path = current.join(PATH)
           return config_path if config_path.exist?
-          current = current.join('..')
           return nil if current.root?
+          current = current.join('..')
         end
       end
 
@@ -66,13 +66,15 @@ module RBS
       def sources
         @sources ||= [
           Sources::Rubygems.instance,
-          Sources::Stdlib.instance,
-          *@data['sources'].map { |c| Sources.from_config_entry(c, base_directory: @config_path.dirname) }
+          *@data['sources'].map { |c| Sources.from_config_entry(c, base_directory: @config_path.dirname) },
+          Sources::Stdlib.instance
         ]
       end
 
       def gems
-        @data['gems'] ||= []
+        @data['gems'] ||= (
+          [] #: Array[gem_entry]
+        )
       end
     end
   end

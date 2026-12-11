@@ -21,7 +21,7 @@ module RBS
         other.block == block
     end
 
-    def to_json(state = _ = nil)
+    def to_json(state = nil)
       {
         type_params: type_params,
         type: type,
@@ -32,6 +32,8 @@ module RBS
 
     def sub(s)
       sub = s.without(*type_param_names)
+
+      return self if sub.empty?
 
       self.class.new(
         type_params: type_params.map do |param|
@@ -131,7 +133,9 @@ module RBS
         true
       else
         if block = block()
-          block.type.with_nonreturn_void? || block.self_type&.with_nonreturn_void? || false
+          block.type.with_nonreturn_void? ||
+            block.self_type&.with_nonreturn_void? ||
+            false
         else
           false
         end

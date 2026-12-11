@@ -10,6 +10,7 @@ module RBS
                    | AST::TypeParam
                    | AST::Declarations::Class::Super
                    | AST::Declarations::Module::Self
+                   | AST::Declarations::Module::SingletonSelf
                    | AST::Directives::t
                    | AST::Directives::Use::clause
 
@@ -36,8 +37,6 @@ module RBS
     # It ensures the array starts with a AST/type component.
     #
     def find2: (line: Integer, column: Integer) -> [Symbol?, Array[component]]?
-
-    private
 
     def find_in_directive: (Integer pos, AST::Directives::t, Array[component]) -> bool
 

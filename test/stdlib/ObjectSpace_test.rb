@@ -7,11 +7,6 @@ class ObjectSpaceTest < Test::Unit::TestCase
   library "objspace"
   testing "singleton(::ObjectSpace)"
 
-  def test__id2ref
-    assert_send_type "(Integer) -> top",
-                     ObjectSpace, :_id2ref, 198
-  end
-
   def test_count_objects
     assert_send_type "() -> Hash[Symbol, Integer]",
                      ObjectSpace, :count_objects
@@ -26,6 +21,12 @@ class ObjectSpaceTest < Test::Unit::TestCase
                      ObjectSpace, :define_finalizer, +"abc", ->(id) { "id: #{id}" }
     assert_send_type "(top) { (Integer) -> void } -> [Integer, Proc]",
                      ObjectSpace, :define_finalizer, +"abc" do |id| "id: #{id}" end
+
+    finalizer = Class.new { def call(id) = nil }.new
+    assert_send_type "(top, ObjectSpace::_Finalizer) -> [Integer, ObjectSpace::_Finalizer]",
+                     ObjectSpace, :define_finalizer, +"abc", finalizer
+    assert_send_type "(top, Method) -> [Integer, Method]",
+                     ObjectSpace, :define_finalizer, +"abc", finalizer.method(:call)
   end
 
   def test_each_object
@@ -54,7 +55,7 @@ class ObjectSpaceTest < Test::Unit::TestCase
   def test_undefine_finalizer
     assert_send_type "(String) -> String",
                      ObjectSpace, :undefine_finalizer, +"abc"
-    assert_send_type "(Array) -> Array",
+    assert_send_type "(Array[untyped]) -> Array[untyped]",
                      ObjectSpace, :undefine_finalizer, []
   end
 
@@ -104,17 +105,6 @@ class ObjectSpaceTest < Test::Unit::TestCase
       ObjectSpace, :count_imemo_objects, { TOTAL: 0 }
   end
 
-  def test_count_nodes
-    ObjectSpace::trace_object_allocations do
-      assert_send_type "() -> Hash[Symbol, Integer]",
-        ObjectSpace, :count_nodes
-      assert_send_type "(Hash[Symbol, Integer]) -> Hash[Symbol, Integer]",
-        ObjectSpace, :count_nodes, {}
-      assert_send_type "(Hash[Symbol, Integer]) -> Hash[Symbol, Integer]",
-        ObjectSpace, :count_nodes, { TOTAL: 0 }
-    end
-  end
-
   def test_count_objects_size
     assert_send_type "() -> Hash[Symbol, Integer]",
       ObjectSpace, :count_objects_size
@@ -160,6 +150,12 @@ class ObjectSpaceTest < Test::Unit::TestCase
       #ObjectSpace, :dump_all, output: :string
     #assert_send_type "(?output: Symbol, ?full: bool,  ?since: (Integer|nil)) -> nil",
       #ObjectSpace, :dump_all, output: :stdout
+
+    since = GC.count
+    assert_send_type "(output: Symbol, since: Integer, shapes: bool) -> String",
+      ObjectSpace, :dump_all, output: :string, since: since, shapes: false
+    assert_send_type "(output: Symbol, since: Integer, shapes: Integer) -> String",
+      ObjectSpace, :dump_all, output: :string, since: since, shapes: RubyVM.stat(:next_shape_id)
   end
 
   def test_internal_class_of
@@ -186,9 +182,9 @@ class ObjectSpaceTest < Test::Unit::TestCase
   end
 
   def test_reachable_objects_from
-    assert_send_type "(untyped) -> [untyped]",
+    assert_send_type "(untyped) -> Array[untyped]",
       ObjectSpace, :reachable_objects_from, "dummy"
-    assert_send_type "(untyped) -> [untyped]",
+    assert_send_type "(untyped) -> Array[untyped]",
       ObjectSpace, :reachable_objects_from, ["dummy", "dummy2"]
     assert_send_type "(untyped) -> nil",
       ObjectSpace, :reachable_objects_from, nil

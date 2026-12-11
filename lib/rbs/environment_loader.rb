@@ -22,11 +22,12 @@ module RBS
 
     attr_reader :libs
     attr_reader :dirs
+    attr_reader :inline_dirs
 
     DEFAULT_CORE_ROOT = Pathname(_ = __dir__) + "../../core"
 
     def self.gem_sig_path(name, version)
-      requirements = []
+      requirements = [] #: Array[String]
       requirements << version if version
       spec = Gem::Specification.find_by_name(name, *requirements)
       path = Pathname(spec.gem_dir) + "sig"
@@ -43,19 +44,16 @@ module RBS
 
       @libs = Set.new
       @dirs = []
+      @inline_dirs = []
     end
 
-    def add(path: nil, library: nil, version: nil, resolve_dependencies: true)
+    def add(path: nil, library: nil, version: nil, resolve_dependencies: true, inline: nil)
       case
       when path
         dirs << path
+      when inline
+        inline_dirs << inline
       when library
-        case library
-        when 'rubygems', 'set'
-          RBS.logger.warn "`#{library}` has been moved to core library, so it is always loaded. Remove explicit loading `#{library}`"
-          return
-        end
-
         if libs.add?(Library.new(name: library, version: version)) && resolve_dependencies
           resolve_dependencies(library: library, version: version)
         end
@@ -113,11 +111,20 @@ module RBS
       # @type var loaded: Array[[AST::Declarations::t, Pathname, source]]
       loaded = []
 
+      # For migrating stringio to stdlib
+      if @core_root && libs.none? { |lib| lib.name == 'stringio' }
+        add(library: 'stringio', version: nil)
+      end
+
       each_signature do |source, path, buffer, decls, dirs|
         decls.each do |decl|
           loaded << [decl, path, source]
         end
-        env.add_signature(buffer: buffer, directives: dirs, decls: decls)
+        env.add_source(Source::RBS.new(buffer, dirs, decls))
+      end
+
+      each_inline_source do |source|
+        env.add_source(source)
       end
 
       loaded
@@ -156,11 +163,29 @@ module RBS
           next if files.include?(path)
 
           files << path
-          buffer = Buffer.new(name: path.to_s, content: path.read(encoding: "UTF-8"))
+          buffer = Buffer.new(name: path, content: path.read(encoding: "UTF-8"))
 
           _, dirs, decls = Parser.parse_signature(buffer)
 
           yield source, path, buffer, decls, dirs
+        end
+      end
+    end
+
+    def each_inline_source
+      files = Set[]
+
+      inline_dirs.each do |dir|
+        FileFinder.each_file(dir, skip_hidden: false, extension: "rb") do |path|
+          next if files.include?(path)
+
+          files << path
+          content = path.read(encoding: "UTF-8")
+          buffer = Buffer.new(name: path, content: content)
+          prism = Prism.parse(content, filepath: path.to_s)
+          result = InlineParser.parse(buffer, prism)
+
+          yield Source::Ruby.new(buffer, prism, result.declarations, result.diagnostics)
         end
       end
     end

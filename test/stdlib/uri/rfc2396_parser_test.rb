@@ -11,6 +11,17 @@ class URIRFC2396_ParserSingletonTest < Test::Unit::TestCase
     assert_send_type  "() -> URI::RFC2396_Parser",
                       URI::RFC2396_Parser, :new
   end
+
+  def test_to_s_constant
+    assert_const_type "UnboundMethod", "URI::RFC2396_Parser::TO_S"
+  end
+
+  def test_pattern_constants
+    assert_const_type "String", "URI::RFC2396_REGEXP::PATTERN::ABS_PATH"
+    assert_const_type "String", "URI::RFC2396_REGEXP::PATTERN::ABS_URI"
+    assert_const_type "String", "URI::RFC2396_REGEXP::PATTERN::QUERY"
+    assert_const_type "String", "URI::RFC2396_REGEXP::PATTERN::PORT"
+  end
 end
 
 class URIRFC2396_ParserInstanceTest < Test::Unit::TestCase
@@ -20,6 +31,7 @@ class URIRFC2396_ParserInstanceTest < Test::Unit::TestCase
   testing "::URI::RFC2396_Parser"
 
   def setup
+    super
     @instance = URI::RFC2396_Parser.new
   end
 
@@ -49,6 +61,10 @@ class URIRFC2396_ParserInstanceTest < Test::Unit::TestCase
                       @instance, :extract, "foo" do |s| s.bytes end
     assert_send_type  "(String, Array[String]) { (String) -> untyped } -> nil",
                       @instance, :extract, "foo", ["http", "https"] do |s| s.bytes end
+    assert_send_type  "(String, nil) -> Array[String]",
+                      @instance, :extract, "http://example.com", nil
+    assert_send_type  "(String, nil) { (String) -> untyped } -> nil",
+                      @instance, :extract, "http://example.com", nil do |s| s.bytes end
   end
 
   def test_join
@@ -59,6 +75,10 @@ class URIRFC2396_ParserInstanceTest < Test::Unit::TestCase
   def test_make_regexp
     assert_send_type  "(Array[String]) -> Regexp",
                       @instance, :make_regexp, ["http", "https"]
+    assert_send_type  "() -> Regexp",
+                      @instance, :make_regexp
+    assert_send_type  "(nil) -> Regexp",
+                      @instance, :make_regexp, nil
   end
 
   def test_parse

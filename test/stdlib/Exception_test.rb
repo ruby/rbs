@@ -133,6 +133,15 @@ class ExceptionInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '(Array[String]) -> Array[String]',
                       exception, :set_backtrace, ["hello", "there"]
+
+    if_ruby("3.4"..., skip: false) do
+      caller_locations[0].tap do |location|
+        assert_send_type(
+          "(Array[Thread::Backtrace::Location]) -> Array[Thread::Backtrace::Location]",
+          exception, :set_backtrace, [location]
+        )
+      end
+    end
   end
 
   def test_to_s
@@ -153,5 +162,8 @@ class ExceptionInstanceTest < Test::Unit::TestCase
                           INSTANCE, :full_message, highlight: highlight, order: order
       end
     end
+
+    assert_send_type  '(highlight: bool, foo: String) -> String',
+                      INSTANCE, :full_message, highlight: false, foo: "bar"
   end
 end

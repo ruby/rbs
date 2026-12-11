@@ -13,7 +13,7 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
     def only_ddd(...) end
     def tailing_ddd(a, ...) end
     def no_kwargs(**nil) end
-    eval "def shorthand(*, **, &) end" unless RUBY_VERSION < '3.1'
+    eval "def shorthand(*, **, &) end"
   end
 
   def test_eq
@@ -84,17 +84,19 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
     assert_send_type  '() -> ::Method::param_types',
                       ParamMeths.instance_method(:no_kwargs), :parameters
 
-    omit_if(RUBY_VERSION < '3.1')
-
     assert_send_type  '() -> ::Method::param_types',
                       ParamMeths.instance_method(:shorthand), :parameters
+    assert_send_type  '() -> ::Method::param_types',
+                      Integer.instance_method(:+), :parameters
   end
 
   def test_source_location
-    assert_send_type  '() -> [String, Integer]?',
-                      UMETH, :source_location
-    assert_send_type  '() -> [String, Integer]?',
-                      ParamMeths.instance_method(:leading_optional), :source_location
+    if_ruby(..."4.1") do
+      assert_send_type  '() -> [String, Integer]?',
+                        UMETH, :source_location
+      assert_send_type  '() -> [String, Integer]?',
+                        ParamMeths.instance_method(:leading_optional), :source_location
+    end
   end
 
   def test_super_method

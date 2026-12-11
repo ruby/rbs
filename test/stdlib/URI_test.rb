@@ -7,6 +7,18 @@ class URISingletonTest < Test::Unit::TestCase
   library "uri"
   testing "singleton(::URI)"
 
+  def test_decode_uri_component
+    assert_send_type(
+      "(String) -> String",
+      URI, :decode_uri_component, "Hello%20World%20%E6%97%A5%E6%9C%AC%E8%AA%9E"
+    )
+
+    assert_send_type(
+      "(String, Encoding) -> String",
+      URI, :decode_uri_component, "Hello%20World%20%E6%97%A5%E6%9C%AC%E8%AA%9E", Encoding::UTF_8
+    )
+  end
+
   def test_decode_www_form
     assert_send_type "(String) -> Array[[String, String]]",
                      URI, :decode_www_form, "a=1&a=2&b=3"
@@ -45,6 +57,17 @@ class URISingletonTest < Test::Unit::TestCase
                      URI, :decode_www_form_component, "%A1", "sjis"
   end
 
+  def test_encode_uri_component
+    assert_send_type(
+      "(String) -> String",
+      URI, :encode_uri_component, "Hello World 日本語"
+    )
+    assert_send_type(
+      "(String, Encoding) -> String",
+      URI, :encode_uri_component, "Hello World 日本語", Encoding::UTF_8
+    )
+  end
+
   def test_encode_www_form
     assert_send_type "(Array[[String, String | Numeric]]) -> String",
                      URI, :encode_www_form, [["a", "1"], ["a", 2], ["b", "3"]]
@@ -70,6 +93,17 @@ class URISingletonTest < Test::Unit::TestCase
                      URI, :extract, "http://example.com" do |uri| uri.ascii_only? end
     assert_send_type "(String, Array[String]) { (String) -> top } -> nil",
                      URI, :extract, "http://example.com", ["http"] do |uri| uri.ascii_only? end
+    assert_send_type "(String, nil) -> Array[String]",
+                     URI, :extract, "http://example.com", nil
+    assert_send_type "(String, nil) { (String) -> top } -> nil",
+                     URI, :extract, "http://example.com", nil do |uri| uri.ascii_only? end
+  end
+
+  def test_for
+    assert_send_type "(String, *untyped) -> URI::HTTP",
+                     URI, :for, "http", nil, "example.com", nil, nil, "/", nil, nil, nil
+    assert_send_type "(nil, *untyped) -> URI::Generic",
+                     URI, :for, nil, nil, nil, nil, nil, "/a", nil, nil, nil
   end
 
   def test_get_encoding
@@ -116,6 +150,25 @@ class URISingletonTest < Test::Unit::TestCase
     assert_send_type "(String) -> URI::Generic",
                      Kernel, :URI, "http://example.com"
   end
+
+  def test_register_scheme
+    assert_send_type '(String scheme, singleton(URI::Generic) klass) -> singleton(URI::Generic)',
+                      URI, :register_scheme, 'TEST_SCHEME', URI::Generic
+  end
+
+  def test_parser_constants
+    assert_const_type "URI::RFC3986_Parser", "URI::DEFAULT_PARSER"
+    assert_const_type "URI::RFC3986_Parser", "URI::PARSER"
+    assert_const_type "singleton(URI::RFC3986_Parser)", "URI::Parser"
+  end
+
+  def test_parser=
+    orig = URI::DEFAULT_PARSER
+    assert_send_type '(URI::RFC3986_Parser parser) -> void',
+                      URI, :parser=, orig
+  ensure
+    URI.parser = orig
+  end
 end
 
 class URIInstanceTest < Test::Unit::TestCase
@@ -141,5 +194,18 @@ class URIInstanceTest < Test::Unit::TestCase
       "() -> String",
       uri, :fragment
     )
+  end
+end
+
+class URIUtilTest < Test::Unit::TestCase
+  include TestHelper
+  library "uri"
+  testing "singleton(::URI::Util)"
+
+  def test_make_components_hash
+    assert_send_type "(singleton(URI::Generic) klass, Array[untyped] array_hash) -> Hash[Symbol, untyped]",
+                     URI::Util, :make_components_hash, URI::Generic, ["user:pass", "host", 80, "registry", "/path", "opaque", "query", "fragment"]
+    assert_send_type "(singleton(URI::Generic) klass, Hash[Symbol, untyped] array_hash) -> Hash[Symbol, untyped]",
+                     URI::Util, :make_components_hash, URI::Generic, { host: "example.com", path: "/" }
   end
 end

@@ -9,7 +9,7 @@ end
 # A type that's convertible to a `Rational`.
 #
 interface _ToR
-  # Convert `self` to a `Complex`.
+  # Convert `self` to a `Rational`.
   #
   def to_r: () -> Rational
 end
@@ -58,7 +58,7 @@ end
 #
 # Implicit `.to_str` conversions are usable all over Ruby's stdlib, such as `Kernel#abort`,
 # `String#+`, and `Object#send`. Virtually anywhere that accepts a `String` will also accept
-# something that defines `.to_Str`.
+# something that defines `.to_str`.
 #
 # Types that define `.to_str` are also usable wherever paths are expected (See the `path` type
 # alias).
@@ -170,20 +170,20 @@ interface _Inspect
   def inspect: () -> String
 end
 
-interface _Each[out E, out R = void]
-  def each: () { (E) -> void } -> R
+interface _Each[out T, out R = void]
+  def each: () { (T) -> void } -> R
 end
 
-interface _EachEntry[out E]
-  def each_entry: () { (E) -> void } -> self
+interface _EachEntry[out T]
+  def each_entry: () { (T) -> void } -> self
 end
 
 interface _Reader
-  def read: (?int? length, ?string outbuf) -> String?
+  def read: (?int? length, ?string? outbuf) -> String?
 end
 
 interface _ReaderPartial
-  def readpartial: (int maxlen, ?string outbuf) -> String
+  def readpartial: (int maxlen, ?string? outbuf) -> String
 end
 
 interface _Writer
@@ -225,6 +225,7 @@ type int = Integer | _ToInt
 
 # Represents a `Float`, or a type convertible to it (via `.to_f`).
 #
+%a{deprecated: Use `_ToF` directly}
 type float = Float | _ToF
 
 # Represents a `Range[T]`, or a type that acts like it (via `.begin`, `.end`, and `.exclude_end?`).

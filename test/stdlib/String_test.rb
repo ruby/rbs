@@ -297,6 +297,19 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_append_as_bytes
+    if_ruby("3.4"...) do
+      assert_send_type  '(String) -> String',
+                        'hello', :append_as_bytes, "world"
+      assert_send_type  '(*String) -> String',
+                        'hello', :append_as_bytes, "world", "once", "more"
+      assert_send_type  '(Integer) -> String',
+                        'hello', :append_as_bytes, 0
+      assert_send_type  '(*Integer) -> String',
+                        'hello', :append_as_bytes, 0, 257
+    end
+  end
+
   def test_ascii_only?
     assert_send_type  '() -> bool',
                       'hello', :ascii_only?
@@ -310,8 +323,6 @@ class StringInstanceTest < Test::Unit::TestCase
   end
 
   def test_byteindex
-    omit_if RUBY_VERSION < '3.2'
-
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
                         'hello', :byteindex, pattern
@@ -328,8 +339,6 @@ class StringInstanceTest < Test::Unit::TestCase
   end
 
   def test_byterindex
-    omit_if RUBY_VERSION < '3.2'
-
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
                         'hello', :byterindex, pattern
@@ -376,32 +385,22 @@ class StringInstanceTest < Test::Unit::TestCase
   end
 
   def test_bytesplice
-    omit_if(RUBY_VERSION < '3.2', 'String#bytesplice was added in 3.2')
-
-    # In 3.3 and onwards (and backported to 3.2.16), the return type is `self`. This variable
-    # is in case the test suite is run in a version under 3.2.16; tests for the variants only
-    # supported in 3.3 and onwards use `self`. If we ever stop supporting 3.2, we can remove this.
-
     with_string ', world! :-D' do |string|
       assert_send_type  "(Integer, Integer, string) -> String",
                         +'hello', :bytesplice,  1, 2, string
 
-      if RUBY_VERSION >= "3.3.0"
-        with_int 1 do |start|
-          assert_send_type  '(int, Integer, string, Integer, Integer) -> String',
-                            +'hello', :bytesplice,  start, 2, string, 3, 4
-        end
+      with_int 1 do |start|
+        assert_send_type  '(int, Integer, string, Integer, Integer) -> String',
+                          +'hello', :bytesplice,  start, 2, string, 3, 4
       end
 
       with_range with_int(1).and_nil, with_int(2).and_nil do |range|
         assert_send_type  "(range[int?], string) -> String",
                           +'hello', :bytesplice, range, string
 
-        if RUBY_VERSION >= '3.3.0'
-          with_range with_int(3).and_nil, with_int(4).and_nil do |string_range|
-            assert_send_type  '(range[int?], string, range[int?]) -> String',
-                              +'hello', :bytesplice, range, string, string_range
-          end
+        with_range with_int(3).and_nil, with_int(4).and_nil do |string_range|
+          assert_send_type  '(range[int?], string, range[int?]) -> String',
+                            +'hello', :bytesplice, range, string, string_range
         end
       end
     end
@@ -561,7 +560,6 @@ class StringInstanceTest < Test::Unit::TestCase
   end
 
   def test_dedup
-    omit_if RUBY_VERSION < '3.2.0'
     test_uneg :dedup
   end
 
@@ -1092,6 +1090,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       ' hello', :lstrip
     assert_send_type  '() -> String',
                       'hello', :lstrip
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type  '(String::selector) -> String',
+                          "01234abc56789", :lstrip, selector
+      end
+    end
   end
 
   def test_lstrip!
@@ -1099,6 +1104,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       +' hello', :lstrip!
     assert_send_type  '() -> nil',
                       +'hello', :lstrip!
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type  '(String::selector) -> String',
+                          "01234abc56789", :lstrip!, selector
+      end
+    end
   end
 
   def test_match
@@ -1245,6 +1257,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       'hello ', :rstrip
     assert_send_type  '() -> String',
                       'hello', :rstrip
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type '(String::selector) -> String',
+                         "01234abc56789", :rstrip, selector
+      end
+    end
   end
 
   def test_rstrip!
@@ -1252,6 +1271,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       +'hello ', :rstrip!
     assert_send_type  '() -> nil',
                       +'hello', :rstrip!
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type '(String::selector) -> String',
+                         "01234abc56789", :rstrip!, selector
+      end
+    end
   end
 
   def test_scan
@@ -1259,11 +1285,15 @@ class StringInstanceTest < Test::Unit::TestCase
                       'hello', :scan, /l/
     assert_send_type  '(Regexp) -> Array[Array[String]]',
                       'hello', :scan, /(l)/
+    assert_send_type  '(Regexp) -> Array[Array[nil]]',
+                      'hello', :scan, /(x)?/
 
     assert_send_type  '(Regexp) { (String) -> void } -> String',
                       'hello', :scan, /l/ do end
     assert_send_type  '(Regexp) { (Array[String]) -> void } -> String',
                       'hello', :scan, /(l)/ do end
+    assert_send_type  '(Regexp) { (Array[nil]) -> void } -> String',
+                      'hello', :scan, /(x)?/ do end
 
     with_string 'l' do |pattern|
       assert_send_type  '(string) -> Array[String]',
@@ -1480,6 +1510,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       ' hello ', :strip
     assert_send_type  '() -> String',
                       'hello', :strip
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type '(String::selector) -> String',
+                         "01234abc56789", :strip, selector
+      end
+    end
   end
 
   def test_strip!
@@ -1487,6 +1524,13 @@ class StringInstanceTest < Test::Unit::TestCase
                       ' hello ', :strip!
     assert_send_type  '() -> nil',
                       'hello', :strip!
+
+    if_ruby("4.0"...) do
+      with_string "0-9" do |selector|
+        assert_send_type '(String::selector) -> String',
+                         "01234abc56789", :strip!, selector
+      end
+    end
   end
 
   def test_sub
@@ -1651,6 +1695,11 @@ class StringInstanceTest < Test::Unit::TestCase
     assert_send_type  '() -> String',
                       'a'.encode('ASCII'), :unicode_normalize
 
+    # The result can be a plain String even when the receiver is a subclass instance.
+    subclass = Class.new(String)
+    assert_send_type  '() -> String',
+                      subclass.new("a\u0300"), :unicode_normalize
+
     assert_send_type  '() -> String',
                       "\u00E0", :unicode_normalize
 
@@ -1691,8 +1740,6 @@ class StringInstanceTest < Test::Unit::TestCase
       assert_send_type  '(string) { (Integer | Float | String | nil) -> void } -> nil',
                         packed, :unpack, template do end
 
-      next if RUBY_VERSION < '3.1'
-
       with_int 0 do |offset|
         assert_send_type  '(string, offset: int) -> Array[Integer | Float | String | nil]',
                           packed, :unpack, template, offset: offset
@@ -1709,8 +1756,6 @@ class StringInstanceTest < Test::Unit::TestCase
       with_string template do |template_string|
         assert_send_type  "(string) -> #{type}",
                           packed, :unpack1, template_string
-
-        next if RUBY_VERSION < '3.1'
 
         with_int 0 do |offset|
           assert_send_type  "(string, offset: int) -> #{type}",

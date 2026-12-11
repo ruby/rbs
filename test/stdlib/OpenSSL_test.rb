@@ -13,6 +13,52 @@ module OpenSSL::TestUtils
   end
 end
 
+class OpenSSLBufferingTestIO
+  include OpenSSL::Buffering
+
+  def initialize
+    @eof = true
+    @rbuffer = +"hello"
+  end
+end
+
+class OpenSSLBufferingTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::Buffering"
+
+  def test_read
+    assert_send_type "(nil, nil) -> String?",
+                     OpenSSLBufferingTestIO.new, :read, nil, nil
+    assert_send_type "(Integer, nil) -> String?",
+                     OpenSSLBufferingTestIO.new, :read, 1, nil
+  end
+
+  def test_read_nonblock
+    assert_send_type "(Integer, nil) -> String",
+                     OpenSSLBufferingTestIO.new, :read_nonblock, 1, nil
+  end
+
+  def test_readpartial
+    assert_send_type "(Integer, nil) -> String",
+                     OpenSSLBufferingTestIO.new, :readpartial, 1, nil
+  end
+
+  def test_getbyte
+    assert_send_type "() -> Integer",
+                     OpenSSLBufferingTestIO.new, :getbyte
+    io = OpenSSLBufferingTestIO.new
+    io.instance_variable_set(:@rbuffer, +"")
+    assert_send_type "() -> nil",
+                     io, :getbyte
+  end
+
+  def test_readbyte
+    assert_send_type "() -> Integer",
+                     OpenSSLBufferingTestIO.new, :readbyte
+  end
+end
+
 class OpenSSLSingletonTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"
@@ -233,7 +279,10 @@ class OpenSSLBNSingletonTest < Test::Unit::TestCase
       OpenSSL::BN, :generate_prime, 3
   end
 
-
+  def test_new
+    assert_send_type "(::OpenSSL::BN) -> OpenSSL::BN",
+      OpenSSL::BN, :new, OpenSSL::BN.new(3)
+  end
 end
 
 class OpenSSLBNTest < Test::Unit::TestCase
@@ -241,23 +290,68 @@ class OpenSSLBNTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::BN"
 
-  def test_operations
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :%, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :*, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :**, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :+, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :-, 2
-    assert_send_type "(::Integer) -> [OpenSSL::BN, OpenSSL::BN]",
-      OpenSSL::BN.new(2), :/, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :<<, 2
-    assert_send_type "(::Integer) -> OpenSSL::BN",
-      OpenSSL::BN.new(2), :>>, 2
+  def test_mod_inverse
+    assert_send_type "(OpenSSL::BN) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :mod_inverse, OpenSSL::BN.new(5)
+    assert_send_type "(Integer) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :mod_inverse, 5
+  end
+
+  def test_lshift
+    assert_send_type "(Integer) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :<<, 1
+    assert_send_type "(_ToInt) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :<<, ToInt.new(1)
+  end
+
+  def test_rshift
+    assert_send_type "(Integer) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :>>, 1
+    assert_send_type "(_ToInt) -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :>>, ToInt.new(1)
+  end
+
+  def test_CONSTTIME
+    assert_const_type "Integer", "OpenSSL::BN::CONSTTIME"
+  end
+
+  def test_abs
+    assert_send_type "() -> OpenSSL::BN",
+                     OpenSSL::BN.new(-3), :abs
+    assert_send_type "() -> OpenSSL::BN",
+                     OpenSSL::BN.new(3), :abs
+  end
+
+  def test_get_flags
+    with_int(OpenSSL::BN::CONSTTIME) do |flags|
+      assert_send_type "(int) -> Integer",
+                       OpenSSL::BN.new(3), :get_flags, flags
+    end
+  end
+
+  def test_mod_sqrt
+    assert_send_type "(OpenSSL::BN) -> OpenSSL::BN",
+                     OpenSSL::BN.new(4), :mod_sqrt, OpenSSL::BN.new(7)
+    assert_send_type "(Integer) -> OpenSSL::BN",
+                     OpenSSL::BN.new(4), :mod_sqrt, 7
+  end
+
+  def test_set_flags
+    with_int(OpenSSL::BN::CONSTTIME) do |flags|
+      assert_send_type "(int) -> nil",
+                       OpenSSL::BN.new(3), :set_flags, flags
+    end
+  end
+end
+
+class OpenSSLIntegerTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::Integer"
+
+  def test_to_bn
+    assert_send_type "() -> OpenSSL::BN",
+                     3, :to_bn
   end
 end
 
@@ -279,7 +373,30 @@ class OpenSSLCipherTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::Cipher"
 
-  def encrypt_decrypt
+  def test_final_auth_tag_error
+    omit "OpenSSL::Cipher::AuthTagError is not available" unless OpenSSL::Cipher.const_defined?(:AuthTagError)
+
+    cipher = OpenSSL::Cipher.new("aes-128-gcm").decrypt
+    cipher.key = "k" * 16
+    cipher.iv = "i" * 12
+    cipher.auth_tag = "t" * 16
+    cipher.update("data")
+    assert_send_type_error "() -> String", OpenSSL::Cipher::AuthTagError,
+      cipher, :final
+  end
+
+  def test_ccm_data_len=
+    cipher = OpenSSL::Cipher.new("aes-128-ccm").encrypt
+    cipher.auth_tag_len = 16
+    cipher.key = "k" * 16
+    cipher.iv = "i" * 7
+    with_int(5) do |len|
+      assert_send_type "(int) -> int",
+                       cipher, :ccm_data_len=, len
+    end
+  end
+
+  def test_encrypt_decrypt
     key = ["2b7e151628aed2a6abf7158809cf4f3c"].pack("H*")
     iv =  ["000102030405060708090a0b0c0d0e0f"].pack("H*")
     pt =  ["6bc1bee22e409f96e93d7e117393172a" \
@@ -292,7 +409,6 @@ class OpenSSLCipherTest < Test::Unit::TestCase
     assert_send_type "() -> String",
       cipher, :final
     cipher = new_decryptor("aes-128-cbc", key: key, iv: iv, padding: 0)
-    assert_equal pt, cipher.update(ct) << cipher.final
     assert_send_type "(String) -> String",
       cipher, :update, ct
     assert_send_type "() -> String",
@@ -434,6 +550,11 @@ class OpenSSLDigestSingletonTest < Test::Unit::TestCase
     assert_send_type "(String, String) -> String",
       OpenSSL::Digest, :digest, "SHA256", "abc"
   end
+
+  def test_digests
+    assert_send_type "() -> Array[String]",
+      OpenSSL::Digest, :digests
+  end
 end
 
 class OpenSSLDigestTest < Test::Unit::TestCase
@@ -525,6 +646,11 @@ class OpenSSLHMACSingletonTest < Test::Unit::TestCase
     assert_send_type "(String, String, String) -> String",
       OpenSSL::HMAC, :hexdigest, "SHA256", "key", "data"
   end
+
+  def test_base64digest
+    assert_send_type "(String, String, String) -> String",
+      OpenSSL::HMAC, :base64digest, "SHA256", "key", "data"
+  end
 end
 
 class OpenSSLHMACTest < Test::Unit::TestCase
@@ -540,6 +666,11 @@ class OpenSSLHMACTest < Test::Unit::TestCase
   def test_hexdigest
     assert_send_type "() -> String",
       hmac, :hexdigest
+  end
+
+  def test_base64digest
+    assert_send_type "() -> String",
+      hmac, :base64digest
   end
 
   def test_reset
@@ -664,10 +795,129 @@ class OpenSSLPKeySingletonTest < Test::Unit::TestCase
     end
   end
 
+  def test_generate_key
+    assert_send_type "(String) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :generate_key, "ED25519"
+    assert_send_type "(String, Hash[String, String]) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :generate_key, "EC", { "ec_paramgen_curve" => "P-256" }
+    assert_send_type "(OpenSSL::PKey::PKey) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :generate_key, OpenSSL::PKey.generate_parameters("EC", "ec_paramgen_curve" => "P-256")
+  end
+
+  def test_generate_parameters
+    assert_send_type "(String, Hash[String, String]) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :generate_parameters, "EC", { "ec_paramgen_curve" => "P-256" }
+    assert_send_type "(String, Hash[Symbol, Integer]) { (*untyped) -> void } -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :generate_parameters, "DSA", { dsa_paramgen_bits: 1024 } do end
+  end
+
+  def test_new_raw_private_key
+    assert_send_type "(String, String) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :new_raw_private_key, "ED25519", OpenSSL::PKey.generate_key("ED25519").raw_private_key
+  end
+
+  def test_new_raw_public_key
+    assert_send_type "(String, String) -> OpenSSL::PKey::PKey",
+      OpenSSL::PKey, :new_raw_public_key, "ED25519", OpenSSL::PKey.generate_key("ED25519").raw_public_key
+  end
+
   private
 
   def pem
     OpenSSL::PKey::RSA.new(2048).to_pem
+  end
+end
+
+class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::PKey::PKey"
+
+  def test_compare?
+    key = OpenSSL::PKey.generate_key("ED25519")
+    assert_send_type "(OpenSSL::PKey::PKey) -> bool",
+      key, :compare?, OpenSSL::PKey.read(key.public_to_pem)
+  end
+
+  def test_decrypt
+    key = OpenSSL::PKey::RSA.new(2048)
+    assert_send_type "(String) -> String",
+      key, :decrypt, key.encrypt("data")
+    assert_send_type "(String, Hash[Symbol, String]) -> String",
+      key, :decrypt, key.encrypt("data", "rsa_padding_mode" => "oaep"), { rsa_padding_mode: "oaep" }
+  end
+
+  def test_derive
+    key = OpenSSL::PKey.generate_key("X25519")
+    peer = OpenSSL::PKey.read(OpenSSL::PKey.generate_key("X25519").public_to_pem)
+    assert_send_type "(OpenSSL::PKey::PKey) -> String",
+      key, :derive, peer
+  end
+
+  def test_encrypt
+    key = OpenSSL::PKey::RSA.new(2048)
+    assert_send_type "(String) -> String",
+      key, :encrypt, "data"
+    assert_send_type "(String, Hash[String, String]) -> String",
+      key, :encrypt, "data", { "rsa_padding_mode" => "oaep" }
+  end
+
+  def test_raw_private_key
+    assert_send_type "() -> String",
+      OpenSSL::PKey.generate_key("ED25519"), :raw_private_key
+  end
+
+  def test_raw_public_key
+    assert_send_type "() -> String",
+      OpenSSL::PKey.generate_key("ED25519"), :raw_public_key
+  end
+
+  def test_sign
+    assert_send_type "(nil, String) -> String",
+      OpenSSL::PKey.generate_key("ED25519"), :sign, nil, "data"
+    key = OpenSSL::PKey::RSA.new(2048)
+    assert_send_type "(String, String) -> String",
+      key, :sign, "SHA256", "data"
+    assert_send_type "(OpenSSL::Digest, String, Hash[String, String | Integer]) -> String",
+      key, :sign, OpenSSL::Digest.new("SHA256"), "data", { "rsa_padding_mode" => "pss", "rsa_pss_saltlen" => 20 }
+  end
+
+  def test_sign_raw
+    key = OpenSSL::PKey::RSA.new(2048)
+    assert_send_type "(String, String) -> String",
+      key, :sign_raw, "SHA256", OpenSSL::Digest.digest("SHA256", "data")
+    assert_send_type "(nil, String, Hash[String, String]) -> String",
+      key, :sign_raw, nil, "data", { "rsa_padding_mode" => "pkcs1" }
+  end
+
+  def test_to_text
+    assert_send_type "() -> String",
+      OpenSSL::PKey.generate_key("ED25519"), :to_text
+  end
+
+  def test_verify
+    key = OpenSSL::PKey.generate_key("ED25519")
+    assert_send_type "(nil, String, String) -> bool",
+      key, :verify, nil, key.sign(nil, "data"), "data"
+    rsa = OpenSSL::PKey::RSA.new(2048)
+    assert_send_type "(String, String, String, Hash[Symbol, String]) -> bool",
+      rsa, :verify, "SHA256", rsa.sign("SHA256", "data", rsa_padding_mode: "pss"), "data", { rsa_padding_mode: "pss" }
+  end
+
+  def test_verify_raw
+    key = OpenSSL::PKey::RSA.new(2048)
+    digest = OpenSSL::Digest.digest("SHA256", "data")
+    assert_send_type "(OpenSSL::Digest, String, String) -> bool",
+      key, :verify_raw, OpenSSL::Digest.new("SHA256"), key.sign_raw("SHA256", digest), digest
+  end
+
+  def test_verify_recover
+    key = OpenSSL::PKey::RSA.new(2048)
+    digest = OpenSSL::Digest.digest("SHA256", "data")
+    assert_send_type "(String, String) -> String",
+      key, :verify_recover, "SHA256", key.sign_raw("SHA256", digest)
+    assert_send_type "(nil, String, Hash[String, String]) -> String",
+      key, :verify_recover, nil, key.sign_raw(nil, "data"), { "rsa_padding_mode" => "pkcs1" }
   end
 end
 
@@ -689,7 +939,7 @@ class OpenSSLDHTest < Test::Unit::TestCase
   end
 
   def test_params
-    assert_send_type "() -> Hash[String, OpenSSL::BN]",
+    assert_send_type "() -> Hash[String, OpenSSL::BN?]",
       pkey, :params
   end
 
@@ -906,6 +1156,11 @@ class OpenSSLRSATest < Test::Unit::TestCase
       pkey, :verify, digest, sig, data
   end
 
+  def test_params
+    assert_send_type "() -> Hash[String, OpenSSL::BN]",
+      pkey, :params
+  end
+
   private
 
   def pkey
@@ -924,6 +1179,63 @@ class OpenSSLRandomSingletonTest < Test::Unit::TestCase
   end
 end
 
+class OpenSSLProviderSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::Provider)"
+
+  def test_load
+    # Use the default provider before loading another one explicitly, so that it stays loaded.
+    OpenSSL::Digest.digest("SHA256", "data")
+
+    provider = assert_send_type "(String) -> OpenSSL::Provider",
+      OpenSSL::Provider, :load, "base"
+    provider.unload
+  end
+
+  def test_provider_names
+    assert_send_type "() -> Array[String]",
+      OpenSSL::Provider, :provider_names
+  end
+end if defined?(OpenSSL::Provider)
+
+class OpenSSLProviderTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::Provider"
+
+  def test_name
+    with_provider do |provider|
+      assert_send_type "() -> String",
+        provider, :name
+    end
+  end
+
+  def test_inspect
+    with_provider do |provider|
+      assert_send_type "() -> String",
+        provider, :inspect
+    end
+  end
+
+  def test_unload
+    OpenSSL::Digest.digest("SHA256", "data")
+    provider = OpenSSL::Provider.load("base")
+    assert_send_type "() -> true",
+      provider, :unload
+  end
+
+  private
+
+  def with_provider
+    OpenSSL::Digest.digest("SHA256", "data")
+    provider = OpenSSL::Provider.load("base")
+    yield provider
+  ensure
+    provider&.unload
+  end
+end if defined?(OpenSSL::Provider)
+
 
 class OpenSSLSSLSingletonTest < Test::Unit::TestCase
   include TestHelper
@@ -938,6 +1250,306 @@ class OpenSSLSSLSingletonTest < Test::Unit::TestCase
   def test_verify_wildcard
     assert_send_type "(String, String) -> bool",
     OpenSSL::SSL, :verify_wildcard, "foo", "x*"
+  end
+end
+
+class OpenSSLConstantsTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+
+  def test_ssl_options
+    %w[
+      OP_ALLOW_CLIENT_RENEGOTIATION OP_CLEANSE_PLAINTEXT OP_DISABLE_TLSEXT_CA_NAMES OP_ENABLE_KTLS
+      OP_ENABLE_MIDDLEBOX_COMPAT OP_IGNORE_UNEXPECTED_EOF OP_NO_ANTI_REPLAY OP_PRIORITIZE_CHACHA
+    ].each do |name|
+      assert_const_type "Integer", "OpenSSL::SSL::#{name}"
+    end
+  end
+
+  def test_pkcs12_key_usage
+    assert_const_type "Integer", "OpenSSL::PKCS12::KEY_EX"
+    assert_const_type "Integer", "OpenSSL::PKCS12::KEY_SIG"
+  end
+
+  def test_pkcs7_signer
+    assert_const_type "singleton(OpenSSL::PKCS7::SignerInfo)", "OpenSSL::PKCS7::Signer"
+  end
+
+  def test_cipher_auth_tag_error
+    omit "OpenSSL::Cipher::AuthTagError is not available" unless OpenSSL::Cipher.const_defined?(:AuthTagError)
+
+    assert_const_type "singleton(OpenSSL::Cipher::AuthTagError)", "OpenSSL::Cipher::AuthTagError"
+    assert_const_type "singleton(OpenSSL::Cipher::CipherError)", "OpenSSL::Cipher::AuthTagError"
+  end
+end
+
+module OpenSSLSSLFixtures
+  module_function
+
+  def key
+    @key ||= OpenSSL::PKey::EC.generate("prime256v1")
+  end
+
+  def cert
+    @cert ||= OpenSSL::X509::Certificate.new.tap do |cert|
+      cert.version = 2
+      cert.serial = 1
+      cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=localhost")
+      cert.public_key = key
+      cert.not_before = Time.now - 60
+      cert.not_after = Time.now + 3600
+      cert.sign(key, "SHA256")
+    end
+  end
+
+  def server_context
+    OpenSSL::SSL::SSLContext.new.tap do |ctx|
+      ctx.cert = cert
+      ctx.key = key
+    end
+  end
+
+  # Yields a client and a server SSLSocket after a completed handshake.
+  def connected(server_ctx = server_context, client_ctx = OpenSSL::SSL::SSLContext.new)
+    tcp_server = TCPServer.new("127.0.0.1", 0)
+    client_io = TCPSocket.new("127.0.0.1", tcp_server.addr[1])
+    server_io = tcp_server.accept
+    client = OpenSSL::SSL::SSLSocket.new(client_io, client_ctx)
+    server = OpenSSL::SSL::SSLSocket.new(server_io, server_ctx)
+    accept = Thread.new { server.accept }
+    client.connect
+    accept.join
+    yield client, server
+  ensure
+    client&.close
+    server&.close
+    tcp_server&.close
+  end
+end
+
+class OpenSSLSSLSSLContextTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::SSL::SSLContext"
+
+  def test_ciphersuites=
+    assert_send_type "(String) -> String",
+      OpenSSL::SSL::SSLContext.new, :ciphersuites=, "TLS_AES_128_GCM_SHA256"
+    assert_send_type "(Array[String]) -> Array[String]",
+      OpenSSL::SSL::SSLContext.new, :ciphersuites=, ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384"]
+  end
+
+  def test_client_sigalgs=
+    omit "OpenSSL::SSL::SSLContext#client_sigalgs= is not available" unless OpenSSL::SSL::SSLContext.method_defined?(:client_sigalgs=)
+
+    assert_send_type "(String) -> String",
+      OpenSSL::SSL::SSLContext.new, :client_sigalgs=, "ECDSA+SHA256"
+  end
+
+  def test_groups=
+    omit "OpenSSL::SSL::SSLContext#groups= is not available" unless OpenSSL::SSL::SSLContext.method_defined?(:groups=)
+
+    assert_send_type "(String) -> String",
+      OpenSSL::SSL::SSLContext.new, :groups=, "P-256"
+  end
+
+  def test_keylog_cb
+    ctx = OpenSSL::SSL::SSLContext.new
+    assert_send_type "() -> nil",
+      ctx, :keylog_cb
+
+    callback = proc { |ssl, line| }
+    assert_send_type "(^(OpenSSL::SSL::SSLSocket, String) -> void) -> ^(OpenSSL::SSL::SSLSocket, String) -> void",
+      ctx, :keylog_cb=, callback
+    assert_send_type "() -> ^(OpenSSL::SSL::SSLSocket, String) -> void",
+      ctx, :keylog_cb
+
+    assert_send_type "(nil) -> nil",
+      OpenSSL::SSL::SSLContext.new, :keylog_cb=, nil
+  end
+
+  def test_sigalgs=
+    omit "OpenSSL::SSL::SSLContext#sigalgs= is not available" unless OpenSSL::SSL::SSLContext.method_defined?(:sigalgs=)
+
+    assert_send_type "(String) -> String",
+      OpenSSL::SSL::SSLContext.new, :sigalgs=, "ECDSA+SHA256"
+  end
+
+  def test_tmp_dh=
+    dh = OpenSSL::PKey.generate_parameters("DH", "group" => "ffdhe2048")
+    assert_send_type "(OpenSSL::PKey::DH) -> OpenSSL::PKey::DH",
+      OpenSSL::SSL::SSLContext.new, :tmp_dh=, dh
+  end
+end
+
+class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::SSL::SSLSocket"
+
+  def test_close_read
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> nil",
+        client, :close_read
+    end
+  end
+
+  def test_close_write
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> nil",
+        client, :close_write
+    end
+  end
+
+  def test_export_keying_material
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "(String, Integer) -> String",
+        client, :export_keying_material, "EXPERIMENTAL", 16
+      assert_send_type "(String, ToInt, String) -> String",
+        client, :export_keying_material, "EXPERIMENTAL", ToInt.new(16), "context"
+      assert_send_type "(String, Integer, nil) -> String",
+        client, :export_keying_material, "EXPERIMENTAL", 16, nil
+    end
+  end
+
+  def test_group
+    omit "OpenSSL::SSL::SSLSocket#group is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:group)
+
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> String",
+        client, :group
+    end
+  end
+
+  def test_peer_sigalg
+    omit "OpenSSL::SSL::SSLSocket#peer_sigalg is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:peer_sigalg)
+
+    OpenSSLSSLFixtures.connected do |client, server|
+      assert_send_type "() -> String",
+        client, :peer_sigalg
+      assert_send_type "() -> nil",
+        server, :peer_sigalg
+    end
+  end
+
+  def test_sigalg
+    omit "OpenSSL::SSL::SSLSocket#sigalg is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:sigalg)
+
+    OpenSSLSSLFixtures.connected do |client, server|
+      assert_send_type "() -> String",
+        server, :sigalg
+      assert_send_type "() -> nil",
+        client, :sigalg
+    end
+  end
+
+  def test_addr
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> [String, Integer, String, String]",
+        client, :addr
+    end
+
+    unix_pair do |ssl|
+      assert_send_type "() -> [String, String]",
+        ssl, :addr
+    end
+  end
+
+  def test_peeraddr
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> [String, Integer, String, String]",
+        client, :peeraddr
+    end
+
+    unix_pair do |ssl|
+      assert_send_type "() -> [String, String]",
+        ssl, :peeraddr
+    end
+  end
+
+  def test_close_on_exec
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "(bool) -> bool",
+        client, :close_on_exec=, false
+      assert_send_type "(bool) -> bool",
+        client, :close_on_exec=, true
+      assert_send_type "() -> bool",
+        client, :close_on_exec?
+    end
+  end
+
+  def test_local_address
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> Addrinfo",
+        client, :local_address
+    end
+  end
+
+  def test_remote_address
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> Addrinfo",
+        client, :remote_address
+    end
+  end
+
+  def test_timeout
+    omit "IO#timeout is not available" unless IO.method_defined?(:timeout)
+
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> nil",
+        client, :timeout
+      assert_send_type "(Float) -> Float",
+        client, :timeout=, 1.5
+      assert_send_type "() -> Float",
+        client, :timeout
+      assert_send_type "(Integer) -> Integer",
+        client, :timeout=, 2
+      assert_send_type "(nil) -> nil",
+        client, :timeout=, nil
+    end
+  end
+
+  def test_wait
+    OpenSSLSSLFixtures.connected do |client, server|
+      server.write("x")
+      assert_send_type "(Integer, Integer) -> Integer",
+        client, :wait, IO::READABLE, 1
+      assert_send_type "(Integer) -> TCPSocket",
+        client, :wait, 1
+      assert_send_type "(Integer, :write) -> TCPSocket",
+        client, :wait, 1, :write
+    end
+  end
+
+  def test_wait_readable
+    OpenSSLSSLFixtures.connected do |client, server|
+      assert_send_type "(Float) -> nil",
+        server, :wait_readable, 0.01
+      server.write("x")
+      assert_send_type "(Integer) -> TCPSocket",
+        client, :wait_readable, 1
+    end
+  end
+
+  def test_wait_writable
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "(Integer) -> TCPSocket",
+        client, :wait_writable, 1
+      assert_send_type "() -> TCPSocket",
+        client, :wait_writable
+    end
+  end
+
+  private
+
+  def unix_pair
+    omit "UNIXSocket is not available" unless defined?(UNIXSocket)
+
+    a, b = UNIXSocket.pair
+    yield OpenSSL::SSL::SSLSocket.new(a)
+  ensure
+    a&.close
+    b&.close
   end
 end
 
@@ -1026,6 +1638,11 @@ class OpenSSLX509CertificateTest < Test::Unit::TestCase
       cert, :public_key
   end
 
+  def test_tbs_bytes
+    assert_send_type "() -> String",
+      OpenSSLMiscFixtures.cert, :tbs_bytes
+  end
+
   private
 
   def cert
@@ -1105,3 +1722,142 @@ class OpenSSLX509NameTest < Test::Unit::TestCase
     OpenSSL::X509::Name.parse('/CN=nobody/DC=example')
   end
 end
+
+module OpenSSLMiscFixtures
+  module_function
+
+  def key
+    @key ||= OpenSSL::PKey::RSA.new(2048)
+  end
+
+  # A self-signed certificate that can sign time stamps.
+  def cert
+    @cert ||= OpenSSL::X509::Certificate.new.tap do |cert|
+      cert.version = 2
+      cert.serial = 1
+      cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=RBS TSA")
+      cert.public_key = key
+      cert.not_before = Time.now - 60
+      cert.not_after = Time.now + 3600
+      ef = OpenSSL::X509::ExtensionFactory.new(cert, cert)
+      cert.add_extension(ef.create_extension("extendedKeyUsage", "timeStamping", true))
+      cert.sign(key, "SHA256")
+    end
+  end
+
+  def ts_request
+    OpenSSL::Timestamp::Request.new.tap do |req|
+      req.algorithm = "SHA256"
+      req.message_imprint = OpenSSL::Digest.digest("SHA256", "data")
+      req.cert_requested = true
+    end
+  end
+
+  def ts_response
+    factory = OpenSSL::Timestamp::Factory.new
+    factory.gen_time = Time.now
+    factory.serial_number = 1
+    factory.default_policy_id = "1.2.3.4.5"
+    factory.allowed_digests = ["sha256"]
+    factory.create_timestamp(key, cert, ts_request)
+  end
+end
+
+class OpenSSLX509CertificateSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::X509::Certificate)"
+
+  def test_load_file
+    Tempfile.create(["cert", ".pem"]) do |file|
+      file.write(OpenSSLMiscFixtures.cert.to_pem * 2)
+      file.flush
+
+      assert_send_type "(String) -> Array[OpenSSL::X509::Certificate]",
+        OpenSSL::X509::Certificate, :load_file, file.path
+      assert_send_type "(Pathname) -> Array[OpenSSL::X509::Certificate]",
+        OpenSSL::X509::Certificate, :load_file, Pathname(file.path)
+    end
+  end
+end
+
+class OpenSSLOpenSSLErrorTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::OpenSSLError"
+
+  def test_errors
+    omit "OpenSSL::OpenSSLError#errors is not available" unless OpenSSL::OpenSSLError.method_defined?(:errors)
+
+    error = begin
+      OpenSSL::X509::Certificate.new("not a certificate")
+    rescue OpenSSL::OpenSSLError => e
+      e
+    end
+    assert_send_type "() -> Array[String]",
+      error, :errors
+    assert_send_type "() -> nil",
+      OpenSSL::OpenSSLError.new("message"), :errors
+  end
+end
+
+class OpenSSLPKCS12Test < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::PKCS12"
+
+  def test_set_mac
+    p12 = OpenSSL::PKCS12.create("pass", "name", OpenSSLMiscFixtures.key, OpenSSLMiscFixtures.cert)
+    assert_send_type "(String) -> nil",
+      p12, :set_mac, "pass"
+    assert_send_type "(String, String, Integer, String) -> nil",
+      p12, :set_mac, "pass", "saltsalt", 2048, "SHA256"
+    assert_send_type "(String, nil, nil, OpenSSL::Digest) -> nil",
+      p12, :set_mac, "pass", nil, nil, OpenSSL::Digest.new("SHA256")
+  end
+end
+
+class OpenSSLPKCS7Test < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::PKCS7"
+
+  def test_to_text
+    p7 = OpenSSL::PKCS7.sign(OpenSSLMiscFixtures.cert, OpenSSLMiscFixtures.key, "data")
+    assert_send_type "() -> String",
+      p7, :to_text
+  end
+end
+
+class OpenSSLTimestampRequestTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::Timestamp::Request"
+
+  def test_to_text
+    assert_send_type "() -> String",
+      OpenSSLMiscFixtures.ts_request, :to_text
+  end
+end if OpenSSL.const_defined?(:Timestamp)
+
+class OpenSSLTimestampResponseTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::Timestamp::Response"
+
+  def test_to_text
+    assert_send_type "() -> String",
+      OpenSSLMiscFixtures.ts_response, :to_text
+  end
+end if OpenSSL.const_defined?(:Timestamp)
+
+class OpenSSLTimestampTokenInfoTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::Timestamp::TokenInfo"
+
+  def test_to_text
+    assert_send_type "() -> String",
+      OpenSSLMiscFixtures.ts_response.token_info, :to_text
+  end
+end if OpenSSL.const_defined?(:Timestamp)

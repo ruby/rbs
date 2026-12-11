@@ -1,5 +1,7 @@
 %a{annotate:rdoc:skip}
 class Time
+  VERSION: String
+
   interface _TimeLike
     def year: () -> Integer
 
@@ -10,12 +12,13 @@ class Time
 
   # <!--
   #   rdoc-file=lib/time.rb
-  #   - zone_offset(zone, year=self.now.year)
+  #   - zone_offset(zone, year=nil)
   # -->
   # Return the number of seconds the specified time zone differs from UTC.
   #
-  # Numeric time zones that include minutes, such as `-10:00` or `+1330` will
-  # work, as will simpler hour-only time zones like `-10` or `+13`.
+  # Numeric time zones that include minutes, such as <code>-10:00</code> or
+  # <code>+1330</code> will work, as will simpler hour-only time zones like
+  # <code>-10</code> or <code>+13</code>.
   #
   # Textual time zones listed in ZoneOffset are also supported.
   #
@@ -43,7 +46,7 @@ class Time
   #
   # This method **does not** function as a validator.  If the input string does
   # not match valid formats strictly, you may get a cryptic result.  Should
-  # consider to use `Time.strptime` instead of this method as possible.
+  # consider to use Time.strptime instead of this method as possible.
   #
   #     require 'time'
   #
@@ -120,9 +123,10 @@ class Time
   # Based on this fact, this method only understands the time zone abbreviations
   # described in RFC 822 and the system time zone, in the order named. (i.e. a
   # definition in RFC 822 overrides the system time zone definition.)  The system
-  # time zone is taken from `Time.local(year, 1, 1).zone` and `Time.local(year, 7,
-  # 1).zone`. If the extracted time zone abbreviation does not match any of them,
-  # it is ignored and the given time is regarded as a local time.
+  # time zone is taken from <code>Time.local(year, 1, 1).zone</code> and
+  # <code>Time.local(year, 7, 1).zone</code>. If the extracted time zone
+  # abbreviation does not match any of them, it is ignored and the given time is
+  # regarded as a local time.
   #
   # ArgumentError is raised if Date._parse cannot extract information from `date`
   # or if the Time class cannot represent specified date.
@@ -147,6 +151,8 @@ class Time
   # the format of the input string, you provide a second argument that describes
   # the format of the string.
   #
+  # Raises ArgumentError if the date or format is invalid.
+  #
   # If a block is given, the year described in `date` is converted by the block.
   # For example:
   #
@@ -156,95 +162,139 @@ class Time
   #
   # %a
   # :   The abbreviated weekday name ("Sun")
+  #
   # %A
   # :   The  full  weekday  name ("Sunday")
+  #
   # %b
   # :   The abbreviated month name ("Jan")
+  #
   # %B
   # :   The  full  month  name ("January")
+  #
   # %c
   # :   The preferred local date and time representation
+  #
   # %C
   # :   Century (20 in 2009)
+  #
   # %d
   # :   Day of the month (01..31)
+  #
   # %D
   # :   Date (%m/%d/%y)
+  #
   # %e
   # :   Day of the month, blank-padded ( 1..31)
+  #
   # %F
   # :   Equivalent to %Y-%m-%d (the ISO 8601 date format)
+  #
   # %g
   # :   The last two digits of the commercial year
+  #
   # %G
   # :   The week-based year according to ISO-8601 (week 1 starts on Monday and
   #     includes January 4)
+  #
   # %h
   # :   Equivalent to %b
+  #
   # %H
   # :   Hour of the day, 24-hour clock (00..23)
+  #
   # %I
   # :   Hour of the day, 12-hour clock (01..12)
+  #
   # %j
   # :   Day of the year (001..366)
+  #
   # %k
   # :   hour, 24-hour clock, blank-padded ( 0..23)
+  #
   # %l
   # :   hour, 12-hour clock, blank-padded ( 0..12)
+  #
   # %L
   # :   Millisecond of the second (000..999)
+  #
   # %m
   # :   Month of the year (01..12)
+  #
   # %M
   # :   Minute of the hour (00..59)
+  #
   # %n
   # :   Newline (n)
+  #
   # %N
   # :   Fractional seconds digits
+  #
   # %p
   # :   Meridian indicator ("AM" or "PM")
+  #
   # %P
   # :   Meridian indicator ("am" or "pm")
+  #
   # %r
   # :   time, 12-hour (same as %I:%M:%S %p)
+  #
   # %R
   # :   time, 24-hour (%H:%M)
+  #
   # %s
   # :   Number of seconds since 1970-01-01 00:00:00 UTC.
+  #
   # %S
   # :   Second of the minute (00..60)
+  #
   # %t
   # :   Tab character (t)
+  #
   # %T
   # :   time, 24-hour (%H:%M:%S)
+  #
   # %u
   # :   Day of the week as a decimal, Monday being 1. (1..7)
+  #
   # %U
   # :   Week number of the current year, starting with the first Sunday as the
   #     first day of the first week (00..53)
+  #
   # %v
   # :   VMS date (%e-%b-%Y)
+  #
   # %V
   # :   Week number of year according to ISO 8601 (01..53)
+  #
   # %W
   # :   Week  number  of the current year, starting with the first Monday as the
   #     first day of the first week (00..53)
+  #
   # %w
   # :   Day of the week (Sunday is 0, 0..6)
+  #
   # %x
   # :   Preferred representation for the date alone, no time
+  #
   # %X
   # :   Preferred representation for the time alone, no date
+  #
   # %y
   # :   Year without a century (00..99)
+  #
   # %Y
   # :   Year which may include century, if provided
+  #
   # %z
-  # :   Time zone as  hour offset from UTC (e.g. +0900)
+  # :   Time zone as hour offset from UTC (e.g. +0900)
+  #
   # %Z
   # :   Time zone name
+  #
   # %%
   # :   Literal "%" character
+  #
   # %+
   # :   date(1) (%a %b %e %H:%M:%S %Z %Y)
   #
@@ -383,37 +433,4 @@ class Time
   # You must require 'time' to use this method.
   #
   def httpdate: () -> String
-
-  # <!--
-  #   rdoc-file=lib/time.rb
-  #   - xmlschema(fraction_digits=0)
-  # -->
-  # Returns a string which represents the time as a dateTime defined by XML
-  # Schema:
-  #
-  #     CCYY-MM-DDThh:mm:ssTZD
-  #     CCYY-MM-DDThh:mm:ss.sssTZD
-  #
-  # where TZD is Z or [+-]hh:mm.
-  #
-  # If self is a UTC time, Z is used as TZD.  [+-]hh:mm is used otherwise.
-  #
-  # `fraction_digits` specifies a number of digits to use for fractional seconds.
-  # Its default value is 0.
-  #
-  #     require 'time'
-  #
-  #     t = Time.now
-  #     t.iso8601  # => "2011-10-05T22:26:12-04:00"
-  #
-  # You must require 'time' to use this method.
-  #
-  def xmlschema: (?Integer fraction_digits) -> String
-
-  # <!--
-  #   rdoc-file=lib/time.rb
-  #   - iso8601(fraction_digits=0)
-  # -->
-  #
-  alias iso8601 xmlschema
 end

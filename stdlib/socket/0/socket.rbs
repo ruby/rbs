@@ -16,27 +16,25 @@
 #
 # Sockets have their own vocabulary:
 #
-# **domain:** The family of protocols:
+# <strong>domain:</strong> The family of protocols:
 # *   Socket::PF_INET
 # *   Socket::PF_INET6
 # *   Socket::PF_UNIX
 # *   etc.
 #
-#
-# **type:** The type of communications between the two endpoints, typically
+# <strong>type:</strong> The type of communications between the two endpoints,
+# typically
 # *   Socket::SOCK_STREAM
 # *   Socket::SOCK_DGRAM.
 #
+# <strong>protocol:</strong> Typically *zero*. This may be used to identify a
+# variant of a protocol.
 #
-# **protocol:** Typically *zero*. This may be used to identify a variant of a
-# protocol.
-#
-# **hostname:** The identifier of a network interface:
+# <strong>hostname:</strong> The identifier of a network interface:
 # *   a string (hostname, IPv4 or IPv6 address or `broadcast` which specifies a
 #     broadcast address)
 # *   a zero-length string which specifies INADDR_ANY
 # *   an integer (interpreted as binary address in host byte order).
-#
 #
 # ### Quick start
 #
@@ -94,10 +92,13 @@
 #
 # TCP client socket
 # :   Socket.tcp, TCPSocket.open
+#
 # TCP server socket
 # :   Socket.tcp_server_loop, TCPServer.open
+#
 # UNIX client socket
 # :   Socket.unix, UNIXSocket.open
+#
 # UNIX server socket
 # :   Socket.unix_server_loop, UNIXServer.open
 #
@@ -107,7 +108,6 @@
 # *   Zach Dennis
 # *   Sam Roberts
 # *   *Programming Ruby* from The Pragmatic Bookshelf.
-#
 #
 # Much material in this documentation is taken with permission from *Programming
 # Ruby* from The Pragmatic Bookshelf.
@@ -180,7 +180,6 @@ class Socket < BasicSocket
   #     cannot be released since gethostbyname() is not thread safe.)
   # *   This method uses gethostbyname() function already removed from POSIX.
   #
-  #
   # This method obtains the host information for *address*.
   #
   #     p Socket.gethostbyaddr([221,186,184,68].pack("CCCC"))
@@ -192,6 +191,7 @@ class Socket < BasicSocket
   #     #=> ["localhost", ["ip6-localhost", "ip6-loopback"], 10,
   #          "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"]
   #
+  %a{deprecated: Use Addrinfo#getnameinfo instead}
   def self.gethostbyaddr: (String ip) -> [ String, Array[String], Integer, String ]
 
   # <!--
@@ -209,11 +209,11 @@ class Socket < BasicSocket
   #     cannot be released since gethostbyname() is not thread safe.)
   # *   This method uses gethostbyname() function already removed from POSIX.
   #
-  #
   # This method obtains the host information for *hostname*.
   #
   #     p Socket.gethostbyname("hal") #=> ["localhost", ["hal"], 2, "\x7F\x00\x00\x01"]
   #
+  %a{deprecated: Use Addrinfo.getaddrinfo instead}
   def self.gethostbyname: (String name) -> [ String, Array[String], Integer, String ]
 
   # <!--
@@ -281,7 +281,6 @@ class Socket < BasicSocket
   # *   3-elements array such as ["AF_INET", 80, "127.0.0.1"]
   # *   4-elements array such as ["AF_INET", 80, ignored, "127.0.0.1"]
   #
-  #
   # *flags* should be bitwise OR of Socket::NI_* constants.
   #
   # Note: The last form is compatible with IPSocket#addr and IPSocket#peeraddr.
@@ -343,11 +342,7 @@ class Socket < BasicSocket
   #
   def self.ip_address_list: () -> Array[Addrinfo]
 
-  # <!--
-  #   rdoc-file=ext/socket/socket.c
-  #   - Socket.sockaddr_in(port, host)      => sockaddr
-  #   - Socket.pack_sockaddr_in(port, host) => sockaddr
-  # -->
+  # <!-- rdoc-file=ext/socket/socket.c -->
   # Packs *port* and *host* as an AF_INET/AF_INET6 sockaddr string.
   #
   #     Socket.sockaddr_in(80, "127.0.0.1")
@@ -358,22 +353,14 @@ class Socket < BasicSocket
   #
   def self.pack_sockaddr_in: (Integer port, String ip) -> String
 
-  # <!--
-  #   rdoc-file=ext/socket/socket.c
-  #   - Socket.sockaddr_un(path)      => sockaddr
-  #   - Socket.pack_sockaddr_un(path) => sockaddr
-  # -->
+  # <!-- rdoc-file=ext/socket/socket.c -->
   # Packs *path* as an AF_UNIX sockaddr string.
   #
   #     Socket.sockaddr_un("/tmp/sock") #=> "\x01\x00/tmp/sock\x00\x00..."
   #
   def self.pack_sockaddr_un: (String sockpath) -> String
 
-  # <!--
-  #   rdoc-file=ext/socket/socket.c
-  #   - Socket.pair(domain, type, protocol)       => [socket1, socket2]
-  #   - Socket.socketpair(domain, type, protocol) => [socket1, socket2]
-  # -->
+  # <!-- rdoc-file=ext/socket/socket.c -->
   # Creates a pair of sockets connected each other.
   #
   # *domain* should be a communications domain such as: :INET, :INET6, :UNIX, etc.
@@ -462,13 +449,45 @@ class Socket < BasicSocket
   # -->
   # creates a new socket object connected to host:port using TCP/IP.
   #
+  # Starting from Ruby 3.4, this method operates according to the Happy Eyeballs
+  # Version 2 ([RFC 8305](https://datatracker.ietf.org/doc/html/rfc8305))
+  # algorithm by default.
+  #
+  # For details on Happy Eyeballs Version 2, see
+  # [Socket.tcp_fast_fallback=](rdoc-ref:Socket.tcp_fast_fallback=).
+  #
+  # To make it behave the same as in Ruby 3.3 and earlier, explicitly specify the
+  # option fast_fallback:false. Or, setting Socket.tcp_fast_fallback=false will
+  # disable Happy Eyeballs Version 2 not only for this method but for all Socket
+  # globally.
+  #
   # If local_host:local_port is given, the socket is bound to it.
   #
   # The optional last argument *opts* is options represented by a hash. *opts* may
   # have following options:
   #
+  # :resolv_timeout
+  # :   Specifies the timeout in seconds from when the hostname resolution starts.
+  #
   # :connect_timeout
-  # :   specify the timeout in seconds.
+  # :   This method sequentially attempts connecting to all candidate destination
+  #     addresses.
+  #     The `connect_timeout` specifies the timeout in seconds from the start of
+  #     the connection attempt to the last candidate.
+  #     By default, all connection attempts continue until the timeout occurs.
+  #     When <code>fast_fallback:false</code> is explicitly specified,
+  #     a timeout is set for each connection attempt and any connection attempt
+  #     that exceeds its timeout will be canceled.
+  #
+  # :open_timeout
+  # :   Specifies the timeout in seconds from the start of the method execution.
+  #     If this timeout is reached while there are still addresses that have not
+  #     yet been attempted for connection, no further attempts will be made.
+  #     If this option is specified together with other timeout options, an
+  #     `ArgumentError` will be raised.
+  #
+  # :fast_fallback
+  # :   Enables the Happy Eyeballs Version 2 algorithm (enabled by default).
   #
   #
   # If a block is given, the block is called with the socket. The value of the
@@ -482,8 +501,77 @@ class Socket < BasicSocket
   #       puts sock.read
   #     }
   #
-  def self.tcp: (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout) -> instance
-              | (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout) { (instance) -> void } -> void
+  def self.tcp: (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout, ?fast_fallback: boolish) -> instance
+              | (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout, ?fast_fallback: boolish) -> instance
+              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout, ?fast_fallback: boolish) { (instance) -> T } -> T
+              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout, ?fast_fallback: boolish) { (instance) -> T } -> T
+
+  # <!--
+  #   rdoc-file=ext/socket/socket.c
+  #   - Socket.tcp_fast_fallback -> true or false
+  # -->
+  # Returns whether Happy Eyeballs Version 2 ([RFC
+  # 8305](https://datatracker.ietf.org/doc/html/rfc8305)), which is provided
+  # starting from Ruby 3.4 when using TCPSocket.new and Socket.tcp, is enabled or
+  # disabled.
+  #
+  # If true, it is enabled for TCPSocket.new and Socket.tcp. (Note: Happy Eyeballs
+  # Version 2 is not provided when using TCPSocket.new on Windows.)
+  #
+  # If false, Happy Eyeballs Version 2 is disabled.
+  #
+  # For details on Happy Eyeballs Version 2, see
+  # [Socket.tcp_fast_fallback=](rdoc-ref:Socket.tcp_fast_fallback=).
+  #
+  def self.tcp_fast_fallback: () -> bool
+
+  # <!--
+  #   rdoc-file=ext/socket/socket.c
+  #   - Socket.tcp_fast_fallback= -> true or false
+  # -->
+  # Enable or disable Happy Eyeballs Version 2 ([RFC
+  # 8305](https://datatracker.ietf.org/doc/html/rfc8305)) globally, which is
+  # provided starting from Ruby 3.4 when using TCPSocket.new and Socket.tcp.
+  #
+  # When set to true, the feature is enabled for both <code>TCPSocket.new</code>
+  # and <code>Socket.tcp</code>. (Note: This feature is not available when using
+  # TCPSocket.new on Windows.)
+  #
+  # When set to false, the behavior reverts to that of Ruby 3.3 or earlier.
+  #
+  # The default value is true if no value is explicitly set by calling this
+  # method. However, when the environment variable RUBY_TCP_NO_FAST_FALLBACK=1 is
+  # set, the default is false.
+  #
+  # To control the setting on a per-method basis, use the fast_fallback keyword
+  # argument for each method.
+  #
+  # ### Happy Eyeballs Version 2
+  # Happy Eyeballs Version 2 ([RFC
+  # 8305](https://datatracker.ietf.org/doc/html/rfc8305)) is an algorithm designed
+  # to improve client socket connectivity.
+  #  It aims for more reliable and efficient connections by performing hostname
+  # resolution and connection attempts in parallel, instead of serially.
+  #
+  # Starting from Ruby 3.4, this method operates as follows with this algorithm:
+  #
+  # 1.  Start resolving both IPv6 and IPv4 addresses concurrently.
+  # 2.  Start connecting to the one of the addresses that are obtained first.
+  #     If IPv4 addresses are obtained first, the method waits 50 ms for IPv6 name
+  #     resolution to prioritize IPv6 connections.
+  # 3.  After starting a connection attempt, wait 250 ms for the connection to be
+  #     established.
+  #      If no connection is established within this time, a new connection is
+  #     started every 250 ms
+  #      until a connection is  established or there are no more candidate
+  #     addresses.
+  #      (Although RFC 8305 strictly specifies sorting addresses,
+  #      this method only alternates between IPv6 / IPv4 addresses due to the
+  #     performance concerns)
+  # 4.  Once a connection is established, all remaining connection attempts are
+  #     canceled.
+  #
+  def self.tcp_fast_fallback=: (bool value) -> bool
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -815,12 +903,14 @@ class Socket < BasicSocket
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # accept_nonblock should not raise an IO::WaitReadable exception, but return the
-  # symbol `:wait_readable` instead.
+  # symbol <code>:wait_readable</code> instead.
   #
   # ### See
   # *   Socket#accept
   #
-  def accept_nonblock: (?exception: boolish) -> ([ Socket, Addrinfo ] | :wait_readable)
+  def accept_nonblock: () -> [ Socket, Addrinfo ]
+                     | (exception: true) -> [ Socket, Addrinfo ]
+                     | (exception: false) -> ([ Socket, Addrinfo ] | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -831,7 +921,6 @@ class Socket < BasicSocket
   # ### Parameter
   # *   `local_sockaddr` - the `struct` sockaddr contained in a string or an
   #     Addrinfo object
-  #
   #
   # ### Example
   #     require 'socket'
@@ -873,7 +962,6 @@ class Socket < BasicSocket
   # *   Errno::EOPNOTSUPP - the socket type of the `socket` does not support
   #     binding to an address
   #
-  #
   # On unix-based based systems if the address family of the calling `socket` is
   # Socket::AF_UNIX the follow exceptions may be raised if the call to *bind*
   # fails:
@@ -892,7 +980,6 @@ class Socket < BasicSocket
   #     *sockaddr* is not a directory
   # *   Errno::EROFS - the name would reside on a read only filesystem
   #
-  #
   # ### Windows Exceptions
   # On Windows systems the following system exceptions may be raised if the call
   # to *bind* fails:
@@ -907,7 +994,6 @@ class Socket < BasicSocket
   # *   Errno::EINVAL - the `socket` is already bound to an address
   # *   Errno::ENOBUFS - no buffer space is available
   # *   Errno::ENOTSOCK - the `socket` argument does not refer to a socket
-  #
   #
   # ### See
   # *   bind manual pages on unix-based systems
@@ -925,7 +1011,6 @@ class Socket < BasicSocket
   # ### Parameter
   # *   `remote_sockaddr` - the `struct` sockaddr contained in a string or
   #     Addrinfo object
-  #
   #
   # ### Example:
   #     # Pull down Google's web page
@@ -981,7 +1066,6 @@ class Socket < BasicSocket
   # *   Errno::ETIMEDOUT - the attempt to connect timed out before a connection
   #     was made.
   #
-  #
   # On unix-based systems if the address family of the calling `socket` is AF_UNIX
   # the follow exceptions may be raised if the call to *connect* fails:
   # *   Errno::EIO - an i/o error occurred while reading from or writing to the
@@ -994,7 +1078,6 @@ class Socket < BasicSocket
   #     or the pathname is an empty string
   # *   Errno::ENOTDIR - a component of the path prefix of the pathname in
   #     *sockaddr* is not a directory
-  #
   #
   # ### Windows Exceptions
   # On Windows systems the following system exceptions may be raised if the call
@@ -1028,7 +1111,6 @@ class Socket < BasicSocket
   # *   Errno::EACCES - the attempt to connect the datagram socket to the
   #     broadcast address failed
   #
-  #
   # ### See
   # *   connect manual pages on unix-based systems
   # *   connect function in Microsoft's Winsock functions reference
@@ -1044,7 +1126,8 @@ class Socket < BasicSocket
   # otherwise an exception is raised.
   #
   # ### Parameter
-  #     # +remote_sockaddr+ - the +struct+ sockaddr contained in a string or Addrinfo object
+  # *   `remote_sockaddr` - the `struct` sockaddr contained in a string or
+  #     Addrinfo object
   #
   # ### Example:
   #     # Pull down Google's web page
@@ -1076,12 +1159,14 @@ class Socket < BasicSocket
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # connect_nonblock should not raise an IO::WaitWritable exception, but return
-  # the symbol `:wait_writable` instead.
+  # the symbol <code>:wait_writable</code> instead.
   #
   # ### See
-  #     # Socket#connect
+  # *   Socket#connect
   #
-  def connect_nonblock: (untyped addr, ?exception: untyped) -> (Integer | :wait_writable)
+  def connect_nonblock: (untyped addr) -> Integer
+                      | (untyped addr, exception: true) -> Integer
+                      | (untyped addr, exception: false) -> (Integer | :wait_writable)
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -1101,7 +1186,6 @@ class Socket < BasicSocket
   #
   # ### Parameter
   # *   `backlog` - the maximum length of the queue for pending connections.
-  #
   #
   # ### Example 1
   #     require 'socket'
@@ -1139,7 +1223,6 @@ class Socket < BasicSocket
   # *   Errno::ENOBUFS - insufficient resources are available in the system to
   #     complete the call
   #
-  #
   # ### Windows Exceptions
   # On Windows systems the following system exceptions may be raised if the call
   # to *listen* fails:
@@ -1159,12 +1242,11 @@ class Socket < BasicSocket
   # *   Errno::EOPNOTSUPP - the referenced `socket` is not a type that supports
   #     the *listen* method
   #
-  #
   # ### See
   # *   listen manual pages on unix-based systems
   # *   listen function in Microsoft's Winsock functions reference
   #
-  def listen: (Integer backlog_len) -> void
+  def listen: (int backlog_len) -> 0
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -1179,7 +1261,6 @@ class Socket < BasicSocket
   # ### Parameters
   # *   `maxlen` - the maximum number of bytes to receive from the socket
   # *   `flags` - zero or more of the `MSG_` options
-  #
   #
   # ### Example
   #     # In one file, start this first
@@ -1235,7 +1316,6 @@ class Socket < BasicSocket
   #     type
   # *   Errno::ETIMEDOUT - the connection timed out during connection
   #     establishment or due to a transmission timeout on an active connection
-  #
   #
   # ### Windows Exceptions
   # On Windows systems the following system exceptions may be raised if the call
@@ -1298,7 +1378,6 @@ class Socket < BasicSocket
   # *   `outbuf` - destination String buffer
   # *   `opts` - keyword hash, supporting `exception: false`
   #
-  #
   # ### Example
   #     # In one file, start this first
   #     require 'socket'
@@ -1340,12 +1419,14 @@ class Socket < BasicSocket
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # recvfrom_nonblock should not raise an IO::WaitReadable exception, but return
-  # the symbol `:wait_readable` instead.
+  # the symbol <code>:wait_readable</code> instead.
   #
   # ### See
   # *   Socket#recvfrom
   #
-  def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf, ?exception: boolish) -> ([ String, Addrinfo ] | :wait_readable)
+  def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf) -> [ String, Addrinfo ]?
+                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: true) -> [ String, Addrinfo ]?
+                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: false) -> ([ String, Addrinfo ] | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -3761,6 +3842,9 @@ class Socket::Ifaddr
   # -->
   # Returns the flags of *ifaddr*.
   #
+  # The value is bitwise-or of Socket::IFF_* constants such as
+  # Socket::IFF_LOOPBACK.
+  #
   def flags: () -> Integer
 
   # <!--
@@ -4122,14 +4206,12 @@ class Socket::AncillaryData
   # *   Socket::AF_UNIX, "AF_UNIX", "UNIX", :AF_UNIX, :UNIX
   # *   etc.
   #
-  #
   # *cmsg_level* should be an integer, a string or a symbol.
   # *   Socket::SOL_SOCKET, "SOL_SOCKET", "SOCKET", :SOL_SOCKET and :SOCKET
   # *   Socket::IPPROTO_IP, "IP" and :IP
   # *   Socket::IPPROTO_IPV6, "IPV6" and :IPV6
   # *   Socket::IPPROTO_TCP, "TCP" and :TCP
   # *   etc.
-  #
   #
   # *cmsg_type* should be an integer, a string or a symbol. If a string/symbol is
   # specified, it is interpreted depend on *cmsg_level*.
@@ -4138,7 +4220,6 @@ class Socket::AncillaryData
   # *   Socket::IP_RECVTTL, "RECVTTL" and :RECVTTL for IPPROTO_IP
   # *   Socket::IPV6_PKTINFO, "PKTINFO" and :PKTINFO for IPPROTO_IPV6
   # *   etc.
-  #
   #
   # *cmsg_data* should be a string.
   #
@@ -4149,4 +4230,251 @@ class Socket::AncillaryData
   #     #=> #<Socket::AncillaryData: INET6 IPV6 PKTINFO "">
   #
   def initialize: (interned | Integer family, interned | Integer cmsg_level, interned | Integer cmsg_data, String cmsg_data) -> untyped
+end
+
+# <!-- rdoc-file=ext/socket/option.c -->
+# Socket::Option represents a socket option used by BasicSocket#getsockopt and
+# BasicSocket#setsockopt.  A socket option contains the socket #family, protocol
+# #level, option name #optname and option value #data.
+#
+class Socket::Option
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.new(family, level, optname, data) => sockopt
+  # -->
+  # Returns a new Socket::Option object.
+  #
+  #     sockopt = Socket::Option.new(:INET, :SOCKET, :KEEPALIVE, [1].pack("i"))
+  #     p sockopt #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
+  #
+  def initialize: (interned | Integer family, interned | Integer level, interned | Integer optname, String data) -> void
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.bool(family, level, optname, bool) => sockopt
+  # -->
+  # Creates a new Socket::Option object which contains boolean as data. Actually 0
+  # or 1 as int is used.
+  #
+  #     require 'socket'
+  #
+  #     p Socket::Option.bool(:INET, :SOCKET, :KEEPALIVE, true)
+  #     #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
+  #
+  #     p Socket::Option.bool(:INET, :SOCKET, :KEEPALIVE, false)
+  #     #=> #<Socket::Option: AF_INET SOCKET KEEPALIVE 0>
+  #
+  def self.bool: (interned | Integer family, interned | Integer level, interned | Integer optname, boolish bool) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.byte(family, level, optname, integer) => sockopt
+  # -->
+  # Creates a new Socket::Option object which contains a byte as data.
+  #
+  #     p Socket::Option.byte(:INET, :SOCKET, :KEEPALIVE, 1)
+  #     #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
+  #
+  def self.byte: (interned | Integer family, interned | Integer level, interned | Integer optname, Integer integer) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.int(family, level, optname, integer) => sockopt
+  # -->
+  # Creates a new Socket::Option object which contains an int as data.
+  #
+  # The size and endian is dependent on the platform.
+  #
+  #     p Socket::Option.int(:INET, :SOCKET, :KEEPALIVE, 1)
+  #     #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
+  #
+  def self.int: (interned | Integer family, interned | Integer level, interned | Integer optname, Integer integer) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.ipv4_multicast_loop(integer) => sockopt
+  # -->
+  # Creates a new Socket::Option object for IP_MULTICAST_LOOP.
+  #
+  # The size is dependent on the platform.
+  #
+  #     sockopt = Socket::Option.int(:INET, :IPPROTO_IP, :IP_MULTICAST_LOOP, 1)
+  #     p sockopt.int => 1
+  #
+  #     p Socket::Option.ipv4_multicast_loop(10)
+  #     #=> #<Socket::Option: INET IP MULTICAST_LOOP 10>
+  #
+  def self.ipv4_multicast_loop: (Integer integer) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.ipv4_multicast_ttl(integer) => sockopt
+  # -->
+  # Creates a new Socket::Option object for IP_MULTICAST_TTL.
+  #
+  # The size is dependent on the platform.
+  #
+  #     p Socket::Option.ipv4_multicast_ttl(10)
+  #     #=> #<Socket::Option: INET IP MULTICAST_TTL 10>
+  #
+  def self.ipv4_multicast_ttl: (Integer integer) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - Socket::Option.linger(onoff, secs) => sockopt
+  # -->
+  # Creates a new Socket::Option object for SOL_SOCKET/SO_LINGER.
+  #
+  # *onoff* should be an integer or a boolean.
+  #
+  # *secs* should be the number of seconds.
+  #
+  #     p Socket::Option.linger(true, 10)
+  #     #=> #<Socket::Option: UNSPEC SOCKET LINGER on 10sec>
+  #
+  def self.linger: (boolish | Integer onoff, Integer secs) -> instance
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.bool => true or false
+  # -->
+  # Returns the data in *sockopt* as an boolean value.
+  #
+  #     sockopt = Socket::Option.int(:INET, :SOCKET, :KEEPALIVE, 1)
+  #     p sockopt.bool => true
+  #
+  def bool: () -> bool
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.byte => integer
+  # -->
+  # Returns the data in *sockopt* as an byte.
+  #
+  #     sockopt = Socket::Option.byte(:INET, :SOCKET, :KEEPALIVE, 1)
+  #     p sockopt.byte => 1
+  #
+  def byte: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.data => string
+  #   - sockopt.to_s => string
+  # -->
+  # returns the socket option data as a string.
+  #
+  #     p Socket::Option.new(:INET6, :IPV6, :RECVPKTINFO, [1].pack("i!")).data
+  #     #=> "\x01\x00\x00\x00"
+  #
+  def data: () -> String
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.family => integer
+  # -->
+  # returns the socket family as an integer.
+  #
+  #     p Socket::Option.new(:INET6, :IPV6, :RECVPKTINFO, [1].pack("i!")).family
+  #     #=> 10
+  #
+  def family: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.inspect => string
+  # -->
+  # Returns a string which shows sockopt in human-readable form.
+  #
+  #     p Socket::Option.new(:INET, :SOCKET, :KEEPALIVE, [1].pack("i")).inspect
+  #     #=> "#<Socket::Option: INET SOCKET KEEPALIVE 1>"
+  #
+  def inspect: () -> String
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.int => integer
+  # -->
+  # Returns the data in *sockopt* as an int.
+  #
+  # The size and endian is dependent on the platform.
+  #
+  #     sockopt = Socket::Option.int(:INET, :SOCKET, :KEEPALIVE, 1)
+  #     p sockopt.int => 1
+  #
+  def int: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.ipv4_multicast_loop => integer
+  # -->
+  # Returns the ipv4_multicast_loop data in *sockopt* as an integer.
+  #
+  #     sockopt = Socket::Option.ipv4_multicast_loop(10)
+  #     p sockopt.ipv4_multicast_loop => 10
+  #
+  def ipv4_multicast_loop: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.ipv4_multicast_ttl => integer
+  # -->
+  # Returns the ipv4_multicast_ttl data in *sockopt* as an integer.
+  #
+  #     sockopt = Socket::Option.ipv4_multicast_ttl(10)
+  #     p sockopt.ipv4_multicast_ttl => 10
+  #
+  def ipv4_multicast_ttl: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.level => integer
+  # -->
+  # returns the socket level as an integer.
+  #
+  #     p Socket::Option.new(:INET6, :IPV6, :RECVPKTINFO, [1].pack("i!")).level
+  #     #=> 41
+  #
+  def level: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.linger => [bool, seconds]
+  # -->
+  # Returns the linger data in *sockopt* as a pair of boolean and integer.
+  #
+  #     sockopt = Socket::Option.linger(true, 10)
+  #     p sockopt.linger => [true, 10]
+  #
+  def linger: () -> [ bool, Integer ]
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.optname => integer
+  # -->
+  # returns the socket option name as an integer.
+  #
+  #     p Socket::Option.new(:INET6, :IPV6, :RECVPKTINFO, [1].pack("i!")).optname
+  #     #=> 2
+  #
+  def optname: () -> Integer
+
+  # <!-- rdoc-file=ext/socket/option.c -->
+  # returns the socket option data as a string.
+  #
+  #     p Socket::Option.new(:INET6, :IPV6, :RECVPKTINFO, [1].pack("i!")).data
+  #     #=> "\x01\x00\x00\x00"
+  #
+  alias to_s data
+
+  # <!--
+  #   rdoc-file=ext/socket/option.c
+  #   - sockopt.unpack(template) => array
+  # -->
+  # Calls String#unpack on sockopt.data.
+  #
+  #     sockopt = Socket::Option.new(:INET, :SOCKET, :KEEPALIVE, [1].pack("i"))
+  #     p sockopt.unpack("i")      #=> [1]
+  #     p sockopt.data.unpack("i") #=> [1]
+  #
+  def unpack: (String template) -> Array[untyped]
 end

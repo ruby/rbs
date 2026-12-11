@@ -1,5 +1,6 @@
 require_relative "../test_helper"
 require "json"
+return if Gem::Version.new(JSON::VERSION).release >= Gem::Version.new("3.0.0")
 require "json/add/date"
 
 class JSONDateSingletonTest < Test::Unit::TestCase
@@ -28,6 +29,8 @@ class JSONDateInstanceTest < Test::Unit::TestCase
   def test_to_json
     assert_send_type "() -> String",
                      Date.today, :to_json
+    assert_send_type "(nil) -> String",
+                     Date.today, :to_json, nil
     assert_send_type "(JSON::State) -> String",
                      Date.today, :to_json, JSON::State.new
   end

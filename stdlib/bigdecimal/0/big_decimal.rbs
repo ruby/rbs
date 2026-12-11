@@ -1,155 +1,3 @@
-# <!-- rdoc-file=ext/bigdecimal/bigdecimal.c -->
-# BigDecimal provides arbitrary-precision floating point decimal arithmetic.
-#
-# ## Introduction
-#
-# Ruby provides built-in support for arbitrary precision integer arithmetic.
-#
-# For example:
-#
-#     42**13  #=>   1265437718438866624512
-#
-# BigDecimal provides similar support for very large or very accurate floating
-# point numbers.
-#
-# Decimal arithmetic is also useful for general calculation, because it provides
-# the correct answers people expect--whereas normal binary floating point
-# arithmetic often introduces subtle errors because of the conversion between
-# base 10 and base 2.
-#
-# For example, try:
-#
-#     sum = 0
-#     10_000.times do
-#       sum = sum + 0.0001
-#     end
-#     print sum #=> 0.9999999999999062
-#
-# and contrast with the output from:
-#
-#     require 'bigdecimal'
-#
-#     sum = BigDecimal("0")
-#     10_000.times do
-#       sum = sum + BigDecimal("0.0001")
-#     end
-#     print sum #=> 0.1E1
-#
-# Similarly:
-#
-#     (BigDecimal("1.2") - BigDecimal("1.0")) == BigDecimal("0.2") #=> true
-#
-#     (1.2 - 1.0) == 0.2 #=> false
-#
-# ## A Note About Precision
-#
-# For a calculation using a BigDecimal and another `value`, the precision of the
-# result depends on the type of `value`:
-#
-# *   If `value` is a Float, the precision is Float::DIG + 1.
-# *   If `value` is a Rational, the precision is larger than Float::DIG + 1.
-# *   If `value` is a BigDecimal, the precision is `value`'s precision in the
-#     internal representation, which is platform-dependent.
-# *   If `value` is other object, the precision is determined by the result of
-#     +BigDecimal(value)+.
-#
-#
-# ## Special features of accurate decimal arithmetic
-#
-# Because BigDecimal is more accurate than normal binary floating point
-# arithmetic, it requires some special values.
-#
-# ### Infinity
-#
-# BigDecimal sometimes needs to return infinity, for example if you divide a
-# value by zero.
-#
-#     BigDecimal("1.0") / BigDecimal("0.0")  #=> Infinity
-#     BigDecimal("-1.0") / BigDecimal("0.0")  #=> -Infinity
-#
-# You can represent infinite numbers to BigDecimal using the strings
-# `'Infinity'`, `'+Infinity'` and `'-Infinity'` (case-sensitive)
-#
-# ### Not a Number
-#
-# When a computation results in an undefined value, the special value `NaN` (for
-# 'not a number') is returned.
-#
-# Example:
-#
-#     BigDecimal("0.0") / BigDecimal("0.0") #=> NaN
-#
-# You can also create undefined values.
-#
-# NaN is never considered to be the same as any other value, even NaN itself:
-#
-#     n = BigDecimal('NaN')
-#     n == 0.0 #=> false
-#     n == n #=> false
-#
-# ### Positive and negative zero
-#
-# If a computation results in a value which is too small to be represented as a
-# BigDecimal within the currently specified limits of precision, zero must be
-# returned.
-#
-# If the value which is too small to be represented is negative, a BigDecimal
-# value of negative zero is returned.
-#
-#     BigDecimal("1.0") / BigDecimal("-Infinity") #=> -0.0
-#
-# If the value is positive, a value of positive zero is returned.
-#
-#     BigDecimal("1.0") / BigDecimal("Infinity") #=> 0.0
-#
-# (See BigDecimal.mode for how to specify limits of precision.)
-#
-# Note that `-0.0` and `0.0` are considered to be the same for the purposes of
-# comparison.
-#
-# Note also that in mathematics, there is no particular concept of negative or
-# positive zero; true mathematical zero has no sign.
-#
-# ## bigdecimal/util
-#
-# When you require `bigdecimal/util`, the #to_d method will be available on
-# BigDecimal and the native Integer, Float, Rational, and String classes:
-#
-#     require 'bigdecimal/util'
-#
-#     42.to_d         # => 0.42e2
-#     0.5.to_d        # => 0.5e0
-#     (2/3r).to_d(3)  # => 0.667e0
-#     "0.5".to_d      # => 0.5e0
-#
-# ## Methods for Working with JSON
-#
-# *   [::json_create](rdoc-ref:BigDecimal.json_create): Returns a new BigDecimal
-#     object constructed from the given object.
-# *   [#as_json](rdoc-ref:BigDecimal#as_json): Returns a 2-element hash
-#     representing `self`.
-# *   [#to_json](rdoc-ref:BigDecimal#to_json): Returns a JSON string
-#     representing `self`.
-#
-#
-# These methods are provided by the [JSON gem](https://github.com/flori/json).
-# To make these methods available:
-#
-#     require 'json/add/bigdecimal'
-#
-# *   ## License
-#
-#
-# Copyright (C) 2002 by Shigeo Kobayashi <shigeo@tinyforest.gr.jp>.
-#
-# BigDecimal is released under the Ruby and 2-clause BSD licenses. See
-# LICENSE.txt for details.
-#
-# Maintained by mrkn <mrkn@mrkn.jp> and ruby-core members.
-#
-# Documented by zzak <zachary@zacharyscott.net>, mathew <meta@pobox.com>, and
-# many other contributors.
-#
 class BigDecimal < Numeric
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
@@ -208,13 +56,11 @@ class BigDecimal < Numeric
   # *   BigDecimal::EXCEPTION_ZERODIVIDE.
   # *   BigDecimal::EXCEPTION_ALL.
   #
-  #
   # Values for `setting` for exception handling:
   #
   # *   `true`: sets the given `mode` to `true`.
   # *   `false`: sets the given `mode` to `false`.
   # *   `nil`: does not modify the mode settings.
-  #
   #
   # You can use method BigDecimal.save_exception_mode to temporarily change, and
   # then automatically restore, exception modes.
@@ -225,7 +71,6 @@ class BigDecimal < Numeric
   # This mode controls the way rounding is to be performed:
   #
   # *   BigDecimal::ROUND_MODE
-  #
   #
   # You can use method BigDecimal.save_rounding_mode to temporarily change, and
   # then automatically restore, the rounding mode.
@@ -239,7 +84,6 @@ class BigDecimal < Numeric
   #
   # *   `false` (default): Returns `BigDecimal('NaN')`.
   # *   `true`: Raises FloatDomainError.
-  #
   #
   # Examples:
   #
@@ -257,7 +101,6 @@ class BigDecimal < Numeric
   #     `BigDecimal('-Infinity')`.
   # *   `true`: Raises FloatDomainError.
   #
-  #
   # Examples:
   #
   #     BigDecimal.mode(BigDecimal::EXCEPTION_ALL, false)     # => 0
@@ -274,7 +117,6 @@ class BigDecimal < Numeric
   #
   # *   `false` (default): Returns `BigDecimal('0')` or `BigDecimal('-Infinity')`.
   # *   `true`: Raises FloatDomainError.
-  #
   #
   # Examples:
   #
@@ -296,7 +138,6 @@ class BigDecimal < Numeric
   #     `BigDecimal('-Infinity')`.
   # *   `true`: Raises FloatDomainError.
   #
-  #
   # Examples:
   #
   #     BigDecimal.mode(BigDecimal::EXCEPTION_ALL, false)     # => 0
@@ -316,7 +157,6 @@ class BigDecimal < Numeric
   # *   `false` (default): Returns `BigDecimal('Infinity')` or
   #     `BigDecimal('-Infinity')`.
   # *   `true`: Raises FloatDomainError.
-  #
   #
   # Examples:
   #
@@ -769,7 +609,7 @@ class BigDecimal < Numeric
   # The quotient q is (a/b).floor, and the modulus is the amount that must be
   # added to q * b to get a.
   #
-  def divmod: (Numeric) -> [ BigDecimal, BigDecimal ]
+  def divmod: (Numeric) -> [ Integer, BigDecimal ]
 
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
@@ -945,20 +785,6 @@ class BigDecimal < Numeric
 
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
-  #   - precs -> array
-  # -->
-  # Returns an Array of two Integer values that represent platform-dependent
-  # internal storage properties.
-  #
-  # This method is deprecated and will be removed in the future. Instead, use
-  # BigDecimal#n_significant_digits for obtaining the number of significant digits
-  # in scientific notation, and BigDecimal#precision for obtaining the number of
-  # digits in decimal notation.
-  #
-  def precs: () -> [ Integer, Integer ]
-
-  # <!--
-  #   rdoc-file=ext/bigdecimal/bigdecimal.c
   #   - quo(value)  -> bigdecimal
   #   - quo(value, digits)  -> bigdecimal
   # -->
@@ -1030,16 +856,22 @@ class BigDecimal < Numeric
   #
   # BigDecimal::SIGN_NaN
   # :   value is Not a Number
+  #
   # BigDecimal::SIGN_POSITIVE_ZERO
   # :   value is +0
+  #
   # BigDecimal::SIGN_NEGATIVE_ZERO
   # :   value is -0
+  #
   # BigDecimal::SIGN_POSITIVE_INFINITE
   # :   value is +Infinity
+  #
   # BigDecimal::SIGN_NEGATIVE_INFINITE
   # :   value is -Infinity
+  #
   # BigDecimal::SIGN_POSITIVE_FINITE
   # :   value is positive
+  #
   # BigDecimal::SIGN_NEGATIVE_FINITE
   # :   value is negative
   #
@@ -1403,8 +1235,6 @@ module Kernel
   #     *   Raises an exception if keyword argument `exception` is `true`.
   #     *   Returns `nil` if keyword argument `exception` is `false`.
   #
-  #
-  #
   # Raises an exception if `value` evaluates to a Float and `digits` is larger
   # than Float::DIG + 1.
   #
@@ -1430,61 +1260,67 @@ class Integer
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self / numeric -> numeric_result
+  #   - self / other -> numeric
   # -->
-  # Performs division; for integer `numeric`, truncates the result to an integer:
+  # Returns the quotient of `self` and `other`.
   #
-  #      4 / 3              # => 1
-  #      4 / -3             # => -2
-  #      -4 / 3             # => -2
-  #      -4 / -3            # => 1
+  # For integer `other`, truncates the result to an integer:
   #
-  #     For other +numeric+, returns non-integer result:
+  #     4 / 3              # => 1
+  #     4 / -3             # => -2
+  #     -4 / 3             # => -2
+  #     -4 / -3            # => 1
   #
-  #      4 / 3.0            # => 1.3333333333333333
-  #      4 / Rational(3, 1) # => (4/3)
-  #      4 / Complex(3, 0)  # => ((4/3)+0i)
+  # For non-integer `other`, returns a non-integer result:
+  #
+  #     4 / 3.0            # => 1.3333333333333333
+  #     4 / Rational(3, 1) # => (4/3)
+  #     4 / Complex(3, 0)  # => ((4/3)+0i)
   #
   def /: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self * numeric -> numeric_result
+  #   - self * other -> numeric
   # -->
-  # Performs multiplication:
+  # Returns the numeric product of `self` and `other`:
   #
   #     4 * 2              # => 8
-  #     4 * -2             # => -8
   #     -4 * 2             # => -8
+  #     4 * -2             # => -8
   #     4 * 2.0            # => 8.0
   #     4 * Rational(1, 3) # => (4/3)
   #     4 * Complex(2, 0)  # => (8+0i)
   #
   def *: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self + numeric -> numeric_result
+  #   - self + other -> numeric
   # -->
-  # Performs addition:
+  # Returns the sum of `self` and `other`:
   #
-  #     2 + 2              # => 4
-  #     -2 + 2             # => 0
-  #     -2 + -2            # => -4
-  #     2 + 2.0            # => 4.0
-  #     2 + Rational(2, 1) # => (4/1)
-  #     2 + Complex(2, 0)  # => (4+0i)
+  #     1 + 1               # => 2
+  #     1 + -1             # => 0
+  #     1 + 0              # => 1
+  #     1 + -2             # => -1
+  #     1 + Complex(1, 0)  # => (2+0i)
+  #     1 + Rational(1, 1) # => (2/1)
+  #
+  # For a computation involving Floats, the result may be inexact (see Float#+):
+  #
+  #     1 + 3.14           # => 4.140000000000001
   #
   def +: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self - numeric -> numeric_result
+  #   - self - other -> numeric
   # -->
-  # Performs subtraction:
+  # Returns the difference of `self` and `other`:
   #
   #     4 - 2              # => 2
   #     -4 - 2             # => -6
@@ -1494,7 +1330,7 @@ class Integer
   #     4 - Complex(2, 0)  # => (2+0i)
   #
   def -: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 end
 
 %a{annotate:rdoc:skip}
@@ -1524,7 +1360,7 @@ class Float
   #   rdoc-file=numeric.c
   #   - self / other -> numeric
   # -->
-  # Returns a new Float which is the result of dividing `self` by `other`:
+  # Returns the quotient of `self` and `other`:
   #
   #     f = 3.14
   #     f / 2              # => 1.57
@@ -1533,13 +1369,13 @@ class Float
   #     f / Complex(2, 0)  # => (1.57+0.0i)
   #
   def /: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
   #   - self * other -> numeric
   # -->
-  # Returns a new Float which is the product of `self` and `other`:
+  # Returns the numeric product of `self` and `other`:
   #
   #     f = 3.14
   #     f * 2              # => 6.28
@@ -1548,28 +1384,33 @@ class Float
   #     f * Complex(2, 0)  # => (6.28+0.0i)
   #
   def *: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self + other -> numeric
+  #   - self + other -> float or complex
   # -->
-  # Returns a new Float which is the sum of `self` and `other`:
+  # Returns the sum of `self` and `other`; the result may be inexact (see Float):
   #
-  #     f = 3.14
-  #     f + 1                 # => 4.140000000000001
-  #     f + 1.0               # => 4.140000000000001
-  #     f + Rational(1, 1)    # => 4.140000000000001
-  #     f + Complex(1, 0)     # => (4.140000000000001+0i)
+  #     3.14 + 0              # => 3.14
+  #     3.14 + 1              # => 4.140000000000001
+  #     -3.14 + 0             # => -3.14
+  #     -3.14 + 1             # => -2.14
+  #
+  #     3.14 + -3.14          # => 0.0
+  #     -3.14 + -3.14         # => -6.28
+  #
+  #     3.14 + Complex(1, 0)   # => (4.140000000000001+0i)
+  #     3.14 + Rational(1, 1)  # => 4.140000000000001
   #
   def +: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=numeric.c
   #   - self - other -> numeric
   # -->
-  # Returns a new Float which is the difference of `self` and `other`:
+  # Returns the difference of `self` and `other`:
   #
   #     f = 3.14
   #     f - 1                 # => 2.14
@@ -1578,7 +1419,7 @@ class Float
   #     f - Complex(1, 0)     # => (2.14+0i)
   #
   def -: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 end
 
 %a{annotate:rdoc:skip}
@@ -1624,10 +1465,9 @@ class Rational
 
   # <!--
   #   rdoc-file=rational.c
-  #   - rat / numeric     ->  numeric
-  #   - rat.quo(numeric)  ->  numeric
+  #   - self / other -> numeric
   # -->
-  # Performs division.
+  # Returns the quotient of `self` and `other`:
   #
   #     Rational(2, 3)  / Rational(2, 3)   #=> (1/1)
   #     Rational(900)   / Rational(1)      #=> (900/1)
@@ -1636,43 +1476,54 @@ class Rational
   #     Rational(20, 9) / 9.8              #=> 0.22675736961451246
   #
   def /: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=rational.c
-  #   - rat * numeric  ->  numeric
+  #   - self * other -> numeric
   # -->
-  # Performs multiplication.
+  # Returns the numeric product of `self` and `other`:
   #
-  #     Rational(2, 3)  * Rational(2, 3)   #=> (4/9)
-  #     Rational(900)   * Rational(1)      #=> (900/1)
-  #     Rational(-2, 9) * Rational(-9, 2)  #=> (1/1)
-  #     Rational(9, 8)  * 4                #=> (9/2)
-  #     Rational(20, 9) * 9.8              #=> 21.77777777777778
+  #     Rational(9, 8)  * 4               #=> (9/2)
+  #     Rational(20, 9) * 9.8             #=> 21.77777777777778
+  #     Rational(9, 8)  * Complex(1, 2)   # => ((9/8)+(9/4)*i)
+  #     Rational(2, 3)  * Rational(2, 3)  #=> (4/9)
+  #     Rational(900)   * Rational(1)     #=> (900/1)
+  #     Rational(-2, 9) * Rational(-9, 2) #=> (1/1)
   #
   def *: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=rational.c
-  #   - rat + numeric  ->  numeric
+  #   - self + other -> numeric
   # -->
-  # Performs addition.
+  # Returns the sum of `self` and `other`:
   #
-  #     Rational(2, 3)  + Rational(2, 3)   #=> (4/3)
-  #     Rational(900)   + Rational(1)      #=> (901/1)
-  #     Rational(-2, 9) + Rational(-9, 2)  #=> (-85/18)
-  #     Rational(9, 8)  + 4                #=> (41/8)
-  #     Rational(20, 9) + 9.8              #=> 12.022222222222222
+  #     Rational(2, 3) + 0  # => (2/3)
+  #     Rational(2, 3) + 1  # => (5/3)
+  #     Rational(2, 3) + -1 # => (-1/3)
+  #
+  #     Rational(2, 3) + Complex(1, 0)     # => ((5/3)+0i)
+  #
+  #     Rational(2, 3) + Rational(1, 1)     # => (5/3)
+  #     Rational(2, 3) + Rational(3, 2)     # => (13/6)
+  #     Rational(2, 3) + Rational(3.0, 2.0) # => (13/6)
+  #     Rational(2, 3) + Rational(3.1, 2.1) # => (30399297484750849/14186338826217063)
+  #
+  # For a computation involving Floats, the result may be inexact (see Float#+):
+  #
+  #     Rational(2, 3) + 1.0 # => 1.6666666666666665
+  #     Rational(2, 3) + Complex(1.0, 0.0) # => (1.6666666666666665+0.0i)
   #
   def +: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=rational.c
-  #   - rat - numeric  ->  numeric
+  #   - self - other -> numeric
   # -->
-  # Performs subtraction.
+  # Returns the difference of `self` and `other`:
   #
   #     Rational(2, 3)  - Rational(2, 3)   #=> (0/1)
   #     Rational(900)   - Rational(1)      #=> (899/1)
@@ -1681,7 +1532,7 @@ class Rational
   #     Rational(20, 9) - 9.8              #=> -7.577777777777778
   #
   def -: (BigDecimal) -> BigDecimal
-    | ...
+       | ...
 end
 
 %a{annotate:rdoc:skip}
@@ -1709,63 +1560,74 @@ class Complex
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex / numeric -> new_complex
+  #   - self / other -> complex
   # -->
-  # Returns the quotient of `self` and `numeric`:
+  # Returns the quotient of `self` and `other`:
   #
-  #     Complex(2, 3)  / Complex(2, 3)  # => ((1/1)+(0/1)*i)
-  #     Complex(900)   / Complex(1)     # => ((900/1)+(0/1)*i)
-  #     Complex(-2, 9) / Complex(-9, 2) # => ((36/85)-(77/85)*i)
-  #     Complex(9, 8)  / 4              # => ((9/4)+(2/1)*i)
-  #     Complex(20, 9) / 9.8            # => (2.0408163265306123+0.9183673469387754i)
+  #     Complex.rect(2, 3)  / Complex.rect(2, 3)  # => (1+0i)
+  #     Complex.rect(900)   / Complex.rect(1)     # => (900+0i)
+  #     Complex.rect(-2, 9) / Complex.rect(-9, 2) # => ((36/85)-(77/85)*i)
+  #     Complex.rect(9, 8)  / 4                   # => ((9/4)+2i)
+  #     Complex.rect(20, 9) / 9.8                 # => (2.0408163265306123+0.9183673469387754i)
   #
   def /: (BigDecimal) -> Complex
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex * numeric -> new_complex
+  #   - self * other -> numeric
   # -->
-  # Returns the product of `self` and `numeric`:
+  # Returns the numeric product of `self` and `other`:
   #
-  #     Complex(2, 3)  * Complex(2, 3)  # => (-5+12i)
-  #     Complex(900)   * Complex(1)     # => (900+0i)
-  #     Complex(-2, 9) * Complex(-9, 2) # => (0-85i)
-  #     Complex(9, 8)  * 4              # => (36+32i)
-  #     Complex(20, 9) * 9.8            # => (196.0+88.2i)
+  #     Complex.rect(9, 8)  * 4                   # => (36+32i)
+  #     Complex.rect(20, 9) * 9.8                 # => (196.0+88.2i)
+  #     Complex.rect(2, 3)  * Complex.rect(2, 3)  # => (-5+12i)
+  #     Complex.rect(900)   * Complex.rect(1)     # => (900+0i)
+  #     Complex.rect(-2, 9) * Complex.rect(-9, 2) # => (0-85i)
+  #     Complex.rect(9, 8)  * Rational(2, 3)      # => ((6/1)+(16/3)*i)
   #
   def *: (BigDecimal) -> Complex
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex + numeric -> new_complex
+  #   - self + other -> numeric
   # -->
-  # Returns the sum of `self` and `numeric`:
+  # Returns the sum of `self` and `other`:
   #
-  #     Complex(2, 3)  + Complex(2, 3)  # => (4+6i)
-  #     Complex(900)   + Complex(1)     # => (901+0i)
-  #     Complex(-2, 9) + Complex(-9, 2) # => (-11+11i)
-  #     Complex(9, 8)  + 4              # => (13+8i)
-  #     Complex(20, 9) + 9.8            # => (29.8+9i)
+  #     Complex(1, 2) + 0  # => (1+2i)
+  #     Complex(1, 2) + 1  # => (2+2i)
+  #     Complex(1, 2) + -1 # => (0+2i)
+  #
+  #     Complex(1, 2) + 1.0  # => (2.0+2i)
+  #
+  #     Complex(1, 2) + Complex(2, 1)     # => (3+3i)
+  #     Complex(1, 2) + Complex(2.0, 1.0) # => (3.0+3.0i)
+  #
+  #     Complex(1, 2) + Rational(1, 1) # => ((2/1)+2i)
+  #     Complex(1, 2) + Rational(1, 2) # => ((3/2)+2i)
+  #
+  # For a computation involving Floats, the result may be inexact (see Float#+):
+  #
+  #     Complex(1, 2) + 3.14 # => (4.140000000000001+2i)
   #
   def +: (BigDecimal) -> Complex
-    | ...
+       | ...
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex - numeric -> new_complex
+  #   - self - other -> complex
   # -->
-  # Returns the difference of `self` and `numeric`:
+  # Returns the difference of `self` and `other`:
   #
-  #     Complex(2, 3)  - Complex(2, 3)  # => (0+0i)
-  #     Complex(900)   - Complex(1)     # => (899+0i)
-  #     Complex(-2, 9) - Complex(-9, 2) # => (7+7i)
-  #     Complex(9, 8)  - 4              # => (5+8i)
-  #     Complex(20, 9) - 9.8            # => (10.2+9i)
+  #     Complex.rect(2, 3)  - Complex.rect(2, 3)  # => (0+0i)
+  #     Complex.rect(900)   - Complex.rect(1)     # => (899+0i)
+  #     Complex.rect(-2, 9) - Complex.rect(-9, 2) # => (7+7i)
+  #     Complex.rect(9, 8)  - 4                   # => (5+8i)
+  #     Complex.rect(20, 9) - 9.8                 # => (10.2+9i)
   #
   def -: (BigDecimal) -> Complex
-    | ...
+       | ...
 end
 
 %a{annotate:rdoc:skip}

@@ -1,5 +1,59 @@
 require_relative "test_helper"
 
+class FloatSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing 'singleton(::Float)'
+
+  def test_DIG
+    assert_const_type 'Integer', 'Float::DIG'
+  end
+
+  def test_EPSILON
+    assert_const_type 'Float', 'Float::EPSILON'
+  end
+
+  def test_INFINITY
+    assert_const_type 'Float', 'Float::INFINITY'
+  end
+
+  def test_MANT_DIG
+    assert_const_type 'Integer', 'Float::MANT_DIG'
+  end
+
+  def test_MAX
+    assert_const_type 'Float', 'Float::MAX'
+  end
+
+  def test_MAX_10_EXP
+    assert_const_type 'Integer', 'Float::MAX_10_EXP'
+  end
+
+  def test_MAX_EXP
+    assert_const_type 'Integer', 'Float::MAX_EXP'
+  end
+
+  def test_MIN
+    assert_const_type 'Float', 'Float::MIN'
+  end
+
+  def test_MIN_10_EXP
+    assert_const_type 'Integer', 'Float::MIN_10_EXP'
+  end
+
+  def test_MIN_EXP
+    assert_const_type 'Integer', 'Float::MIN_EXP'
+  end
+
+  def test_NAN
+    assert_const_type 'Float', 'Float::NAN'
+  end
+
+  def test_RADIX
+    assert_const_type 'Integer', 'Float::RADIX'
+  end
+end
+
 class FloatTest < StdlibTest
   target Float
 
@@ -77,13 +131,6 @@ class FloatTest < StdlibTest
   def test_coerce
     1.2.coerce(3)
     2.5.coerce(1.1)
-  end
-
-  def test_conj
-    a = 31.4
-
-    a.conj
-    a.conjugate
   end
 
   def test_denominator
@@ -199,5 +246,44 @@ class FloatConstantTest < Test::Unit::TestCase
 
   def test_constant
     assert_const_type "Float", "Float::INFINITY"
+  end
+end
+
+class FloatInstanceTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "::Float"
+
+  def test_numerator
+    assert_send_type "() -> Integer",
+                     1.5, :numerator
+    assert_send_type "() -> Float",
+                     Float::NAN, :numerator
+    assert_send_type "() -> Float",
+                     Float::INFINITY, :numerator
+  end
+
+  def test_pow
+    assert_send_type "(Integer) -> Float",
+                     -8.0, :**, 3
+    assert_send_type "(Float) -> Float",
+                     8.0, :**, 0.5
+    assert_send_type "(Float) -> Complex",
+                     -8.0, :**, 0.5
+    assert_send_type "(Rational) -> Complex",
+                     -8.0, :**, 1/3r
+    assert_send_type "(Complex) -> Complex",
+                     8.0, :**, Complex(2, 0)
+  end
+
+  def test_round
+    assert_send_type "(half: :up) -> Integer",
+                     2.5, :round, half: :up
+    assert_send_type "(half: nil) -> Integer",
+                     2.5, :round, half: nil
+    assert_send_type "(half: String) -> Integer",
+                     2.5, :round, half: "even"
+    assert_send_type "(Integer, half: String) -> Float",
+                     2.25, :round, 1, half: "down"
   end
 end

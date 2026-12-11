@@ -23,7 +23,7 @@ class Test::Unit::TestCase
 end
 
 module VersionHelper
-  def if_ruby(range)
+  def if_ruby(range, skip: true)
     r = Range.new(
       range.begin&.yield_self {|b| Gem::Version.new(b) },
       range.end&.yield_self {|e| Gem::Version.new(e) },
@@ -33,27 +33,26 @@ module VersionHelper
     if r === Gem::Version.new(RUBY_VERSION)
       yield
     else
-      notify "Skipping test: #{r} !== #{RUBY_VERSION}"
+      if skip
+        notify "Skipping test: #{r} !== #{RUBY_VERSION}"
+      end
     end
-  end
-
-  def if_ruby3(&block)
-    if_ruby("3.0.0"..."4.0.0", &block)
-  end
-
-  def if_ruby30(&block)
-    if_ruby("3.0.0"..."3.1.0", &block)
-  end
-
-  def if_ruby31(&block)
-    if_ruby("3.1.0"..."3.2.0", &block)
   end
 end
 
 module WithStdlibAliases
+  def with_round_mode(&block)
+    block.call(nil)
+
+    %i[up down even].each do |mode|
+      block.call(mode)
+      with_string(mode.to_s, &block)
+    end
+  end
+
   def with_timeout(seconds: 1, nanoseconds: 0)
-    unless block_given?    
-      return RBS::UnitTest::Convertibles::WithAliases::WithEnum.new(
+    unless block_given?
+      return RBS::UnitTest::WithAliases::WithEnum.new(
         to_enum(__method__, seconds: seconds, nanoseconds: nanoseconds)
       )
     end
@@ -105,6 +104,8 @@ end
 class JsonWrite
   def write(_str)
   end
+
+  def flush = nil
 end
 
 class JsonToWritableIO
@@ -156,7 +157,26 @@ module TestHelper
     base.extend RBS::UnitTest::TypeAssertions::ClassMethods
   end
 
+  # Disables verbose mode for the duration of the passed block. Used when
+  # testing codepaths which emit warnings when run.
+  #
+  # The `verbose` variable can be used to change the verbosity if needed.
+  def disable_verbose(verbose = nil)
+    old_verbose, $VERBOSE = $VERBOSE, verbose
+    yield
+  ensure
+    $VERBOSE = old_verbose
+  end
+
   RUBY_EXECUTABLE = ENV["RUBY"] || RbConfig.ruby
+
+  def silence_warning(which)
+    old_warning = Warning[which]
+    Warning[which] = false
+    yield
+  ensure
+    Warning[which] = old_warning
+  end
 end
 
 class StdlibTest < Test::Unit::TestCase

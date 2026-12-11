@@ -154,10 +154,8 @@ class URIGenericInstanceTest < Test::Unit::TestCase
   end
 
   def test_replace!
-    assert_raises URI::InvalidURIError do
-      assert_send_type '(URI::Generic oth) -> URI::Generic',
-                        generic, :replace!, other
-    end
+    assert_send_type_error '(URI::Generic oth) -> URI::Generic', URI::InvalidURIError,
+                           generic, :replace!, other
   end
 
   def test_component
@@ -242,6 +240,8 @@ class URIGenericInstanceTest < Test::Unit::TestCase
   def test_split_userinfo
     assert_send_type  '(String ui) -> Array[String | nil]',
                       generic, :split_userinfo, 'user:pass'
+    assert_send_type  '(nil ui) -> Array[nil]',
+                      generic, :split_userinfo, nil
   end
 
   def test_escape_userpass
@@ -267,6 +267,31 @@ class URIGenericInstanceTest < Test::Unit::TestCase
   def test_password
     assert_send_type  '() -> String',
                       generic, :password
+  end
+
+  def test_authority
+    assert_send_type  '() -> [ String?, String?, String?, Integer? ]?',
+                      generic, :authority
+  end
+
+  def test_decoded_user
+    assert_send_type  '() -> String?',
+                      generic, :decoded_user
+  end
+
+  def test_decoded_password
+    assert_send_type  '() -> String?',
+                      generic, :decoded_password
+  end
+
+  def test_set_authority
+    assert_send_type  '(String? user, String? password, String? host, ?Integer? port) -> void',
+                      generic, :set_authority, 'user', 'pass', 'localhost', 80
+  end
+
+  def test_parser
+    assert_send_type  '() -> URI::RFC3986_Parser',
+                      generic, :parser
   end
 
   def test_check_host
@@ -310,24 +335,18 @@ class URIGenericInstanceTest < Test::Unit::TestCase
   end
 
   def test_check_registry
-    assert_raises URI::InvalidURIError do
-      assert_send_type  '(String v) -> nil',
-                        generic, :check_registry, 'registry'
-    end
+    assert_send_type_error '(String v) -> nil', URI::InvalidURIError,
+                           generic, :check_registry, 'registry'
   end
 
   def test_set_registry
-    assert_raises URI::InvalidURIError do
-      assert_send_type  '(String v) -> nil',
-                        generic, :set_registry, 'registry'
-    end
+    assert_send_type_error '(String v) -> nil', URI::InvalidURIError,
+                           generic, :set_registry, 'registry'
   end
 
   def test_registry=
-    assert_raises URI::InvalidURIError do
-      assert_send_type  '(String v) -> nil',
-                        generic, :registry=, 'registry'
-    end
+    assert_send_type_error '(String v) -> nil', URI::InvalidURIError,
+                           generic, :registry=, 'registry'
   end
 
   def test_check_path
@@ -380,6 +399,11 @@ class URIGenericInstanceTest < Test::Unit::TestCase
                       generic, :absolute?
   end
 
+  def test_absolute
+    assert_send_type  '() -> bool',
+                      generic, :absolute
+  end
+
   def test_relative?
     assert_send_type  '() -> bool',
                       generic, :relative?
@@ -415,6 +439,11 @@ class URIGenericInstanceTest < Test::Unit::TestCase
                       generic, :route_from, 'http://localhost'
   end
 
+  def test_minus
+    assert_send_type  '(String oth) -> URI::Generic',
+                      generic, :-, 'http://localhost'
+  end
+
   def test_route_to
     assert_send_type  '(String oth) -> URI::Generic',
                       generic, :route_to, 'http://localhost/foo/bar'
@@ -423,6 +452,11 @@ class URIGenericInstanceTest < Test::Unit::TestCase
   def test_to_s
     assert_send_type  '() -> String',
                       generic, :to_s
+  end
+
+  def test_to_str
+    assert_send_type  '() -> String',
+                      generic, :to_str
   end
 
   def test_equal_equal
@@ -461,8 +495,22 @@ class URIGenericInstanceTest < Test::Unit::TestCase
                       generic, :inspect
   end
 
+  def test_normalize
+    assert_send_type  '() -> URI::Generic',
+                      generic, :normalize
+  end
+
+  def test_normalize!
+    assert_send_type  '() -> void',
+                      generic.dup, :normalize!
+  end
+
   def test_find_proxy
-    assert_send_type  '(?String env) -> (nil | URI::Generic)',
-                      generic, :find_proxy, 'http_proxy=proxy'
+    assert_send_type  '() -> URI::Generic?',
+                      URI('http://example.com'), :find_proxy
+    assert_send_type  '(Hash[String, String] env) -> URI::Generic',
+                      URI('http://example.com'), :find_proxy, { 'http_proxy' => 'http://127.0.0.1:8080' }
+    assert_send_type  '(Hash[String, String] env) -> nil',
+                      URI('http://example.com'), :find_proxy, { 'http_proxy' => 'http://127.0.0.1:8080', 'no_proxy' => 'example.com' }
   end
 end

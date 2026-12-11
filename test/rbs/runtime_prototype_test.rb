@@ -1,6 +1,9 @@
 require "test_helper"
 
 class RBS::RuntimePrototypeTest < Test::Unit::TestCase
+  omit_on_truffle_ruby! "`RubyVM::AbstractSyntaxTree` is not available on TruffleRuby"
+  omit_on_jruby! "`RubyVM::AbstractSyntaxTree` is not available on JRuby"
+
   Runtime = RBS::Prototype::Runtime
   DefinitionBuilder = RBS::DefinitionBuilder
 
@@ -241,33 +244,6 @@ end
     end
   end
 
-  if RUBY_VERSION >= '2.7' && RUBY_VERSION <= '3.0'
-    class TestForArgumentForwarding
-      eval <<~RUBY
-        def foo(...)
-        end
-      RUBY
-    end
-
-    def test_argument_forwarding
-      SignatureManager.new do |manager|
-        manager.build do |env|
-          p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::TestForArgumentForwarding"], env: env, merge: true)
-
-          assert_write p.decls, <<-EOF
-module RBS
-  class RuntimePrototypeTest < ::Test::Unit::TestCase
-    class TestForArgumentForwarding
-      def foo: (*untyped) { (*untyped) -> untyped } -> untyped
-    end
-  end
-end
-          EOF
-        end
-      end
-    end
-  end
-
   module TestForOverrideModuleName
     module M
       def self.name() 'FakeNameM' end
@@ -389,35 +365,35 @@ end
     end
   end
 
-  if RUBY_VERSION >= '3.1' && RUBY_VERSION <= "3.3"
-    class TestForYield
-      def m1() yield end
-      def m2() yield 42 end
-      def m3() yield 42; yield 42, 43 end
-      eval 'def m4() yield end'
-    end
+  class TestForYield
+    def m1() yield end
+    def m2() yield 42 end
+    def m3() yield 42; yield 42, 43 end
+    eval 'def m4() yield end'
+  end
 
-    def test_for_yield
-      SignatureManager.new do |manager|
-        manager.build do |env|
-          p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::TestForYield"], env: env, merge: true)
+  def test_for_yield
+    omit "Ruby 3.4 uses Prism and needs migration" if RUBY_VERSION >= "3.4"
 
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class TestForYield
-                  def m1: () { () -> untyped } -> untyped
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::TestForYield"], env: env, merge: true)
 
-                  def m2: () { (untyped) -> untyped } -> untyped
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class TestForYield
+                def m1: () { () -> untyped } -> untyped
 
-                  def m3: () { (untyped, untyped) -> untyped } -> untyped
+                def m2: () { (untyped) -> untyped } -> untyped
 
-                  def m4: () -> untyped
-                end
+                def m3: () { (untyped, untyped) -> untyped } -> untyped
+
+                def m4: () -> untyped
               end
             end
-          RBS
-        end
+          end
+        RBS
       end
     end
   end
@@ -441,7 +417,7 @@ end
         p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::TestForEnv"], env: env, merge: true)
         assert_equal(p.decls.length, 1)
         p.decls.each do |decl|
-          env << decl
+          env.insert_rbs_decl(decl, context: nil, namespace: RBS::Namespace.root)
         end
         env.resolve_type_names
         assert(true) # nothing raised above
@@ -455,7 +431,7 @@ end
         p = Runtime.new(patterns: ["BasicObject"], env: env, merge: true)
         assert_equal(p.decls.length, 1)
         p.decls.each do |decl|
-          env << decl
+          env.insert_rbs_decl(decl, context: nil, namespace: RBS::Namespace.root)
         end
         env.resolve_type_names
         assert(true) # nothing raised above
@@ -611,11 +587,19 @@ end
 
     CONST_DEFINED = 1
     CONST_TODO = 1
+
+    def self.singleton_inherited; end
+    def public_inherited; end
   end
 
   module TodoModule
     def public_defined; end
     def public_todo; end
+  end
+
+  class InheritedTodoClass < TodoClass
+    def self.singleton_inherited; end
+    def public_inherited; end
   end
 
   def test_todo
@@ -632,9 +616,13 @@ end
               def self.singleton_defined: () -> void
               def accessibility_mismatch: () -> void
               CONST_DEFINED: Integer
+              def self.singleton_inherited: () -> void
+              def public_inherited: () -> void
             end
             module TodoModule
               def public_defined: () -> void
+            end
+            class InheritedTodoClass < TodoClass
             end
           end
         end
@@ -674,6 +662,19 @@ end
             end
           end
         RBS
+
+        p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::InheritedTodoClass"], env: env, merge: false, todo: true)
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class InheritedTodoClass < ::RBS::RuntimePrototypeTest::TodoClass
+                def self.singleton_inherited: () -> untyped
+
+                def public_inherited: () -> untyped
+              end
+            end
+          end
+        RBS
       end
     end
   end
@@ -689,151 +690,77 @@ end
     SignatureManager.new do |manager|
       manager.build do |env|
         p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::StructInheritWithNil"], env: env, merge: false)
-        if Runtime::StructGenerator::CAN_CALL_KEYWORD_INIT_P
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructInheritWithNil < ::Struct[untyped]
-                  def self.new: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
-                              | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class StructInheritWithNil < ::Struct[untyped]
+                def self.new: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
+                            | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
 
-                  def self.[]: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
-                             | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
+                def self.[]: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
+                           | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
 
-                  def self.keyword_init?: () -> nil
+                def self.keyword_init?: () -> nil
 
-                  def self.members: () -> [ :foo, :bar, :baz? ]
+                def self.members: () -> [ :foo, :bar, :baz? ]
 
-                  def members: () -> [ :foo, :bar, :baz? ]
+                def members: () -> [ :foo, :bar, :baz? ]
 
-                  attr_accessor foo: untyped
+                attr_accessor foo: untyped
 
-                  attr_accessor bar: untyped
+                attr_accessor bar: untyped
 
-                  attr_accessor baz?: untyped
-                end
+                attr_accessor baz?: untyped
               end
             end
-          RBS
-        else
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructInheritWithNil < ::Struct[untyped]
-                  def self.new: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
-                              | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
-
-                  def self.[]: (?untyped foo, ?untyped bar, ?untyped `baz?`) -> instance
-                             | (?foo: untyped, ?bar: untyped, ?baz?: untyped) -> instance
-
-                  def self.members: () -> [ :foo, :bar, :baz? ]
-
-                  def members: () -> [ :foo, :bar, :baz? ]
-
-                  attr_accessor foo: untyped
-
-                  attr_accessor bar: untyped
-
-                  attr_accessor baz?: untyped
-                end
-              end
-            end
-          RBS
-        end
+          end
+        RBS
 
         p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::StructKeywordInitTrue"], env: env, merge: false)
-        if Runtime::StructGenerator::CAN_CALL_KEYWORD_INIT_P
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructKeywordInitTrue < ::Struct[untyped]
-                  def self.new: (?foo: untyped, ?bar: untyped) -> instance
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class StructKeywordInitTrue < ::Struct[untyped]
+                def self.new: (?foo: untyped, ?bar: untyped) -> instance
 
-                  def self.[]: (?foo: untyped, ?bar: untyped) -> instance
+                def self.[]: (?foo: untyped, ?bar: untyped) -> instance
 
-                  def self.keyword_init?: () -> true
+                def self.keyword_init?: () -> true
 
-                  def self.members: () -> [ :foo, :bar ]
+                def self.members: () -> [ :foo, :bar ]
 
-                  def members: () -> [ :foo, :bar ]
+                def members: () -> [ :foo, :bar ]
 
-                  attr_accessor foo: untyped
+                attr_accessor foo: untyped
 
-                  attr_accessor bar: untyped
-                end
+                attr_accessor bar: untyped
               end
             end
-          RBS
-        else
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructKeywordInitTrue < ::Struct[untyped]
-                  def self.new: (?untyped foo, ?untyped bar) -> instance
-                              | (?foo: untyped, ?bar: untyped) -> instance
-
-                  def self.[]: (?untyped foo, ?untyped bar) -> instance
-                             | (?foo: untyped, ?bar: untyped) -> instance
-
-                  def self.members: () -> [ :foo, :bar ]
-
-                  def members: () -> [ :foo, :bar ]
-
-                  attr_accessor foo: untyped
-
-                  attr_accessor bar: untyped
-                end
-              end
-            end
-          RBS
-        end
+          end
+        RBS
 
         p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::StructKeywordInitFalse"], env: env, merge: false)
-        if Runtime::StructGenerator::CAN_CALL_KEYWORD_INIT_P
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructKeywordInitFalse < ::Struct[untyped]
-                  def self.new: (?untyped foo, ?untyped bar) -> instance
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class StructKeywordInitFalse < ::Struct[untyped]
+                def self.new: (?untyped foo, ?untyped bar) -> instance
 
-                  def self.[]: (?untyped foo, ?untyped bar) -> instance
+                def self.[]: (?untyped foo, ?untyped bar) -> instance
 
-                  def self.keyword_init?: () -> false
+                def self.keyword_init?: () -> false
 
-                  def self.members: () -> [ :foo, :bar ]
+                def self.members: () -> [ :foo, :bar ]
 
-                  def members: () -> [ :foo, :bar ]
+                def members: () -> [ :foo, :bar ]
 
-                  attr_accessor foo: untyped
+                attr_accessor foo: untyped
 
-                  attr_accessor bar: untyped
-                end
+                attr_accessor bar: untyped
               end
             end
-          RBS
-        else
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class StructKeywordInitFalse < ::Struct[untyped]
-                  def self.new: (?untyped foo, ?untyped bar) -> instance
-                              | (?foo: untyped, ?bar: untyped) -> instance
-
-                  def self.[]: (?untyped foo, ?untyped bar) -> instance
-                             | (?foo: untyped, ?bar: untyped) -> instance
-
-                  def self.members: () -> [ :foo, :bar ]
-
-                  def members: () -> [ :foo, :bar ]
-
-                  attr_accessor foo: untyped
-
-                  attr_accessor bar: untyped
-                end
-              end
-            end
-          RBS
-        end
+          end
+        RBS
 
         p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::StructDirectInherited"], env: env, merge: false)
         assert_write p.decls, <<~RBS
@@ -848,74 +775,72 @@ end
     end
   end
 
-  if RUBY_VERSION >= '3.2'
-    class DataInherit < Data.define(:foo, :bar, :baz?)
-    end
-    DataConst = Data.define(:foo, :bar)
-    class DataDirectInherit < Data
-    end
+  class DataInherit < Data.define(:foo, :bar, :baz?)
+  end
+  DataConst = Data.define(:foo, :bar)
+  class DataDirectInherit < Data
+  end
 
-    def test_data
-      SignatureManager.new do |manager|
-        manager.build do |env|
-          p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataInherit"], env: env, merge: false)
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class DataInherit < ::Data
-                  def self.new: (untyped foo, untyped bar, untyped `baz?`) -> instance
-                              | (foo: untyped, bar: untyped, baz?: untyped) -> instance
+  def test_data
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataInherit"], env: env, merge: false)
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class DataInherit < ::Data
+                def self.new: (untyped foo, untyped bar, untyped `baz?`) -> instance
+                            | (foo: untyped, bar: untyped, baz?: untyped) -> instance
 
-                  def self.[]: (untyped foo, untyped bar, untyped `baz?`) -> instance
-                             | (foo: untyped, bar: untyped, baz?: untyped) -> instance
+                def self.[]: (untyped foo, untyped bar, untyped `baz?`) -> instance
+                           | (foo: untyped, bar: untyped, baz?: untyped) -> instance
 
-                  def self.members: () -> [ :foo, :bar, :baz? ]
+                def self.members: () -> [ :foo, :bar, :baz? ]
 
-                  def members: () -> [ :foo, :bar, :baz? ]
+                def members: () -> [ :foo, :bar, :baz? ]
 
-                  attr_reader foo: untyped
+                attr_reader foo: untyped
 
-                  attr_reader bar: untyped
+                attr_reader bar: untyped
 
-                  attr_reader baz?: untyped
-                end
+                attr_reader baz?: untyped
               end
             end
-          RBS
+          end
+        RBS
 
-          p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataConst"], env: env, merge: false)
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class DataConst < ::Data
-                  def self.new: (untyped foo, untyped bar) -> instance
-                              | (foo: untyped, bar: untyped) -> instance
+        p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataConst"], env: env, merge: false)
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class DataConst < ::Data
+                def self.new: (untyped foo, untyped bar) -> instance
+                            | (foo: untyped, bar: untyped) -> instance
 
-                  def self.[]: (untyped foo, untyped bar) -> instance
-                             | (foo: untyped, bar: untyped) -> instance
+                def self.[]: (untyped foo, untyped bar) -> instance
+                           | (foo: untyped, bar: untyped) -> instance
 
-                  def self.members: () -> [ :foo, :bar ]
+                def self.members: () -> [ :foo, :bar ]
 
-                  def members: () -> [ :foo, :bar ]
+                def members: () -> [ :foo, :bar ]
 
-                  attr_reader foo: untyped
+                attr_reader foo: untyped
 
-                  attr_reader bar: untyped
-                end
+                attr_reader bar: untyped
               end
             end
-          RBS
+          end
+        RBS
 
-          p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataDirectInherit"], env: env, merge: false)
-          assert_write p.decls, <<~RBS
-            module RBS
-              class RuntimePrototypeTest < ::Test::Unit::TestCase
-                class DataDirectInherit < ::Data
-                end
+        p = Runtime.new(patterns: ["RBS::RuntimePrototypeTest::DataDirectInherit"], env: env, merge: false)
+        assert_write p.decls, <<~RBS
+          module RBS
+            class RuntimePrototypeTest < ::Test::Unit::TestCase
+              class DataDirectInherit < ::Data
               end
             end
-          RBS
-        end
+          end
+        RBS
       end
     end
   end

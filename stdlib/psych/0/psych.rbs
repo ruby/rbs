@@ -201,6 +201,34 @@
 #     # => "a"
 #
 module Psych
+  # <!-- rdoc-file=ext/psych/lib/psych.rb -->
+  # The version of libyaml Psych is using
+  #
+  LIBYAML_VERSION: String
+
+  # <!-- rdoc-file=ext/psych/lib/psych/versions.rb -->
+  # The version of Psych you are using
+  #
+  VERSION: String
+
+  # An IO-like object that Psych::Parser#parse reads YAML from.
+  # The parser calls `read(length)` repeatedly until it returns `nil`,
+  # and `external_encoding` to pick the input encoding.
+  #
+  interface _YAMLReader
+    def read: (Integer length) -> String?
+
+    def external_encoding: () -> Encoding?
+  end
+
+  # <!--
+  #   rdoc-file=ext/psych/psych.c
+  #   - Psych.libyaml_version
+  # -->
+  # Returns the version of libyaml being used
+  #
+  def self.libyaml_version: () -> [ Integer, Integer, Integer ]
+
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb
   #   - Psych.dump(o)               -> string of yaml
@@ -214,21 +242,31 @@ module Psych
   #
   # Currently supported options are:
   #
-  # `:indentation`
+  # <code>:indentation</code>
   # :   Number of space characters used to indent. Acceptable value should be in
-  #     `0..9` range, otherwise option is ignored.
+  #     <code>0..9</code> range, otherwise option is ignored.
   #
   #     Default: `2`.
-  # `:line_width`
-  # :   Max character to wrap line at.
+  #
+  # <code>:line_width</code>
+  # :   Max character to wrap line at. For unlimited line width use
+  #     <code>-1</code>.
   #
   #     Default: `0` (meaning "wrap at 81").
-  # `:canonical`
+  #
+  # <code>:canonical</code>
   # :   Write "canonical" YAML form (very verbose, yet strictly formal).
   #
   #     Default: `false`.
-  # `:header`
-  # :   Write `%YAML [version]` at the beginning of document.
+  #
+  # <code>:header</code>
+  # :   Write <code>%YAML [version]</code> at the beginning of document.
+  #
+  #     Default: `false`.
+  #
+  #
+  # <code>:stringify_names</code>
+  # :   Dump symbol keys in Hash objects as string.
   #
   #     Default: `false`.
   #
@@ -247,19 +285,106 @@ module Psych
   #     # Dump an array to an IO with indentation set
   #     Psych.dump(['a', ['b']], StringIO.new, indentation: 3)
   #
+  #     # Dump hash with symbol keys as string
+  #     Psych.dump({a: "b"}, stringify_names: true) # => "---\na: b\n"
+  #
   %a{annotate:rdoc:copy:Psych.dump}
-  def self.dump: (untyped o, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool) -> String
-               | [IO] (untyped o, IO, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool) -> IO
+  def self.dump: (untyped o, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool, ?stringify_names: bool) -> String
+               | [IO] (untyped o, IO, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool, ?stringify_names: bool) -> IO
 
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb
-  #   - load(yaml, permitted_classes: [Symbol], permitted_symbols: [], aliases: false, filename: nil, fallback: nil, symbolize_names: false, freeze: false, strict_integer: false)
+  #   - Psych.safe_dump(o)               -> string of yaml
+  #   - Psych.safe_dump(o, options)      -> string of yaml
+  #   - Psych.safe_dump(o, io)           -> io object passed in
+  #   - Psych.safe_dump(o, io, options)  -> io object passed in
+  # -->
+  # Safely dump Ruby object `o` to a YAML string. Optional `options` may be passed
+  # in to control the output format.  If an IO object is passed in, the YAML will
+  # be dumped to that IO object. By default, only the following classes are
+  # allowed to be serialized:
+  #
+  # *   TrueClass
+  # *   FalseClass
+  # *   NilClass
+  # *   Integer
+  # *   Float
+  # *   String
+  # *   Array
+  # *   Hash
+  #
+  # Arbitrary classes can be allowed by adding those classes to the
+  # `permitted_classes` keyword argument.  They are additive.  For example, to
+  # allow Date serialization:
+  #
+  #     Psych.safe_dump(yaml, permitted_classes: [Date])
+  #
+  # Now the Date class can be dumped in addition to the classes listed above.
+  #
+  # A Psych::DisallowedClass exception will be raised if the object contains a
+  # class that isn't in the `permitted_classes` list.
+  #
+  # Currently supported options are:
+  #
+  # <code>:indentation</code>
+  # :   Number of space characters used to indent. Acceptable value should be in
+  #     <code>0..9</code> range, otherwise option is ignored.
+  #
+  #     Default: `2`.
+  #
+  # <code>:line_width</code>
+  # :   Max character to wrap line at. For unlimited line width use
+  #     <code>-1</code>.
+  #
+  #     Default: `0` (meaning "wrap at 81").
+  #
+  # <code>:canonical</code>
+  # :   Write "canonical" YAML form (very verbose, yet strictly formal).
+  #
+  #     Default: `false`.
+  #
+  # <code>:header</code>
+  # :   Write <code>%YAML [version]</code> at the beginning of document.
+  #
+  #     Default: `false`.
+  #
+  #
+  # <code>:stringify_names</code>
+  # :   Dump symbol keys in Hash objects as string.
+  #
+  #     Default: `false`.
+  #
+  #
+  # Example:
+  #
+  #     # Dump an array, get back a YAML string
+  #     Psych.safe_dump(['a', 'b'])  # => "---\n- a\n- b\n"
+  #
+  #     # Dump an array to an IO object
+  #     Psych.safe_dump(['a', 'b'], StringIO.new)  # => #<StringIO:0x000001009d0890>
+  #
+  #     # Dump an array with indentation set
+  #     Psych.safe_dump(['a', ['b']], indentation: 3) # => "---\n- a\n-  - b\n"
+  #
+  #     # Dump an array to an IO with indentation set
+  #     Psych.safe_dump(['a', ['b']], StringIO.new, indentation: 3)
+  #
+  #     # Dump hash with symbol keys as string
+  #     Psych.dump({a: "b"}, stringify_names: true) # => "---\na: b\n"
+  #
+  %a{annotate:rdoc:copy:Psych.safe_dump}
+  def self.safe_dump: (untyped o, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool, ?stringify_names: bool) -> String
+                    | [IO] (untyped o, IO, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool, ?stringify_names: bool) -> IO
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - load(yaml, permitted_classes: [Symbol], permitted_symbols: [], aliases: false, filename: nil, fallback: nil, symbolize_names: false, freeze: false, strict_integer: false, parse_symbols: true)
   # -->
   # Load `yaml` in to a Ruby data structure.  If multiple documents are provided,
   # the object contained in the first document will be returned. `filename` will
   # be used in the exception message if any exception is raised while parsing.  If
   # `yaml` is empty, it returns the specified `fallback` return value, which
-  # defaults to `false`.
+  # defaults to `nil`.
   #
   # Raises a Psych::SyntaxError when a YAML syntax error is detected.
   #
@@ -285,7 +410,7 @@ module Psych
   # to `safe_load` except that `Symbol` objects are allowed by default.
   #
   %a{annotate:rdoc:copy:Psych.load}
-  def self.load: (String yaml, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool) -> untyped
+  def self.load: (string | _YAMLReader yaml, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
 
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb
@@ -293,14 +418,14 @@ module Psych
   # -->
   # Loads the document contained in `filename`.  Returns the yaml contained in
   # `filename` as a Ruby object, or if the file is empty, it returns the specified
-  # `fallback` return value, which defaults to `false`. See load for options.
+  # `fallback` return value, which defaults to `nil`. See load for options.
   #
   %a{annotate:rdoc:copy:Psych.load_file}
-  def self.load_file: (string | _ToPath, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool) -> untyped
+  def self.load_file: (path, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
 
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb
-  #   - safe_load(yaml, permitted_classes: [], permitted_symbols: [], aliases: false, filename: nil, fallback: nil, symbolize_names: false, freeze: false, strict_integer: false)
+  #   - safe_load(yaml, permitted_classes: [], permitted_symbols: [], aliases: false, filename: nil, fallback: nil, symbolize_names: false, freeze: false, strict_integer: false, parse_symbols: true)
   # -->
   # Safely load the yaml string in `yaml`.  By default, only the following classes
   # are allowed to be deserialized:
@@ -313,7 +438,6 @@ module Psych
   # *   String
   # *   Array
   # *   Hash
-  #
   #
   # Recursive data structures are not allowed by default.  Arbitrary classes can
   # be allowed by adding those classes to the `permitted_classes` keyword
@@ -348,11 +472,11 @@ module Psych
   #     Psych.safe_load("---\n foo: bar", symbolize_names: true)  # => {:foo=>"bar"}
   #
   %a{annotate:rdoc:copy:Psych.safe_load}
-  def self.safe_load: (String yaml, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool) -> untyped
+  def self.safe_load: (string | _YAMLReader yaml, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
 
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb
-  #   - unsafe_load(yaml, filename: nil, fallback: false, symbolize_names: false, freeze: false, strict_integer: false)
+  #   - unsafe_load(yaml, filename: nil, fallback: false, symbolize_names: false, freeze: false, strict_integer: false, parse_symbols: true)
   # -->
   # Load `yaml` in to a Ruby data structure.  If multiple documents are provided,
   # the object contained in the first document will be returned. `filename` will
@@ -387,5 +511,195 @@ module Psych
   # method or the safe_load method.
   #
   %a{annotate:rdoc:copy:Psych.unsafe_load}
-  def self.unsafe_load: (String yaml, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
+  def self.unsafe_load: (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - safe_load_file(filename, **kwargs)
+  # -->
+  # Safely loads the document contained in `filename`.  Returns the yaml contained
+  # in `filename` as a Ruby object, or if the file is empty, it returns the
+  # specified `fallback` return value, which defaults to `nil`. See safe_load for
+  # options.
+  #
+  %a{annotate:rdoc:copy:Psych.safe_load_file}
+  def self.safe_load_file: (path, ?permitted_classes: Array[Class], ?permitted_symbols: Array[Symbol], ?aliases: bool, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - unsafe_load_file(filename, **kwargs)
+  # -->
+  # Load the document contained in `filename`.  Returns the yaml contained in
+  # `filename` as a Ruby object, or if the file is empty, it returns the specified
+  # `fallback` return value, which defaults to `false`.
+  #
+  # NOTE: This method *should not* be used to parse untrusted documents, such as
+  # YAML documents that are supplied via user input.  Instead, please use the
+  # safe_load_file method.
+  #
+  %a{annotate:rdoc:copy:Psych.unsafe_load_file}
+  def self.unsafe_load_file: (path, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - load_stream(yaml, filename: nil, fallback: [], **kwargs) { |to_ruby(**kwargs)| ... }
+  # -->
+  # Load multiple documents given in `yaml`.  Returns the parsed documents as a
+  # list.  If a block is given, each document will be converted to Ruby and passed
+  # to the block during parsing
+  #
+  # Example:
+  #
+  #     Psych.load_stream("--- foo\n...\n--- bar\n...") # => ['foo', 'bar']
+  #
+  #     list = []
+  #     Psych.load_stream("--- foo\n...\n--- bar\n...") do |ruby|
+  #       list << ruby
+  #     end
+  #     list # => ['foo', 'bar']
+  #
+  %a{annotate:rdoc:copy:Psych.load_stream}
+  def self.load_stream: (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> Array[untyped]
+                      | [T] (string | _YAMLReader yaml, fallback: T, ?filename: String | _ToStr | _ToS?, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> (Array[untyped] | T)
+                      | (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?, ?fallback: untyped, ?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) { (untyped document) -> void } -> void
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - safe_load_stream(yaml, filename: nil, permitted_classes: [], aliases: false) { |doc| ... }
+  # -->
+  # Load multiple documents given in `yaml`. Returns the parsed documents as a
+  # list.
+  #
+  # Example:
+  #
+  #     Psych.safe_load_stream("--- foo\n...\n--- bar\n...") # => ['foo', 'bar']
+  #
+  #     list = []
+  #     Psych.safe_load_stream("--- foo\n...\n--- bar\n...") do |ruby|
+  #       list << ruby
+  #     end
+  #     list # => ['foo', 'bar']
+  #
+  def self.safe_load_stream: (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?, ?permitted_classes: Array[Class], ?aliases: bool) -> Array[untyped]
+                           | (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?, ?permitted_classes: Array[Class], ?aliases: bool) { (untyped document) -> void } -> nil
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - dump_stream(*objects)
+  # -->
+  # Dump a list of objects as separate documents to a document stream.
+  #
+  # Example:
+  #
+  #     Psych.dump_stream("foo\n  ", {}) # => "--- ! \"foo\\n  \"\n--- {}\n"
+  #
+  %a{annotate:rdoc:copy:Psych.dump_stream}
+  def self.dump_stream: (*untyped objects) -> String
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - to_json(object)
+  # -->
+  # Dump Ruby `object` to a JSON string.
+  #
+  %a{annotate:rdoc:copy:Psych.to_json}
+  def self.to_json: (untyped object) -> String
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - parse(yaml, filename: nil)
+  # -->
+  # Parse a YAML string in `yaml`.  Returns the Psych::Nodes::Document. `filename`
+  # is used in the exception message if a Psych::SyntaxError is raised.
+  #
+  # Raises a Psych::SyntaxError when a YAML syntax error is detected.
+  #
+  # Example:
+  #
+  #     Psych.parse("---\n - a\n - b") # => #<Psych::Nodes::Document:0x00>
+  #
+  #     begin
+  #       Psych.parse("--- `", filename: "file.txt")
+  #     rescue Psych::SyntaxError => ex
+  #       ex.file    # => 'file.txt'
+  #       ex.message # => "(file.txt): found character that cannot start any token"
+  #     end
+  #
+  # See Psych::Nodes for more information about YAML AST.
+  #
+  %a{annotate:rdoc:copy:Psych.parse}
+  def self.parse: (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?) -> (Nodes::Document | false)
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - parse_file(filename, fallback: false)
+  # -->
+  # Parse a file at `filename`. Returns the Psych::Nodes::Document.
+  #
+  # Raises a Psych::SyntaxError when a YAML syntax error is detected.
+  #
+  %a{annotate:rdoc:copy:Psych.parse_file}
+  def self.parse_file: (path filename) -> (Nodes::Document | false)
+                     | [T] (path filename, fallback: T) -> (Nodes::Document | T)
+
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - parse_stream(yaml, filename: nil, &block)
+  # -->
+  # Parse a YAML string in `yaml`.  Returns the Psych::Nodes::Stream. This method
+  # can handle multiple YAML documents contained in `yaml`. `filename` is used in
+  # the exception message if a Psych::SyntaxError is raised.
+  #
+  # If a block is given, a Psych::Nodes::Document node will be yielded to the
+  # block as it's being parsed.
+  #
+  # Raises a Psych::SyntaxError when a YAML syntax error is detected.
+  #
+  # Example:
+  #
+  #     Psych.parse_stream("---\n - a\n - b") # => #<Psych::Nodes::Stream:0x00>
+  #
+  #     Psych.parse_stream("--- a\n--- b") do |node|
+  #       node # => #<Psych::Nodes::Document:0x00>
+  #     end
+  #
+  #     begin
+  #       Psych.parse_stream("--- `", filename: "file.txt")
+  #     rescue Psych::SyntaxError => ex
+  #       ex.file    # => 'file.txt'
+  #       ex.message # => "(file.txt): found character that cannot start any token"
+  #     end
+  #
+  # Raises a TypeError when NilClass is passed.
+  #
+  # See Psych::Nodes for more information about YAML AST.
+  #
+  %a{annotate:rdoc:copy:Psych.parse_stream}
+  def self.parse_stream: (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?) -> Nodes::Stream
+                       | (string | _YAMLReader yaml, ?filename: String | _ToStr | _ToS?) { (Nodes::Document document) -> void } -> void
+
+  class Exception < ::RuntimeError
+  end
+
+  class SyntaxError < ::Psych::Exception
+    attr_reader file: String?
+    attr_reader line: Integer?
+    attr_reader column: Integer?
+    attr_reader offset: Integer?
+    attr_reader problem: String?
+    attr_reader context: String?
+
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/syntax_error.rb
+    #   - new(file, line, col, offset, problem, context)
+    # -->
+    #
+    def initialize: (?String? file, ?Integer? line, ?Integer? column, ?Integer? offset, ?String? problem, ?String? context) -> void
+  end
+
+  class BadAlias < ::Psych::Exception
+  end
+
+  class DisallowedClass < ::Psych::Exception
+  end
 end

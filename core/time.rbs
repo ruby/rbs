@@ -45,6 +45,48 @@
 # A `Time` object derived from the system clock (for example, by method
 # Time.now) has the resolution supported by the system.
 #
+# ## Time Internal Representation
+#
+# Conceptually, Time class uses a rational value to represent the number of
+# seconds from *Epoch*, 1970-01-01 00:00:00 UTC. There are no boundary or
+# resolution limitations. The value can be obtained using Time#to_r.
+#
+# The Time class always uses the Gregorian calendar. I.e. the proleptic
+# Gregorian calendar is used. Other calendars, such as Julian calendar, are not
+# supported.
+#
+# The implementation uses a signed 63 bit integer, Integer (Bignum) object or
+# Ratoinal object to represent a rational value. (The signed 63 bit integer is
+# used regardless of 32 and 64 bit environments.) The value represents the
+# number of nanoseconds from *Epoch*. The signed 63 bit integer can represent
+# 1823-11-12 to 2116-02-20. When Integer or Rational object is used (before
+# 1823, after 2116, under nanosecond), Time works slower than when the signed 63
+# bit integer is used.
+#
+# Ruby uses the C function `localtime` and `gmtime` to map between the number
+# and 6-tuple (year,month,day,hour,minute,second). `localtime` is used for local
+# time and `gmtime` is used for UTC.
+#
+# Integer and Rational has no range limit, but the localtime and gmtime has
+# range limits due to the C types `time_t` and `struct tm`. If that limit is
+# exceeded, Ruby extrapolates the localtime function.
+#
+# `time_t` can represent 1901-12-14 to 2038-01-19 if it is 32 bit signed
+# integer, -292277022657-01-27 to 292277026596-12-05 if it is 64 bit signed
+# integer. However `localtime` on some platforms doesn't supports negative
+# `time_t` (before 1970).
+#
+# `struct tm` has *tm_year* member to represent years. (<code>tm_year = 0</code>
+# means the year 1900.) It is defined as `int` in the C standard. *tm_year* can
+# represent years between -2147481748 to 2147485547 if `int` is 32 bit.
+#
+# Ruby supports leap seconds as far as if the C function `localtime` and
+# `gmtime` supports it. They use the tz database in most Unix systems. The tz
+# database has timezones which supports leap seconds. For example, "Asia/Tokyo"
+# doesn't support leap seconds but "right/Asia/Tokyo" supports leap seconds. So,
+# Ruby supports leap seconds if the TZ environment variable is set to
+# "right/Asia/Tokyo" in most Unix systems.
+#
 # ## Examples
 #
 # All of these examples were done using the EST timezone which is GMT-5.
@@ -127,16 +169,14 @@
 # *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
 # *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
 #
-#
 # Here, class `Time` provides methods that are useful for:
 #
-# *   {Creating `Time`[objects}](rdoc-ref:Time@Methods+for+Creating).
-# *   {Fetching `Time`[values}](rdoc-ref:Time@Methods+for+Fetching).
-# *   {Querying a `Time`[object}](rdoc-ref:Time@Methods+for+Querying).
-# *   {Comparing `Time`[objects}](rdoc-ref:Time@Methods+for+Comparing).
-# *   {Converting a `Time`[object}](rdoc-ref:Time@Methods+for+Converting).
-# *   {Rounding a `Time`[}](rdoc-ref:Time@Methods+for+Rounding).
-#
+# *   [Creating Time objects](rdoc-ref:Time@Methods+for+Creating).
+# *   [Fetching Time values](rdoc-ref:Time@Methods+for+Fetching).
+# *   [Querying a Time object](rdoc-ref:Time@Methods+for+Querying).
+# *   [Comparing Time objects](rdoc-ref:Time@Methods+for+Comparing).
+# *   [Converting a Time object](rdoc-ref:Time@Methods+for+Converting).
+# *   [Rounding a Time](rdoc-ref:Time@Methods+for+Rounding).
 #
 # ### Methods for Creating
 #
@@ -149,7 +189,6 @@
 # *   ::now: Returns a new time based on the current system time.
 # *   #+ (plus): Returns a new time increased by the given number of seconds.
 # *   #- (minus): Returns a new time decreased by the given number of seconds.
-#
 #
 # ### Methods for Fetching
 #
@@ -175,7 +214,6 @@
 # *   #to_r: Returns the Rational number of seconds since epoch for the time.
 # *   #zone: Returns a string representation of the timezone of the time.
 #
-#
 # ### Methods for Querying
 #
 # *   #utc? (aliased as #gmt?): Returns whether the time is UTC.
@@ -189,12 +227,10 @@
 # *   #friday?: Returns whether time is a Friday.
 # *   #saturday?: Returns whether the time is a Saturday.
 #
-#
 # ### Methods for Comparing
 #
 # *   #<=>: Compares `self` to another time.
 # *   #eql?: Returns whether the time is equal to another time.
-#
 #
 # ### Methods for Converting
 #
@@ -210,13 +246,11 @@
 # *   #deconstruct_keys: Returns a hash of time components used in
 #     pattern-matching.
 #
-#
 # ### Methods for Rounding
 #
 # *   #round:Returns a new time with subseconds rounded.
 # *   #ceil: Returns a new time with subseconds raised to a ceiling.
 # *   #floor: Returns a new time with subseconds lowered to a floor.
-#
 #
 # For the forms of argument `zone`, see [Timezone
 # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
@@ -225,12 +259,11 @@
 #
 # Certain `Time` methods accept arguments that specify timezones:
 #
-# *   Time.at: keyword argument `in:`.
-# *   Time.new: positional argument `zone` or keyword argument `in:`.
-# *   Time.now: keyword argument `in:`.
+# *   Time.at: keyword argument <code>in:</code>.
+# *   Time.new: positional argument `zone` or keyword argument <code>in:</code>.
+# *   Time.now: keyword argument <code>in:</code>.
 # *   Time#getlocal: positional argument `zone`.
 # *   Time#localtime: positional argument `zone`.
-#
 #
 # The value given with any of these must be one of the following (each detailed
 # below):
@@ -241,15 +274,13 @@
 # *   [Timezone object](rdoc-ref:Time@Timezone+Objects).
 # *   [Timezone name](rdoc-ref:Time@Timezone+Names).
 #
-#
 # ### Hours/Minutes Offsets
 #
-# The zone value may be a string offset from UTC in the form `'+HH:MM'` or
-# `'-HH:MM'`, where:
+# The zone value may be a string offset from UTC in the form
+# <code>'+HH:MM'</code> or <code>'-HH:MM'</code>, where:
 #
-# *   `HH` is the 2-digit hour in the range `0..23`.
-# *   `MM` is the 2-digit minute in the range `0..59`.
-#
+# *   `HH` is the 2-digit hour in the range <code>0..23</code>.
+# *   `MM` is the 2-digit minute in the range <code>0..59</code>.
 #
 # Examples:
 #
@@ -259,8 +290,8 @@
 #
 # ### Single-Letter Offsets
 #
-# The zone value may be a  letter in the range `'A'..'I'` or `'K'..'Z'`; see
-# [List of military time
+# The zone value may be a  letter in the range <code>'A'..'I'</code> or
+# <code>'K'..'Z'</code>; see [List of military time
 # zones](https://en.wikipedia.org/wiki/List_of_military_time_zones):
 #
 #     t = Time.utc(2000, 1, 1, 20, 15, 1) # => 2000-01-01 20:15:01 UTC
@@ -273,7 +304,7 @@
 # ### Integer Offsets
 #
 # The zone value may be an integer number of seconds in the range
-# `-86399..86399`:
+# <code>-86399..86399</code>:
 #
 #     t = Time.utc(2000, 1, 1, 20, 15, 1) # => 2000-01-01 20:15:01 UTC
 #     Time.at(t, in: -86399)              # => 1999-12-31 20:15:02 -235959
@@ -289,22 +320,34 @@
 #
 # *   `local_to_utc`:
 #
-#     *   Called when Time.new is invoked with `tz` as the value of positional
-#         argument `zone` or keyword argument `in:`.
-#     *   Argument: a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
-#     *   Returns: a [Time-like object](rdoc-ref:Time@Time-Like+Objects) in the
-#         UTC timezone.
+#     Called when Time.new is invoked with `tz` as the value of positional
+#     argument `zone` or keyword argument <code>in:</code>.
+#
+#     Argument
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
+#
+#     Returns
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects) in the UTC
+#         timezone.
 #
 #
 # *   `utc_to_local`:
 #
-#     *   Called when Time.at or Time.now is invoked with `tz` as the value for
-#         keyword argument `in:`, and when Time#getlocal or Time#localtime is
-#         called with `tz` as the value for positional argument `zone`.
-#     *   Argument: a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
-#     *   Returns: a [Time-like object](rdoc-ref:Time@Time-Like+Objects) in the
-#         local timezone.
+#     Called when Time.at or Time.now is invoked with `tz` as the value for
+#     keyword argument <code>in:</code>, and when Time#getlocal or
+#     Time#localtime is called with `tz` as the value for positional argument
+#     `zone`.
 #
+#     The UTC offset will be calculated as the difference between the original
+#     time and the returned object as an `Integer`. If the object is in fixed
+#     offset, its `utc_offset` is also counted.
+#
+#     Argument
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
+#
+#     Returns
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects) in the local
+#         timezone.
 #
 #
 # A custom timezone class may have these instance methods, which will be called
@@ -312,26 +355,39 @@
 #
 # *   `abbr`:
 #
-#     *   Called when Time#strftime is invoked with a format involving `%Z`.
-#     *   Argument: a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
-#     *   Returns: a string abbreviation for the timezone name.
+#     Called when Time#strftime is invoked with a format involving
+#     <code>%Z</code>.
+#
+#     Argument
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
+#
+#     Returns
+# :       a string abbreviation for the timezone name.
 #
 #
-# *   `dst?`:
+# *   <code>dst?</code>:
 #
-#     *   Called when Time.at or Time.now is invoked with `tz` as the value for
-#         keyword argument `in:`, and when Time#getlocal or Time#localtime is
-#         called with `tz` as the value for positional argument `zone`.
-#     *   Argument: a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
-#     *   Returns: whether the time is daylight saving time.
+#     Called when Time.at or Time.now is invoked with `tz` as the value for
+#     keyword argument <code>in:</code>, and when Time#getlocal or
+#     Time#localtime is called with `tz` as the value for positional argument
+#     `zone`.
+#
+#     Argument
+# :       a [Time-like object](rdoc-ref:Time@Time-Like+Objects).
+#
+#     Returns
+# :       whether the time is daylight saving time.
 #
 #
 # *   `name`:
 #
-#     *   Called when `Marshal.dump(t)` is invoked
-#     *   Argument: none.
-#     *   Returns: the string name of the timezone.
+#     Called when <code>Marshal.dump(t)</code> is invoked
 #
+#     Argument
+# :       none.
+#
+#     Returns
+# :       the string name of the timezone.
 #
 #
 # #### `Time`-Like Objects
@@ -357,7 +413,6 @@
 # *   `sec`
 # *   `isdst`
 # *   `to_i`
-#
 #
 # For a returned `Integer`, its components, decomposed in UTC, are interpreted
 # as times in the specified timezone.
@@ -409,6 +464,41 @@ class Time < Object
     def *: (1_000_000_000) -> int
   end
 
+  # A timezone object, such as an instance of TZInfo::Timezone
+  #
+  # See [Timezone Objects](rdoc-ref:Time@Timezone+Objects) for details.
+  # The argument and the return value of the methods are Time-like objects (or Integer for the return value.)
+  #
+  interface _Timezone
+    def local_to_utc: (untyped time) -> untyped
+
+    def utc_to_local: (untyped time) -> untyped
+  end
+
+  # A timezone object that only converts a UTC time to the local time
+  #
+  # Methods that convert an existing time into a timezone (`Time.now`, `Time.at`, `Time#getlocal`, and `Time#localtime`)
+  # call only `utc_to_local`, and so do later operations on the returned time, so they accept this.
+  #
+  # `Time.new` with a timezone needs `_Timezone`: it calls `local_to_utc`, and the returned time keeps the
+  # timezone object and calls `utc_to_local` when it derives a new time (e.g. `time + 1`).
+  #
+  interface _UtcToLocal
+    def utc_to_local: (untyped time) -> untyped
+  end
+
+  # A zone specifier: a UTC offset (a String like `"+09:00"`, or a number of seconds) or a timezone object
+  #
+  # See [Timezone Specifiers](rdoc-ref:Time@Timezone+Specifiers) for details.
+  #
+  type zone = string | int | Float | Rational | _Timezone
+
+  # A zone specifier for methods that convert an existing time into a timezone
+  #
+  # Same as `zone`, but the timezone object only needs `utc_to_local`.
+  #
+  type utc_to_local_zone = string | int | Float | Rational | _UtcToLocal
+
   include Comparable
 
   # <!--
@@ -420,10 +510,9 @@ class Time < Object
   # Required argument `time` may be either of:
   #
   # *   A `Time` object, whose value is the basis for the returned time; also
-  #     influenced by optional keyword argument `in:` (see below).
+  #     influenced by optional keyword argument <code>in:</code> (see below).
   # *   A numeric number of [Epoch seconds](rdoc-ref:Time@Epoch+Seconds) for the
   #     returned time.
-  #
   #
   # Examples:
   #
@@ -439,30 +528,29 @@ class Time < Object
   # together to specify subseconds for the returned time; argument `units`
   # specifies the units for `subsec`:
   #
-  # *   `:millisecond`: `subsec` in milliseconds:
+  # *   <code>:millisecond</code>: `subsec` in milliseconds:
   #
   #         Time.at(secs, 0, :millisecond)     # => 2000-12-31 23:59:59 -0600
   #         Time.at(secs, 500, :millisecond)   # => 2000-12-31 23:59:59.5 -0600
   #         Time.at(secs, 1000, :millisecond)  # => 2001-01-01 00:00:00 -0600
   #         Time.at(secs, -1000, :millisecond) # => 2000-12-31 23:59:58 -0600
   #
-  # *   `:microsecond` or `:usec`: `subsec` in microseconds:
+  # *   <code>:microsecond</code> or <code>:usec</code>: `subsec` in microseconds:
   #
   #         Time.at(secs, 0, :microsecond)        # => 2000-12-31 23:59:59 -0600
   #         Time.at(secs, 500000, :microsecond)   # => 2000-12-31 23:59:59.5 -0600
   #         Time.at(secs, 1000000, :microsecond)  # => 2001-01-01 00:00:00 -0600
   #         Time.at(secs, -1000000, :microsecond) # => 2000-12-31 23:59:58 -0600
   #
-  # *   `:nanosecond` or `:nsec`: `subsec` in nanoseconds:
+  # *   <code>:nanosecond</code> or <code>:nsec</code>: `subsec` in nanoseconds:
   #
   #         Time.at(secs, 0, :nanosecond)           # => 2000-12-31 23:59:59 -0600
   #         Time.at(secs, 500000000, :nanosecond)   # => 2000-12-31 23:59:59.5 -0600
   #         Time.at(secs, 1000000000, :nanosecond)  # => 2001-01-01 00:00:00 -0600
   #         Time.at(secs, -1000000000, :nanosecond) # => 2000-12-31 23:59:58 -0600
   #
-  #
-  # Optional keyword argument `in: zone` specifies the timezone for the returned
-  # time:
+  # Optional keyword argument <code>in: zone</code> specifies the timezone for the
+  # returned time:
   #
   #     Time.at(secs, in: '+12:00') # => 2001-01-01 17:59:59 +1200
   #     Time.at(secs, in: '-12:00') # => 2000-12-31 17:59:59 -1200
@@ -470,11 +558,12 @@ class Time < Object
   # For the forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def self.at: (Time, ?in: String | Integer | nil) -> Time
-             | (Numeric, ?in: String | Integer | nil) -> Time
-             | (Integer sec_i, Numeric msec, subsec_unit msec, ?in: String | Integer | nil) -> Time
+  def self.at: (Time, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt usec, ?in: utc_to_local_zone?) -> Time
+             | (Numeric | _ToInt sec, Numeric | _ToInt subsec, subsec_unit unit, ?in: utc_to_local_zone?) -> Time
 
-  type subsec_unit = :msec | :millisecond | :usec | :microsecond | :nsec | :nanosecond
+  type subsec_unit = :millisecond | :usec | :microsecond | :nsec | :nanosecond
 
   # <!-- rdoc-file=time.c -->
   # Returns a new `Time` object based the on given arguments, in the UTC timezone.
@@ -527,7 +616,6 @@ class Time < Object
   #         Time.utc(2000, 1, 1, 0, 0, 0, 0)      # => 2000-01-01 00:00:00 UTC
   #         Time.utc(2000, 1, 1, 0, 0, 0, 999999) # => 2000-01-01 00:00:00.999999 UTC
   #
-  #
   # The values may be:
   #
   # *   Integers, as above.
@@ -541,7 +629,6 @@ class Time < Object
   #         a = %w[0 1 1 0 0 0 0 0]
   #         # => ["0", "1", "1", "0", "0", "0", "0", "0"]
   #         Time.utc(*a) # => 0000-01-01 00:00:00 UTC
-  #
   #
   # When exactly ten arguments are given, the arguments are interpreted as in the
   # second calling sequence above:
@@ -570,7 +657,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.gm: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.gm: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+             | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -587,7 +675,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.local: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.local: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=timev.rb
@@ -602,7 +691,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def self.now: (?in: String | Integer | nil) -> Time
+  def self.now: (?in: utc_to_local_zone?) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -659,7 +748,6 @@ class Time < Object
   #         Time.utc(2000, 1, 1, 0, 0, 0, 0)      # => 2000-01-01 00:00:00 UTC
   #         Time.utc(2000, 1, 1, 0, 0, 0, 999999) # => 2000-01-01 00:00:00.999999 UTC
   #
-  #
   # The values may be:
   #
   # *   Integers, as above.
@@ -673,7 +761,6 @@ class Time < Object
   #         a = %w[0 1 1 0 0 0 0 0]
   #         # => ["0", "1", "1", "0", "0", "0", "0", "0"]
   #         Time.utc(*a) # => 0000-01-01 00:00:00 UTC
-  #
   #
   # When exactly ten arguments are given, the arguments are interpreted as in the
   # second calling sequence above:
@@ -702,7 +789,8 @@ class Time < Object
   #
   # Related: Time.local.
   #
-  def self.utc: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.utc: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+              | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -751,11 +839,10 @@ class Time < Object
   # -->
   # Compares `self` with `other_time`; returns:
   #
-  # *   `-1`, if `self` is less than `other_time`.
+  # *   <code>-1</code>, if `self` is less than `other_time`.
   # *   `0`, if `self` is equal to `other_time`.
   # *   `1`, if `self` is greater then `other_time`.
   # *   `nil`, if `self` and `other_time` are incomparable.
-  #
   #
   # Examples:
   #
@@ -780,9 +867,9 @@ class Time < Object
   def >=: (Time arg0) -> bool
 
   # <!-- rdoc-file=time.c -->
-  # Returns a string representation of `self`, formatted by `strftime('%a %b %e %T
-  # %Y')` or its shorthand version `strftime('%c')`; see [Formats for Dates and
-  # Times](rdoc-ref:strftime_formatting.rdoc):
+  # Returns a string representation of `self`, formatted by <code>strftime('%a %b
+  # %e %T %Y')</code> or its shorthand version <code>strftime('%c')</code>; see
+  # [Formats for Dates and Times](rdoc-ref:strftime_formatting.rdoc):
   #
   #     t = Time.new(2000, 12, 31, 23, 59, 59, 0.5)
   #     t.ctime                      # => "Sun Dec 31 23:59:59 2000"
@@ -800,9 +887,9 @@ class Time < Object
   #   rdoc-file=time.c
   #   - ctime -> string
   # -->
-  # Returns a string representation of `self`, formatted by `strftime('%a %b %e %T
-  # %Y')` or its shorthand version `strftime('%c')`; see [Formats for Dates and
-  # Times](rdoc-ref:strftime_formatting.rdoc):
+  # Returns a string representation of `self`, formatted by <code>strftime('%a %b
+  # %e %T %Y')</code> or its shorthand version <code>strftime('%c')</code>; see
+  # [Formats for Dates and Times](rdoc-ref:strftime_formatting.rdoc):
   #
   #     t = Time.new(2000, 12, 31, 23, 59, 59, 0.5)
   #     t.ctime                      # => "Sun Dec 31 23:59:59 2000"
@@ -832,8 +919,10 @@ class Time < Object
   #   - deconstruct_keys(array_of_names_or_nil) -> hash
   # -->
   # Returns a hash of the name/value pairs, to use in pattern matching. Possible
-  # keys are: `:year`, `:month`, `:day`, `:yday`, `:wday`, `:hour`, `:min`,
-  # `:sec`, `:subsec`, `:dst`, `:zone`.
+  # keys are: <code>:year</code>, <code>:month</code>, <code>:day</code>,
+  # <code>:yday</code>, <code>:wday</code>, <code>:hour</code>, <code>:min</code>,
+  # <code>:sec</code>, <code>:subsec</code>, <code>:dst</code>,
+  # <code>:zone</code>.
   #
   # Possible usages:
   #
@@ -860,7 +949,7 @@ class Time < Object
   #       puts "first Wednesday of the month"
   #     end
   #
-  def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, Integer]
+  def deconstruct_keys: (Array[Symbol]?) -> Hash[Symbol, Integer | Rational | bool | String | nil]
 
   # <!-- rdoc-file=time.c -->
   # Returns `true` if `self` is in daylight saving time, `false` otherwise:
@@ -925,7 +1014,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def getlocal: (?Integer utc_offset) -> Time
+  def getlocal: (?utc_to_local_zone utc_offset) -> Time
 
   # <!-- rdoc-file=time.c -->
   # Returns a new `Time` object representing the value of `self` converted to the
@@ -945,9 +1034,19 @@ class Time < Object
   #     now = Time.now
   #     # => 2022-08-18 10:24:13.5398485 -0500
   #     now.utc? # => false
+  #     now.getutc.utc? # => true
   #     utc = Time.utc(2000, 1, 1, 20, 15, 1)
   #     # => 2000-01-01 20:15:01 UTC
   #     utc.utc? # => true
+  #
+  # `Time` objects created with these methods are considered to be in UTC:
+  #
+  # *   Time.utc
+  # *   Time#utc
+  # *   Time#getutc
+  #
+  # Objects created in other ways will not be treated as UTC even if the
+  # environment variable "TZ" is "UTC".
   #
   # Related: Time.utc.
   #
@@ -959,7 +1058,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def gmt_offset: () -> Integer
+  def gmt_offset: () -> (Integer | Rational)
 
   # <!--
   #   rdoc-file=time.c
@@ -1066,7 +1165,6 @@ class Time < Object
   #         Time.new(2000, 1, 1, 0, 0, 59.5)  # => 2000-12-31 23:59:59.5 +0900
   #         Time.new(2000, 1, 1, 0, 0, 59.7r) # => 2000-12-31 23:59:59.7 +0900
   #
-  #
   # These values may be:
   #
   # *   Integers, as above.
@@ -1081,10 +1179,9 @@ class Time < Object
   #         # => ["0", "1", "1", "0", "0", "0"]
   #         Time.new(*a) # => 0000-01-01 00:00:00 -0600
   #
-  #
-  # When positional argument `zone` or keyword argument `in:` is given, the new
-  # `Time` object is in the specified timezone. For the forms of argument `zone`,
-  # see [Timezone Specifiers](rdoc-ref:Time@Timezone+Specifiers):
+  # When positional argument `zone` or keyword argument <code>in:</code> is given,
+  # the new `Time` object is in the specified timezone. For the forms of argument
+  # `zone`, see [Timezone Specifiers](rdoc-ref:Time@Timezone+Specifiers):
   #
   #     Time.new(2000, 1, 1, 0, 0, 0, '+12:00')
   #     # => 2000-01-01 00:00:00 +1200
@@ -1093,9 +1190,9 @@ class Time < Object
   #     Time.new(in: '-12:00')
   #     # => 2022-08-23 08:49:26.1941467 -1200
   #
-  # Since `in:` keyword argument just provides the default, so if the first
-  # argument in single string form contains time zone information, this keyword
-  # argument will be silently ignored.
+  # Since <code>in:</code> keyword argument just provides the default, so if the
+  # first argument in single string form contains time zone information, this
+  # keyword argument will be silently ignored.
   #
   #     Time.new('2000-01-01 00:00:00 +0100', in: '-0500').utc_offset  # => 3600
   #
@@ -1103,9 +1200,9 @@ class Time < Object
   #     More digits will be truncated, as other operations of `Time`. Ignored
   #     unless the first argument is a string.
   #
-  def initialize: (?Integer year, ?Integer? month, ?Integer? day, ?Integer? hour, ?Integer? min, ?Numeric? sec, ?String | Integer | nil) -> void
-                | (?Integer year, ?Integer? month, ?Integer? day, ?Integer? hour, ?Integer? min, ?Numeric? sec, in: String | Integer | nil) -> void
-                | (String, ?in: string | int | nil, ?precision: int) -> void
+  def initialize: (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?zone? zone) -> void
+                | (?int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, in: zone?) -> void
+                | (String, ?in: zone?, ?precision: int) -> void
 
   # <!--
   #   rdoc-file=time.c
@@ -1138,6 +1235,25 @@ class Time < Object
   #
   def isdst: () -> bool
 
+  # <!-- rdoc-file=lib/time.rb -->
+  # Parses `time` as a dateTime defined by the XML Schema and converts it to a
+  # Time object.  The format is a restricted version of the format defined by ISO
+  # 8601.
+  #
+  # ArgumentError is raised if `time` is not compliant with the format or if the
+  # Time class cannot represent the specified time.
+  #
+  # See #xmlschema for more information on this format.
+  #
+  #     require 'time'
+  #
+  #     Time.xmlschema("2011-10-05T22:26:12-04:00")
+  #     #=> 2011-10-05 22:26:12-04:00
+  #
+  # You must require 'time' to use this method.
+  #
+  alias iso8601 xmlschema
+
   # <!--
   #   rdoc-file=time.c
   #   - localtime -> self or new_time
@@ -1151,7 +1267,6 @@ class Time < Object
   #         t = Time.utc(2000, 1, 1, 20, 15, 1) # => 2000-01-01 20:15:01 UTC
   #         t.localtime                         # => 2000-01-01 14:15:01 -0600
   #
-  #
   # With argument `zone` given, returns the new `Time` object created by
   # converting `self` to the given time zone:
   #
@@ -1161,7 +1276,7 @@ class Time < Object
   # For forms of argument `zone`, see [Timezone
   # Specifiers](rdoc-ref:Time@Timezone+Specifiers).
   #
-  def localtime: (?String utc_offset) -> Time
+  def localtime: (?utc_to_local_zone utc_offset) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -1505,9 +1620,19 @@ class Time < Object
   #     now = Time.now
   #     # => 2022-08-18 10:24:13.5398485 -0500
   #     now.utc? # => false
+  #     now.getutc.utc? # => true
   #     utc = Time.utc(2000, 1, 1, 20, 15, 1)
   #     # => 2000-01-01 20:15:01 UTC
   #     utc.utc? # => true
+  #
+  # `Time` objects created with these methods are considered to be in UTC:
+  #
+  # *   Time.utc
+  # *   Time#utc
+  # *   Time#getutc
+  #
+  # Objects created in other ways will not be treated as UTC even if the
+  # environment variable "TZ" is "UTC".
   #
   # Related: Time.utc.
   #
@@ -1519,7 +1644,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def utc_offset: () -> Integer
+  def utc_offset: () -> (Integer | Rational)
 
   # <!--
   #   rdoc-file=time.c
@@ -1549,6 +1674,32 @@ class Time < Object
   # Related: Time#thursday?, Time#friday?, Time#saturday?.
   #
   def wednesday?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/time.rb
+  #   - xmlschema(fraction_digits=0)
+  # -->
+  # Returns a string which represents the time as a dateTime defined by XML
+  # Schema:
+  #
+  #     CCYY-MM-DDThh:mm:ssTZD
+  #     CCYY-MM-DDThh:mm:ss.sssTZD
+  #
+  # where TZD is Z or [+-]hh:mm.
+  #
+  # If self is a UTC time, Z is used as TZD.  [+-]hh:mm is used otherwise.
+  #
+  # `fraction_digits` specifies a number of digits to use for fractional seconds.
+  # Its default value is 0.
+  #
+  #     require 'time'
+  #
+  #     t = Time.now
+  #     t.iso8601  # => "2011-10-05T22:26:12-04:00"
+  #
+  # You must require 'time' to use this method.
+  #
+  def xmlschema: (?Integer fraction_digits) -> String
 
   # <!--
   #   rdoc-file=time.c
@@ -1597,7 +1748,8 @@ class Time < Object
   #     Time.local(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
   #     # => 0005-04-03 02:01:00 -0600
   #
-  def self.mktime: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> Time
+  def self.mktime: (int | String year, ?int | string | nil month, ?int | String | nil day, ?int | String | nil hour, ?int | String | nil min, ?Numeric | _ToInt | String | nil sec, ?Numeric | _ToInt | String | nil usec_with_frac) -> Time
+                 | (Numeric | _ToInt | String | nil sec, int | String | nil min, int | String | nil hour, int | String | nil day, int | string | nil month, int | String year, untyped wday, untyped yday, boolish isdst, untyped zone) -> Time
 
   # <!--
   #   rdoc-file=time.c
@@ -1608,7 +1760,7 @@ class Time < Object
   #     Time.utc(2000, 1, 1).utc_offset   # => 0
   #     Time.local(2000, 1, 1).utc_offset # => -21600 # -6*3600, or minus six hours.
   #
-  def gmtoff: () -> Integer
+  def gmtoff: () -> (Integer | Rational)
 
   # <!-- rdoc-file=time.c -->
   # Returns the integer month of the year for `self`, in range (1..12):

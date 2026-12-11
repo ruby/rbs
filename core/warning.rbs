@@ -5,11 +5,11 @@
 #
 # Changing the behavior of Warning.warn is useful to customize how warnings are
 # handled by Ruby, for instance by filtering some warnings, and/or outputting
-# warnings somewhere other than `$stderr`.
+# warnings somewhere other than <code>$stderr</code>.
 #
 # If you want to change the behavior of Warning.warn you should use
-# `Warning.extend(MyNewModuleWithWarnMethod)` and you can use `super` to get the
-# default behavior of printing the warning to `$stderr`.
+# <code>Warning.extend(MyNewModuleWithWarnMethod)</code> and you can use `super`
+# to get the default behavior of printing the warning to <code>$stderr</code>.
 #
 # Example:
 #     module MyWarningFilter
@@ -32,7 +32,7 @@
 module Warning
   # The types of categories the `Warning` module understands.
   #
-  type category = :deprecated | :experimental | :performance
+  type category = :deprecated | :experimental | :performance | :strict_unused_block
 
   # <!--
   #   rdoc-file=error.c
@@ -41,19 +41,18 @@ module Warning
   # Returns the flag to show the warning messages for `category`. Supported
   # categories are:
   #
-  # `:deprecated`
+  # <code>:deprecated</code>
   # :   deprecation warnings
-  #     *   assignment of non-nil value to `$,` and `$;`
+  #     *   assignment of non-nil value to <code>$,</code> and <code>$;</code>
   #     *   keyword arguments
-  #
   #     etc.
   #
-  # `:experimental`
+  #
+  # <code>:experimental</code>
   # :   experimental features
-  #     *   Pattern matching
   #
   #
-  # `:performance`
+  # <code>:performance</code>
   # :   performance hints
   #     *   Shape variation limit
   #
@@ -66,6 +65,14 @@ module Warning
   # Sets the warning flags for `category`. See Warning.[] for the categories.
   #
   def self.[]=: [T] (category, T flag) -> T
+
+  # <!--
+  #   rdoc-file=error.c
+  #   - categories  -> array
+  # -->
+  # Returns a list of the supported category symbols.
+  #
+  def self.categories: () -> Array[Symbol]
 
   # <!--
   #   rdoc-file=error.c

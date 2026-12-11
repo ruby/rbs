@@ -13,15 +13,13 @@
 #         (1...4).to_a     # => [1, 2, 3]
 #         ('a'...'d').to_a # => ["a", "b", "c"]
 #
+# *   Method Range.new:
 #
-# A range may be created using method Range.new:
-#
-#     # Ranges that by default include the given end value.
-#     Range.new(1, 4).to_a     # => [1, 2, 3, 4]
-#     Range.new('a', 'd').to_a # => ["a", "b", "c", "d"]
-#     # Ranges that use third argument +exclude_end+ to exclude the given end value.
-#     Range.new(1, 4, true).to_a     # => [1, 2, 3]
-#     Range.new('a', 'd', true).to_a # => ["a", "b", "c"]
+#     # Ranges that by default include the given end value. Range.new(1, 4).to_a
+#         # => [1, 2, 3, 4] Range.new('a', 'd').to_a # => ["a", "b", "c", "d"] #
+#     Ranges that use third argument `exclude_end` to exclude the given end
+#     value. Range.new(1, 4, true).to_a     # => [1, 2, 3] Range.new('a', 'd',
+#     true).to_a # => ["a", "b", "c"]
 #
 # ## Beginless Ranges
 #
@@ -42,8 +40,12 @@
 # A beginless range may be used to slice an array:
 #
 #     a = [1, 2, 3, 4]
-#     r = (..2) # => nil...2
-#     a[r]      # => [1, 2]
+#     # Include the third array element in the slice
+#     r = (..2)  # => nil..2
+#     a[r]       # => [1, 2, 3]
+#     # Exclude the third array element from the slice
+#     r = (...2) # => nil...2
+#     a[r]       # => [1, 2]
 #
 # Method `each` for a beginless range raises an exception.
 #
@@ -84,20 +86,21 @@
 #     end
 #     a # => [2, 4, 6, 8, 10]
 #
-# A range can be both beginless and endless.  For literal beginless, endless
+# A range can be both beginless and endless. For literal beginless, endless
 # ranges, at least the beginning or end of the range must be given as an
 # explicit nil value. It is recommended to use an explicit nil beginning and
-# implicit nil end, since that is what Ruby uses for Range#inspect:
+# end, since that is what Ruby uses for Range#inspect:
 #
-#     (nil..)    # => (nil..)
-#     (..nil)    # => (nil..)
-#     (nil..nil) # => (nil..)
+#     (nil..)    # => (nil..nil)
+#     (..nil)    # => (nil..nil)
+#     (nil..nil) # => (nil..nil)
 #
 # ## Ranges and Other Classes
 #
 # An object may be put into a range if its class implements instance method
-# `<=>`. Ruby core classes that do so include Array, Complex, File::Stat, Float,
-# Integer, Kernel, Module, Numeric, Rational, String, Symbol, and Time.
+# <code>#<=></code>. Ruby core classes that do so include Array, Complex,
+# File::Stat, Float, Integer, Kernel, Module, Numeric, Rational, String, Symbol,
+# and Time.
 #
 # Example:
 #
@@ -117,7 +120,6 @@
 # *   Included from module Enumerable: #each_entry, #each_with_index,
 #     #each_with_object, #each_slice, #each_cons, and #reverse_each.
 #
-#
 # Example:
 #
 #     a = []
@@ -127,12 +129,13 @@
 # ## Ranges and User-Defined Classes
 #
 # A user-defined class that is to be used in a range must implement instance
-# `<=>`; see Integer#<=>. To make iteration available, it must also implement
-# instance method `succ`; see Integer#succ.
+# method <code>#<=></code>; see Integer#<=>. To make iteration available, it
+# must also implement instance method `succ`; see Integer#succ.
 #
-# The class below implements both `<=>` and `succ`, and so can be used both to
-# construct ranges and to iterate over them. Note that the Comparable module is
-# included so the `==` method is defined in terms of `<=>`.
+# The class below implements both <code>#<=></code> and `succ`, and so can be
+# used both to construct ranges and to iterate over them. Note that the
+# Comparable module is included so the <code>==</code> method is defined in
+# terms of <code>#<=></code>.
 #
 #     # Represent a string of 'X' characters.
 #     class Xs
@@ -168,7 +171,6 @@
 # *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
 #     provides dozens of additional methods.
 #
-#
 # Here, class Range provides methods that are useful for:
 #
 # *   [Creating a Range](rdoc-ref:Range@Methods+for+Creating+a+Range)
@@ -179,11 +181,9 @@
 # *   [Methods for Working with
 #     JSON](rdoc-ref:Range@Methods+for+Working+with+JSON)
 #
-#
 # ### Methods for Creating a Range
 #
 # *   ::new: Returns a new range.
-#
 #
 # ### Methods for Querying
 #
@@ -200,7 +200,6 @@
 # *   #minmax: Returns the minimum and maximum values in `self`.
 # *   #size: Returns the count of elements in `self`.
 #
-#
 # ### Methods for Comparing
 #
 # *   #==: Returns whether a given object is equal to `self` (uses #==).
@@ -211,7 +210,6 @@
 # *   #include? (aliased as #member?): Returns whether a given object is an
 #     element of `self`.
 #
-#
 # ### Methods for Iterating
 #
 # *   #%: Requires argument `n`; calls the block with each `n`-th element of
@@ -220,13 +218,11 @@
 # *   #step: Takes optional argument `n` (defaults to 1); calls the block with
 #     each `n`-th element of `self`.
 #
-#
 # ### Methods for Converting
 #
 # *   #inspect: Returns a string representation of `self` (uses #inspect).
 # *   #to_a (aliased as #entries): Returns elements of `self` in an array.
 # *   #to_s: Returns a string representation of `self` (uses #to_s).
-#
 #
 # ### Methods for Working with JSON
 #
@@ -235,43 +231,37 @@
 # *   #as_json: Returns a 2-element hash representing `self`.
 # *   #to_json: Returns a JSON string representing `self`.
 #
-#
 # To make these methods available:
 #
 #     require 'json/add/range'
 #
-class Range[out Elem] < Object
-  include Enumerable[Elem]
+class Range[out E] < Object
+  include Enumerable[E]
 
   # <!--
   #   rdoc-file=range.c
   #   - %(n) {|element| ... } -> self
-  #   - %(n)                  -> enumerator
+  #   - %(n)                  -> enumerator or arithmetic_sequence
   # -->
-  # Iterates over the elements of `self`.
+  # Same as #step (but doesn't provide default value for `n`). The method is
+  # convenient for experssive producing of Enumerator::ArithmeticSequence.
   #
-  # With a block given, calls the block with selected elements of the range;
-  # returns `self`:
+  #     array = [0, 1, 2, 3, 4, 5, 6]
   #
-  #     a = []
-  #     (1..5).%(2) {|element| a.push(element) } # => 1..5
-  #     a # => [1, 3, 5]
-  #     a = []
-  #     ('a'..'e').%(2) {|element| a.push(element) } # => "a".."e"
-  #     a # => ["a", "c", "e"]
+  #     # slice each second element:
+  #     seq = (0..) % 2 #=> ((0..).%(2))
+  #     array[seq] #=> [0, 2, 4, 6]
+  #     # or just
+  #     array[(0..) % 2] #=> [0, 2, 4, 6]
   #
-  # With no block given, returns an enumerator, which will be of class
-  # Enumerator::ArithmeticSequence if `self` is numeric; otherwise of class
-  # Enumerator:
+  # Note that due to operator precedence in Ruby, parentheses are mandatory around
+  # range in this case:
   #
-  #     e = (1..5) % 2 # => ((1..5).%(2))
-  #     e.class        # => Enumerator::ArithmeticSequence
-  #     ('a'..'e') % 2 # =>  #<Enumerator: ...>
+  #     (0..7) % 2 #=> ((0..7).%(2)) -- as expected
+  #     0..7 % 2 #=> 0..1 -- parsed as 0..(7 % 2)
   #
-  # Related: Range#step.
-  #
-  def %: (Numeric | int n) -> Enumerator[Elem, self]
-       | (Numeric | int n) { (Elem element) -> void } -> self
+  def %: (Numeric | int n) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])
+       | (Numeric | int n) { (E element) -> void } -> self
 
   # <!--
   #   rdoc-file=range.c
@@ -280,10 +270,9 @@ class Range[out Elem] < Object
   # Returns `true` if and only if:
   #
   # *   `other` is a range.
-  # *   `other.begin == self.begin`.
-  # *   `other.end == self.end`.
-  # *   `other.exclude_end? == self.exclude_end?`.
-  #
+  # *   <code>other.begin == self.begin</code>.
+  # *   <code>other.end == self.end</code>.
+  # *   <code>other.exclude_end? == self.exclude_end?</code>.
   #
   # Otherwise returns `false`.
   #
@@ -310,8 +299,8 @@ class Range[out Elem] < Object
   #   rdoc-file=range.c
   #   - self === object ->  true or false
   # -->
-  # Returns `true` if `object` is between `self.begin` and `self.end`. `false`
-  # otherwise:
+  # Returns `true` if `object` is between <code>self.begin</code> and
+  # <code>self.end</code>. `false` otherwise:
   #
   #     (1..4) === 2       # => true
   #     (1..4) === 5       # => false
@@ -321,7 +310,7 @@ class Range[out Elem] < Object
   #     ('a'..'d') === 'c' # => true
   #     ('a'..'d') === 'e' # => false
   #
-  # A case statement uses method `===`, and so:
+  # A case statement uses method <code>===</code>, and so:
   #
   #     case 79
   #     when (1..50)
@@ -356,7 +345,7 @@ class Range[out Elem] < Object
   #
   # Related: Range#first, Range#end.
   #
-  def begin: () -> Elem
+  def begin: () -> E
 
   # <!--
   #   rdoc-file=range.c
@@ -364,11 +353,11 @@ class Range[out Elem] < Object
   # -->
   # Returns an element from `self` selected by a binary search.
   #
-  # See [Binary Searching](rdoc-ref:bsearch.rdoc).
+  # See [Binary Searching](rdoc-ref:language/bsearch.rdoc).
   #
-  def bsearch: () -> ::Enumerator[Elem, Elem?]
-             | () { (Elem) -> (true | false) } -> Elem?
-             | () { (Elem) -> ::Integer } -> Elem?
+  def bsearch: () -> ::Enumerator[E, E?]
+             | () { (E) -> (true | false | nil) } -> E?
+             | () { (E) -> ::Numeric } -> E?
 
   # <!--
   #   rdoc-file=range.c
@@ -377,10 +366,11 @@ class Range[out Elem] < Object
   # -->
   # Returns `true` if the given argument is within `self`, `false` otherwise.
   #
-  # With non-range argument `object`, evaluates with `<=` and `<`.
+  # With non-range argument `object`, evaluates with <code><=</code> and
+  # <code><</code>.
   #
-  # For range `self` with included end value (`#exclude_end? == false`), evaluates
-  # thus:
+  # For range `self` with included end value (<code>#exclude_end? ==
+  # false</code>), evaluates thus:
   #
   #     self.begin <= object <= self.end
   #
@@ -400,8 +390,8 @@ class Range[out Elem] < Object
   #     r.cover?('e')     # => false
   #     r.cover?(0)       # => false
   #
-  # For range `r` with excluded end value (`#exclude_end? == true`), evaluates
-  # thus:
+  # For range `r` with excluded end value (<code>#exclude_end? == true</code>),
+  # evaluates thus:
   #
   #     r.begin <= object < r.end
   #
@@ -447,9 +437,8 @@ class Range[out Elem] < Object
   # Returns `false` if either:
   #
   # *   The begin value of `self` is larger than its end value.
-  # *   An internal call to `<=>` returns `nil`; that is, the operands are not
-  #     comparable.
-  #
+  # *   An internal call to <code>#<=></code> returns `nil`; that is, the operands
+  #     are not comparable.
   #
   # Beginless ranges cover all values of the same type before the end, excluding
   # the end for exclusive ranges. Beginless ranges cover ranges that end before
@@ -507,12 +496,12 @@ class Range[out Elem] < Object
   #     (1..4).each {|element| a.push(element) } # => 1..4
   #     a # => [1, 2, 3, 4]
   #
-  # Raises an exception unless `self.first.respond_to?(:succ)`.
+  # Raises an exception unless <code>self.first.respond_to?(:succ)</code>.
   #
   # With no block given, returns an enumerator.
   #
-  def each: () { (Elem arg0) -> untyped } -> self
-          | () -> ::Enumerator[Elem, self]
+  def each: () { (E arg0) -> untyped } -> self
+          | () -> ::Enumerator[E, self]
 
   # <!--
   #   rdoc-file=range.c
@@ -526,7 +515,7 @@ class Range[out Elem] < Object
   #
   # Related: Range#begin, Range#last.
   #
-  def end: () -> Elem
+  def end: () -> E
 
   # <!--
   #   rdoc-file=range.c
@@ -562,15 +551,15 @@ class Range[out Elem] < Object
   #
   #     (..4).first # Raises RangeError
   #
-  def first: () -> Elem
-           | (Integer n) -> ::Array[Elem]
+  def first: () -> E
+           | (int n) -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
   #   - hash -> integer
   # -->
   # Returns the integer hash value for `self`. Two range objects `r0` and `r1`
-  # have the same hash value if and only if `r0.eql?(r1)`.
+  # have the same hash value if and only if <code>r0.eql?(r1)</code>.
   #
   # Related: Range#eql?, Object#hash.
   #
@@ -616,14 +605,14 @@ class Range[out Elem] < Object
   #     Range.new('a', 'd').to_a        # => ["a", "b", "c", "d"]
   #     Range.new('a', 'd', true).to_a  # => ["a", "b", "c"]
   #
-  def initialize: (Elem from, Elem to, ?boolish exclude_end) -> void
+  def initialize: (E from, E to, ?boolish exclude_end) -> void
 
   # <!--
   #   rdoc-file=range.c
   #   - inspect -> string
   # -->
-  # Returns a string representation of `self`, including `begin.inspect` and
-  # `end.inspect`:
+  # Returns a string representation of `self`, including
+  # <code>begin.inspect</code> and <code>end.inspect</code>:
   #
   #     (1..4).inspect  # => "1..4"
   #     (1...4).inspect # => "1...4"
@@ -672,8 +661,8 @@ class Range[out Elem] < Object
   #
   #     (1..).last # Raises RangeError
   #
-  def last: () -> Elem
-          | (Integer n) -> ::Array[Elem]
+  def last: () -> E
+          | (int n) -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -682,8 +671,8 @@ class Range[out Elem] < Object
   #   - max {|a, b| ... } -> object
   #   - max(n) {|a, b| ... } -> array
   # -->
-  # Returns the maximum value in `self`, using method `<=>` or a given block for
-  # comparison.
+  # Returns the maximum value in `self`, using method <code>#<=></code> or a given
+  # block for comparison.
   #
   # With no argument and no block given, returns the maximum-valued element of
   # `self`.
@@ -705,7 +694,6 @@ class Range[out Elem] < Object
   # *   First, with the first two element of `self`.
   # *   Then, sequentially, with the so-far maximum value and the next element of
   #     `self`.
-  #
   #
   # To illustrate:
   #
@@ -749,19 +737,14 @@ class Range[out Elem] < Object
   #         (1...1).max  {|a, b| -(a <=> b) }    # => nil
   #         (1...1).max(2)  {|a, b| -(a <=> b) } # => []
   #
-  #
   # Raises an exception if either:
   #
-  # *   `self` is a endless range: `(1..)`.
+  # *   `self` is a endless range: <code>(1..)</code>.
   # *   A block is given and `self` is a beginless range.
-  #
   #
   # Related: Range#min, Range#minmax.
   #
-  def max: () -> Elem
-         | () { (Elem a, Elem b) -> Integer } -> Elem
-         | (Integer n) -> ::Array[Elem]
-         | (Integer n) { (Elem a, Elem b) -> Integer } -> ::Array[Elem]
+  def max: ...
 
   # <!--
   #   rdoc-file=range.c
@@ -770,8 +753,8 @@ class Range[out Elem] < Object
   #   - min {|a, b| ... } -> object
   #   - min(n) {|a, b| ... } -> array
   # -->
-  # Returns the minimum value in `self`, using method `<=>` or a given block for
-  # comparison.
+  # Returns the minimum value in `self`, using method <code>#<=></code> or a given
+  # block for comparison.
   #
   # With no argument and no block given, returns the minimum-valued element of
   # `self`.
@@ -793,7 +776,6 @@ class Range[out Elem] < Object
   # *   First, with the first two element of `self`.
   # *   Then, sequentially, with the so-far minimum value and the next element of
   #     `self`.
-  #
   #
   # To illustrate:
   #
@@ -837,19 +819,60 @@ class Range[out Elem] < Object
   #         (1...1).min  {|a, b| -(a <=> b) }    # => nil
   #         (1...1).min(2)  {|a, b| -(a <=> b) } # => []
   #
-  #
   # Raises an exception if either:
   #
-  # *   `self` is a beginless range: `(..4)`.
+  # *   `self` is a beginless range: <code>(..4)</code>.
   # *   A block is given and `self` is an endless range.
-  #
   #
   # Related: Range#max, Range#minmax.
   #
-  def min: () -> Elem
-         | () { (Elem a, Elem b) -> Integer } -> Elem
-         | (Integer n) -> ::Array[Elem]
-         | (Integer n) { (Elem a, Elem b) -> Integer } -> ::Array[Elem]
+  def min: ...
+
+  # <!--
+  #   rdoc-file=range.c
+  #   - minmax -> [object, object]
+  #   - minmax {|a, b| ... } -> [object, object]
+  # -->
+  # Returns a 2-element array containing the minimum and maximum value in `self`,
+  # either according to comparison method <code>#<=></code> or a given block.
+  #
+  # With no block given, returns the minimum and maximum values, using
+  # <code>#<=></code> for comparison:
+  #
+  #     (1..4).minmax     # => [1, 4]
+  #     (1...4).minmax    # => [1, 3]
+  #     ('a'..'d').minmax # => ["a", "d"]
+  #     (-4..-1).minmax   # => [-4, -1]
+  #
+  # With a block given, the block must return an integer:
+  #
+  # *   Negative if `a` is smaller than `b`.
+  # *   Zero if `a` and `b` are equal.
+  # *   Positive if `a` is larger than `b`.
+  #
+  # The block is called <code>self.size</code> times to compare elements; returns
+  # a 2-element Array containing the minimum and maximum values from `self`, per
+  # the block:
+  #
+  #     (1..4).minmax {|a, b| -(a <=> b) } # => [4, 1]
+  #
+  # Returns <code>[nil, nil]</code> if:
+  #
+  # *   The begin value of the range is larger than the end value:
+  #
+  #         (4..1).minmax                      # => [nil, nil]
+  #         (4..1).minmax {|a, b| -(a <=> b) } # => [nil, nil]
+  #
+  # *   The begin value of an exclusive range is equal to the end value:
+  #
+  #         (1...1).minmax                          # => [nil, nil]
+  #         (1...1).minmax  {|a, b| -(a <=> b) }    # => [nil, nil]
+  #
+  # Raises an exception if `self` is a beginless or an endless range.
+  #
+  # Related: Range#min, Range#max.
+  #
+  def minmax: ...
 
   # <!--
   #   rdoc-file=range.c
@@ -865,8 +888,8 @@ class Range[out Elem] < Object
   #
   #     (1..3).overlap?(1)         # TypeError
   #
-  # Returns `false` if an internal call to `<=>` returns `nil`; that is, the
-  # operands are not comparable.
+  # Returns `false` if an internal call to <code>#<=></code> returns `nil`; that
+  # is, the operands are not comparable.
   #
   #     (1..3).overlap?('a'..'d')  # => false
   #
@@ -910,7 +933,8 @@ class Range[out Elem] < Object
   #     (...[]).overlap?(...[]) # => true
   #
   # Even if those ranges are effectively empty (no number can be smaller than
-  # `-Float::INFINITY`), they are still considered overlapping with themselves.
+  # <code>-Float::INFINITY</code>), they are still considered overlapping with
+  # themselves.
   #
   # Related: Range#cover?.
   #
@@ -934,8 +958,8 @@ class Range[out Elem] < Object
   #
   # With no block given, returns an enumerator.
   #
-  def reverse_each: () { (Elem) -> void } -> self
-                  | () -> ::Enumerator[Elem, self]
+  def reverse_each: () { (E) -> void } -> self
+                  | () -> ::Enumerator[E, self]
 
   # <!--
   #   rdoc-file=range.c
@@ -947,59 +971,142 @@ class Range[out Elem] < Object
   #     (1..4).size      # => 4
   #     (1...4).size     # => 3
   #     (1..).size       # => Infinity
-  #     ('a'..'z').size  #=> nil
+  #     ('a'..'z').size  # => nil
+  #
+  # If `self` is not iterable, raises an exception:
+  #
+  #     (0.5..2.5).size  # TypeError
+  #     (..1).size       # TypeError
   #
   # Related: Range#count.
   #
-  def size: () -> Integer?
-          | () -> Float?
+  def size: () -> (Integer | Float | nil)
 
   # <!--
   #   rdoc-file=range.c
-  #   - step(n = 1) {|element| ... } -> self
-  #   - step(n = 1)                  -> enumerator
+  #   - count -> integer
+  #   - count(object) -> integer
+  #   - count {|element| ... } -> integer
   # -->
-  # Iterates over the elements of `self`.
+  # Returns the count of elements, based on an argument or block criterion, if
+  # given.
   #
-  # With a block given and no argument, calls the block each element of the range;
-  # returns `self`:
+  # With no argument and no block given, returns the number of elements:
   #
-  #     a = []
-  #     (1..5).step {|element| a.push(element) } # => 1..5
-  #     a # => [1, 2, 3, 4, 5]
-  #     a = []
-  #     ('a'..'e').step {|element| a.push(element) } # => "a".."e"
-  #     a # => ["a", "b", "c", "d", "e"]
+  #     (1..4).count      # => 4
+  #     (1...4).count     # => 3
+  #     ('a'..'d').count  # => 4
+  #     ('a'...'d').count # => 3
+  #     (1..).count       # => Infinity
+  #     (..4).count       # => Infinity
   #
-  # With a block given and a positive integer argument `n` given, calls the block
-  # with element `0`, element `n`, element `2n`, and so on:
+  # With argument `object`, returns the number of `object` found in `self`, which
+  # will usually be zero or one:
   #
-  #     a = []
-  #     (1..5).step(2) {|element| a.push(element) } # => 1..5
-  #     a # => [1, 3, 5]
-  #     a = []
-  #     ('a'..'e').step(2) {|element| a.push(element) } # => "a".."e"
-  #     a # => ["a", "c", "e"]
+  #     (1..4).count(2)   # => 1
+  #     (1..4).count(5)   # => 0
+  #     (1..4).count('a')  # => 0
   #
-  # With no block given, returns an enumerator, which will be of class
-  # Enumerator::ArithmeticSequence if `self` is numeric; otherwise of class
-  # Enumerator:
+  # With a block given, calls the block with each element; returns the number of
+  # elements for which the block returns a truthy value:
   #
-  #     e = (1..5).step(2) # => ((1..5).step(2))
-  #     e.class            # => Enumerator::ArithmeticSequence
-  #     ('a'..'e').step # => #<Enumerator: ...>
+  #     (1..4).count {|element| element < 3 } # => 2
   #
-  # Related: Range#%.
+  # Related: Range#size.
   #
-  def step: (?Numeric | int n) -> Enumerator[Elem, self]
-          | (?Numeric | int n) { (Elem element) -> void } -> self
+  def count: () -> (Integer | Float)
+           | (untyped) -> Integer
+           | () { (E) -> boolish } -> Integer
+
+  # <!--
+  #   rdoc-file=range.c
+  #   - step(s = 1) {|element| ... } -> self
+  #   - step(s = 1)                  -> enumerator/arithmetic_sequence
+  # -->
+  # Iterates over the elements of range in steps of `s`. The iteration is
+  # performed by <code>+</code> operator:
+  #
+  #     (0..6).step(2) { puts _1 } #=> 1..5
+  #     # Prints: 0, 2, 4, 6
+  #
+  #     # Iterate between two dates in step of 1 day (24 hours)
+  #     (Time.utc(2022, 2, 24)..Time.utc(2022, 3, 1)).step(24*60*60) { puts _1 }
+  #     # Prints:
+  #     #   2022-02-24 00:00:00 UTC
+  #     #   2022-02-25 00:00:00 UTC
+  #     #   2022-02-26 00:00:00 UTC
+  #     #   2022-02-27 00:00:00 UTC
+  #     #   2022-02-28 00:00:00 UTC
+  #     #   2022-03-01 00:00:00 UTC
+  #
+  # If <code> + step</code> decreases the value, iteration is still performed when
+  # step `begin` is higher than the `end`:
+  #
+  #     (0..6).step(-2) { puts _1 }
+  #     # Prints nothing
+  #
+  #     (6..0).step(-2) { puts _1 }
+  #     # Prints: 6, 4, 2, 0
+  #
+  #     (Time.utc(2022, 3, 1)..Time.utc(2022, 2, 24)).step(-24*60*60) { puts _1 }
+  #     # Prints:
+  #     #   2022-03-01 00:00:00 UTC
+  #     #   2022-02-28 00:00:00 UTC
+  #     #   2022-02-27 00:00:00 UTC
+  #     #   2022-02-26 00:00:00 UTC
+  #     #   2022-02-25 00:00:00 UTC
+  #     #   2022-02-24 00:00:00 UTC
+  #
+  # When the block is not provided, and range boundaries and step are Numeric, the
+  # method returns Enumerator::ArithmeticSequence.
+  #
+  #     (1..5).step(2) # => ((1..5).step(2))
+  #     (1.0..).step(1.5) #=> ((1.0..).step(1.5))
+  #     (..3r).step(1/3r) #=> ((..3/1).step((1/3)))
+  #
+  # Enumerator::ArithmeticSequence can be further used as a value object for
+  # iteration or slicing of collections (see Array#[]). There is a convenience
+  # method #% with behavior similar to `step` to produce arithmetic sequences more
+  # expressively:
+  #
+  #     # Same as (1..5).step(2)
+  #     (1..5) % 2 # => ((1..5).%(2))
+  #
+  # In a generic case, when the block is not provided, Enumerator is returned:
+  #
+  #     ('a'..).step('b')         #=> #<Enumerator: "a"..:step("b")>
+  #     ('a'..).step('b').take(3) #=> ["a", "ab", "abb"]
+  #
+  # If `s` is not provided, it is considered `1` for ranges with numeric `begin`:
+  #
+  #     (1..5).step { p _1 }
+  #     # Prints: 1, 2, 3, 4, 5
+  #
+  # For non-Numeric ranges, step absence is an error:
+  #
+  #     (Time.utc(2022, 3, 1)..Time.utc(2022, 2, 24)).step { p _1 }
+  #     # raises: step is required for non-numeric ranges (ArgumentError)
+  #
+  # For backward compatibility reasons, String ranges support the iteration both
+  # with string step and with integer step. In the latter case, the iteration is
+  # performed by calculating the next values with String#succ:
+  #
+  #     ('a'..'e').step(2) { p _1 }
+  #     # Prints: a, c, e
+  #     ('a'..'e').step { p _1 }
+  #     # Default step 1; prints: a, b, c, d, e
+  #
+  def step: (?Numeric | int) -> (Enumerator::ArithmeticSequence | Enumerator[E, self])
+          | (?Numeric | int) { (E element) -> void } -> self
+          | (untyped) -> Enumerator[E, self]
+          | (untyped) { (E element) -> void } -> self
 
   # <!--
   #   rdoc-file=range.c
   #   - to_s -> string
   # -->
-  # Returns a string representation of `self`, including `begin.to_s` and
-  # `end.to_s`:
+  # Returns a string representation of `self`, including <code>begin.to_s</code>
+  # and <code>end.to_s</code>:
   #
   #     (1..4).to_s  # => "1..4"
   #     (1...4).to_s # => "1...4"
@@ -1022,10 +1129,9 @@ class Range[out Elem] < Object
   # Returns `true` if and only if:
   #
   # *   `other` is a range.
-  # *   `other.begin eql? self.begin`.
-  # *   `other.end eql? self.end`.
-  # *   `other.exclude_end? == self.exclude_end?`.
-  #
+  # *   <code>other.begin.eql?(self.begin)</code>.
+  # *   <code>other.end.eql?(self.end)</code>.
+  # *   <code>other.exclude_end? == self.exclude_end?</code>.
   #
   # Otherwise returns `false`.
   #
@@ -1077,4 +1183,27 @@ class Range[out Elem] < Object
   # Related: Range#cover?.
   #
   def member?: (untyped obj) -> bool
+
+  # <!--
+  #   rdoc-file=range.c
+  #   - to_a -> array
+  # -->
+  # Returns an array containing the elements in `self`, if a finite collection;
+  # raises an exception otherwise.
+  #
+  #     (1..4).to_a     # => [1, 2, 3, 4]
+  #     (1...4).to_a    # => [1, 2, 3]
+  #     ('a'..'d').to_a # => ["a", "b", "c", "d"]
+  #
+  def to_a: ...
+
+  # <!-- rdoc-file=range.c -->
+  # Returns an array containing the elements in `self`, if a finite collection;
+  # raises an exception otherwise.
+  #
+  #     (1..4).to_a     # => [1, 2, 3, 4]
+  #     (1...4).to_a    # => [1, 2, 3]
+  #     ('a'..'d').to_a # => ["a", "b", "c", "d"]
+  #
+  alias entries to_a
 end

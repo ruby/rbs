@@ -82,7 +82,6 @@ class BasicSocket < IO
   #     (127.0.0.1).
   # *   IPv6 unspecified address (::) is replaced by IPv6 loopback address (::1).
   #
-  #
   # If the local address is not suitable for connect, SocketError is raised. IPv4
   # and IPv6 address which port is 0 is not suitable for connect. Unix domain
   # socket which has no path is not suitable for connect.
@@ -202,7 +201,6 @@ class BasicSocket < IO
   #     Socket::SO_REUSEADDR. A string or symbol of the name, possibly without
   #     prefix, is also accepted.
   #
-  #
   # ### Examples
   #
   # Some socket options are integers with boolean values, in this case #getsockopt
@@ -239,7 +237,7 @@ class BasicSocket < IO
   #     onoff, linger = optval.unpack "ii"
   #     onoff = onoff == 0 ? false : true
   #
-  def getsockopt: (Symbol | Integer, Symbol | Integer) -> (Integer | boolish | String)
+  def getsockopt: (interned | Integer level, interned | Integer optname) -> Socket::Option
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
@@ -302,7 +300,6 @@ class BasicSocket < IO
   # *   `buf` - destination String buffer
   # *   `options` - keyword hash, supporting `exception: false`
   #
-  #
   # ### Example
   #     serv = TCPServer.new("127.0.0.1", 0)
   #     af, port, host, addr = serv.addr
@@ -328,12 +325,14 @@ class BasicSocket < IO
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # recv_nonblock should not raise an IO::WaitReadable exception, but return the
-  # symbol `:wait_readable` instead.
+  # symbol <code>:wait_readable</code> instead.
   #
   # ### See
   # *   Socket#recvfrom
   #
-  def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf, ?exception: boolish) -> (String | :wait_readable)
+  def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf) -> String?
+                   | (Integer maxlen, ?Integer flags, ?String buf, exception: true) -> String?
+                   | (Integer maxlen, ?Integer flags, ?String buf, exception: false) -> (String | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -402,9 +401,11 @@ class BasicSocket < IO
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # recvmsg_nonblock should not raise an IO::WaitReadable exception, but return
-  # the symbol `:wait_readable` instead.
+  # the symbol <code>:wait_readable</code> instead.
   #
-  def recvmsg_nonblock: (?Integer dlen, ?Integer flags, ?Integer clen, ?exception: boolish, ?scm_rights: boolish) -> ([ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ] | :wait_readable)
+  def recvmsg_nonblock: (?Integer dlen, ?Integer flags, ?Integer clen, ?scm_rights: boolish) -> [ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ]?
+                      | (?Integer dlen, ?Integer flags, ?Integer clen, exception: true, ?scm_rights: boolish) -> [ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ]?
+                      | (?Integer dlen, ?Integer flags, ?Integer clen, exception: false, ?scm_rights: boolish) -> ([ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ] | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
@@ -490,9 +491,11 @@ class BasicSocket < IO
   #
   # By specifying a keyword argument *exception* to `false`, you can indicate that
   # sendmsg_nonblock should not raise an IO::WaitWritable exception, but return
-  # the symbol `:wait_writable` instead.
+  # the symbol <code>:wait_writable</code> instead.
   #
-  def sendmsg_nonblock: (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, ?exception: boolish) -> (Integer | :wait_writable)
+  def sendmsg_nonblock: (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls) -> Integer
+                      | (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, exception: true) -> Integer
+                      | (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, exception: false) -> (Integer | :wait_writable)
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
@@ -518,9 +521,7 @@ class BasicSocket < IO
   #         int is passed as for an Integer. Note that `false` must be passed, not
   #         `nil`.
   #     *   String: the string's data and length is passed to the socket.
-  #
   # *   `socketoption` is an instance of Socket::Option
-  #
   #
   # ### Examples
   #
@@ -549,7 +550,8 @@ class BasicSocket < IO
   #              IPAddr.new(Socket::INADDR_ANY, Socket::AF_INET).hton
   #     sock.setsockopt(Socket::IPPROTO_IP, Socket::IP_ADD_MEMBERSHIP, optval)
   #
-  def setsockopt: (*Symbol | Integer, boolish | Integer | String) -> void
+  def setsockopt: (Socket::Option socketoption) -> void
+                | (interned | Integer level, interned | Integer optname, boolish | Integer | String optval) -> void
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c

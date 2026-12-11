@@ -281,9 +281,9 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
             source:
               type: stdlib
           - name: mutex_m
-            version: "0"
+            version: "0.3.0"
             source:
-              type: stdlib
+              type: rubygems
           - name: singleton
             version: "0"
             source:
@@ -340,6 +340,10 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
             version: "0"
             source:
               type: stdlib
+          - name: stringio
+            version: "0"
+            source:
+              type: stdlib
       YAML
     end
   end
@@ -381,7 +385,11 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
         path: "/path/to/somewhere"
         gemfile_lock_path: 'Gemfile.lock'
         gems:
-          - name: pathname
+          - name: logger
+            version: "0"
+            source:
+              type: stdlib
+          - name: monitor
             version: "0"
             source:
               type: stdlib
@@ -390,6 +398,102 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
             source:
               type: rubygems
         YAML
+    end
+  end
+
+  EMPTY_GEMFILE_LOCK = <<~GEMFILE_LOCK
+    GEM
+      remote: https://rubygems.org/
+      specs:
+
+    PLATFORMS
+      x86_64-linux
+
+    DEPENDENCIES
+
+    BUNDLED WITH
+       2.2.0
+  GEMFILE_LOCK
+
+  def test_generate_lock_from_alumni_stdlib__observable
+    # The stdlib is named `observable` while the gem is named `observer`.
+    # The deprecation warning must be keyed by the stdlib name, or it never fires.
+    mktmpdir do |tmpdir|
+      config_path = tmpdir / 'rbs_collection.yaml'
+      config_path.write <<~YAML
+        sources:
+          - name: ruby/gem_rbs_collection
+            remote: https://github.com/ruby/gem_rbs_collection.git
+            revision: cde6057e7546843ace6420c5783dd945c6ccda54
+            repo_dir: gems
+
+        path: /path/to/somewhere
+
+        gems:
+          - name: observable
+      YAML
+      gemfile_path = tmpdir / 'Gemfile'
+      gemfile_path.write 'source "https://rubygems.org"'
+      gemfile_lock_path = tmpdir / 'Gemfile.lock'
+      gemfile_lock_path.write EMPTY_GEMFILE_LOCK
+
+      definition = Bundler::Definition.build(gemfile_path, gemfile_lock_path, false)
+      lockfile, log = with_logger_output(level: Logger::WARN) do
+        _config, lockfile = RBS::Collection::Config.generate_lockfile(config_path: config_path, definition: definition)
+        lockfile
+      end
+
+      assert_config <<~YAML, YAML.dump(lockfile.to_lockfile)
+        path: "/path/to/somewhere"
+        gemfile_lock_path: 'Gemfile.lock'
+        gems:
+          - name: observable
+            version: "0"
+            source:
+              type: stdlib
+      YAML
+      assert_include log, '`observable` as a stdlib in rbs-gem is deprecated.'
+    end
+  end
+
+  def test_generate_lock_from_alumni_stdlib__kconv
+    # `kconv` is never released as a gem; its types are shipped with the `nkf` gem.
+    mktmpdir do |tmpdir|
+      config_path = tmpdir / 'rbs_collection.yaml'
+      config_path.write <<~YAML
+        sources:
+          - name: ruby/gem_rbs_collection
+            remote: https://github.com/ruby/gem_rbs_collection.git
+            revision: cde6057e7546843ace6420c5783dd945c6ccda54
+            repo_dir: gems
+
+        path: /path/to/somewhere
+
+        gems:
+          - name: kconv
+      YAML
+      gemfile_path = tmpdir / 'Gemfile'
+      gemfile_path.write 'source "https://rubygems.org"'
+      gemfile_lock_path = tmpdir / 'Gemfile.lock'
+      gemfile_lock_path.write EMPTY_GEMFILE_LOCK
+
+      definition = Bundler::Definition.build(gemfile_path, gemfile_lock_path, false)
+      lockfile, log = with_logger_output(level: Logger::INFO) do
+        _config, lockfile = RBS::Collection::Config.generate_lockfile(config_path: config_path, definition: definition)
+        lockfile
+      end
+
+      assert_config <<~YAML, YAML.dump(lockfile.to_lockfile)
+        path: "/path/to/somewhere"
+        gemfile_lock_path: 'Gemfile.lock'
+        gems:
+          - name: kconv
+            version: "0"
+            source:
+              type: stdlib
+      YAML
+      assert_include log, '`kconv` is included in the RBS dependencies of `rbs_collection.yaml`, but the type definition as a stdlib in rbs-gem is deprecated.'
+      assert_include log, 'add `nkf` (>= 0.3.0) to the dependency of your Ruby program'
     end
   end
 
@@ -788,6 +892,10 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
             source:
               type: stdlib
           - name: mutex_m
+            version: "0.3.0"
+            source:
+              type: rubygems
+          - name: random-formatter
             version: "0"
             source:
               type: stdlib
@@ -857,5 +965,19 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
     Dir.mktmpdir do |path|
       yield Pathname(path)
     end
+  end
+
+  # Runs the block with `RBS.logger` writing to a string, and returns `[block_result, logged_string]`.
+  private def with_logger_output(level:)
+    orig_output = RBS.logger_output
+    orig_level = RBS.logger_level
+    io = StringIO.new
+    RBS.logger_output = io
+    RBS.logger_level = level
+    result = yield
+    [result, io.string]
+  ensure
+    RBS.logger_output = orig_output
+    RBS.logger_level = orig_level
   end
 end

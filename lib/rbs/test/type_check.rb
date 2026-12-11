@@ -3,27 +3,116 @@
 module RBS
   module Test
     class TypeCheck
-      attr_reader :self_class
+      InstanceContext = Data.define(:klass) do
+        def self.of(receiver)
+          new(klass: Test.call(receiver, CLASS))
+        end
+
+        def self_class
+          instance_class
+        end
+
+        def instance_class
+          klass
+        end
+
+        def class_class
+          Test.call(klass, SINGLETON_CLASS)
+        end
+      end
+
+      SingletonContext = Data.define(:klass) do
+        def self.of(receiver)
+          new(klass: receiver)
+        end
+
+        def self_class
+          class_class
+        end
+
+        def instance_class
+          klass
+        end
+
+        def class_class
+          Test.call(klass, SINGLETON_CLASS)
+        end
+      end
+
+      class NoReceiverContextError < StandardError
+        attr_reader :type
+
+        def initialize(type)
+          @type = type
+          super "`#{type}` type cannot be checked without a receiver context"
+        end
+      end
+
+      LegacyContext = Struct.new(:self_class, :instance_class, :class_class, keyword_init: true)
+      private_constant :LegacyContext
+
+      attr_reader :context
+      attr_reader :owner
       attr_reader :builder
       attr_reader :sample_size
       attr_reader :unchecked_classes
-      attr_reader :instance_class
-      attr_reader :class_class
+
+      # `false` to check an `Enumerator` by its class only, without iterating it
+      #
+      # Iterating an enumerator runs the computation that produces its elements. It may consume data that the program
+      # reads later (from a socket, for example), or never terminate.
+      #
+      attr_reader :iterate_enumerators
 
       DEFAULT_SAMPLE_SIZE = 100
 
-      def initialize(self_class:, builder:, sample_size:, unchecked_classes:, instance_class: Object, class_class: Module)
-        @self_class = self_class
-        @instance_class = instance_class
-        @class_class = class_class
+      def self.warn_legacy_classes
+        return if @legacy_classes_warned
+        @legacy_classes_warned = true
+
+        Kernel.warn(
+          "`RBS::Test::TypeCheck.new` with `self_class:`, `instance_class:`, or `class_class:` is deprecated. Pass `context:` with a `RBS::Test::TypeCheck::InstanceContext` or `SingletonContext` instead.",
+          uplevel: 2
+        )
+      end
+
+      def initialize(builder:, sample_size:, unchecked_classes:, context: nil, owner: nil, self_class: nil, instance_class: nil, class_class: nil, iterate_enumerators: true)
+        if self_class || instance_class || class_class
+          if context
+            raise ArgumentError, "`context:` cannot be given with `self_class:`, `instance_class:`, or `class_class:`"
+          end
+
+          TypeCheck.warn_legacy_classes
+          context = LegacyContext.new(
+            self_class: self_class,
+            instance_class: instance_class || Object,
+            class_class: class_class || Module
+          )
+        end
+
+        @context = context
+        @owner = owner || context&.self_class
         @builder = builder
         @sample_size = sample_size
         @unchecked_classes = unchecked_classes.uniq
+        @iterate_enumerators = iterate_enumerators
+      end
+
+      def self_class
+        context&.self_class
+      end
+
+      def instance_class
+        context&.instance_class
+      end
+
+      def class_class
+        context&.class_class
       end
 
       def overloaded_call(method, method_name, call, errors:)
-        es = method.method_types.map do |method_type|
-          es = method_call(method_name, method_type, call, errors: [])
+        es = method.defs.map do |type_def|
+          es = method_call(method_name, type_def.type, call, errors: [], annotations: type_def.each_annotation.to_a)
 
           if es.empty?
             return errors
@@ -36,7 +125,7 @@ module RBS
           errors.push(*es[0])
         else
           error = Errors::UnresolvedOverloadingError.new(
-            klass: self_class,
+            klass: owner, receiver_class: self_class,
             method_name: method_name,
             method_types: method.method_types
           )
@@ -46,11 +135,11 @@ module RBS
             message << method.method_types.zip(es).map do |method_type, es|
               msg = +"method_type=`#{method_type}`"
               details = es.map do |e|
-                "\"#{Errors.to_string(e).sub("#{tag} ", "") }\""
+                "\"#{Errors.message(e).sub("#{tag} ", "") }\""
               end.join(', ')
               msg << " details=[#{details}]"
             end.join(', ')
-            message
+            message << Errors.receiver_note(error)
           end
           errors << error
         end
@@ -58,11 +147,11 @@ module RBS
         errors
       end
 
-      def method_call(method_name, method_type, call, errors:)
+      def method_call(method_name, method_type, call, errors:, annotations: [])
         return errors if method_type.type.is_a?(Types::UntypedFunction)
 
         args(method_name, method_type, method_type.type, call.method_call, errors, type_error: Errors::ArgumentTypeError, argument_error: Errors::ArgumentError)
-        self.return(method_name, method_type, method_type.type, call.method_call, errors, return_error: Errors::ReturnTypeError)
+        self.return(method_name, method_type, method_type.type, call.method_call, errors, return_error: Errors::ReturnTypeError, annotations:)
 
         if method_type.block
           case
@@ -74,14 +163,14 @@ module RBS
           when !call.block_given
             # Block is not given
             if method_type.block.required
-              errors << Errors::MissingBlockError.new(klass: self_class, method_name: method_name, method_type: method_type)
+              errors << Errors::MissingBlockError.new(klass: owner, receiver_class: self_class, method_name: method_name, method_type: method_type)
             end
           else
             # Block is given, but not yielded
           end
         else
           if call.block_given
-            errors << Errors::UnexpectedBlockError.new(klass: self_class, method_name: method_name, method_type: method_type)
+            errors << Errors::UnexpectedBlockError.new(klass: owner, receiver_class: self_class, method_name: method_name, method_type: method_type)
           end
         end
 
@@ -91,7 +180,7 @@ module RBS
       def args(method_name, method_type, fun, call, errors, type_error:, argument_error:)
         test = zip_args(call.arguments, fun) do |val, param|
           unless self.value(val, param.type)
-            errors << type_error.new(klass: self_class,
+            errors << type_error.new(klass: owner, receiver_class: self_class,
                                      method_name: method_name,
                                      method_type: method_type,
                                      param: param,
@@ -100,16 +189,18 @@ module RBS
         end
 
         unless test
-          errors << argument_error.new(klass: self_class,
+          errors << argument_error.new(klass: owner, receiver_class: self_class,
                                        method_name: method_name,
                                        method_type: method_type)
         end
       end
 
-      def return(method_name, method_type, fun, call, errors, return_error:)
+      def return(method_name, method_type, fun, call, errors, return_error:, annotations: [])
         if call.return?
+          return if Test.call(call.return_value, IS_AP, NilClass) && annotations.find { |a| a.string == "implicitly-returns-nil" }
+
           unless value(call.return_value, fun.return_type)
-            errors << return_error.new(klass: self_class,
+            errors << return_error.new(klass: owner, receiver_class: self_class,
                                        method_name: method_name,
                                        method_type: method_type,
                                        type: fun.return_type,
@@ -243,7 +334,7 @@ module RBS
         when Types::Bases::Any
           true
         when Types::Bases::Bool
-          val.is_a?(TrueClass) || val.is_a?(FalseClass)
+          Test.call(val, IS_AP, TrueClass) || Test.call(val, IS_AP, FalseClass)
         when Types::Bases::Top
           true
         when Types::Bases::Bottom
@@ -251,17 +342,20 @@ module RBS
         when Types::Bases::Void
           true
         when Types::Bases::Self
-          Test.call(val, IS_AP, self_class)
+          Test.call(val, IS_AP, self_class || raise(NoReceiverContextError.new(type)))
         when Types::Bases::Nil
           Test.call(val, IS_AP, ::NilClass)
         when Types::Bases::Class
-          Test.call(val, IS_AP, class_class)
+          Test.call(val, IS_AP, class_class || raise(NoReceiverContextError.new(type)))
         when Types::Bases::Instance
-          Test.call(val, IS_AP, instance_class)
+          Test.call(val, IS_AP, instance_class || raise(NoReceiverContextError.new(type)))
         when Types::ClassInstance
           klass = get_class(type.name) or return false
           if params = builder.env.normalized_module_class_entry(type.name.absolute!)&.type_params
             args = AST::TypeParam.normalize_args(params, type.args)
+            if args.size != params.size
+              return false
+            end
             unless args == type.args
               type = Types::ClassInstance.new(name: type.name, args: args, location: type.location)
             end
@@ -276,6 +370,8 @@ module RBS
             end
           when klass == ::Range
             Test.call(val, IS_AP, klass) && value(val.begin, type.args[0]) && value(val.end, type.args[0])
+          when klass == ::Enumerator && !iterate_enumerators
+            Test.call(val, IS_AP, klass)
           when klass == ::Enumerator
             if Test.call(val, IS_AP, klass)
               case val.size
@@ -285,6 +381,19 @@ module RBS
                 val.lazy.take(10).each do |*args|
                   values << args
                   nil
+                end
+              when nil
+                values = []
+                count = 10_000
+
+                ret = val.each do |*args|
+                  count -= 1
+                  values << args
+                  break if count <= 0
+                end
+
+                if count == 0
+                  ret = self
                 end
               else
                 values = []
@@ -304,7 +413,8 @@ module RBS
               end
 
               return_check = if ret.equal?(self)
-                type.args[1].is_a?(Types::Bases::Bottom)
+                # An enumerator whose iteration does not finish is compatible with `bot` and `untyped`
+                type.args[1].is_a?(Types::Bases::Bottom) || type.args[1].is_a?(Types::Bases::Any)
               else
                 value(ret, type.args[1])
               end
@@ -321,7 +431,7 @@ module RBS
                             rescue TypeError
                               return false
                             end
-          val.is_a?(singleton_class)
+          Test.call(val, IS_AP, singleton_class)
         when Types::Interface
           if (definition = builder.build_interface(type.name.absolute!))
             definition.methods.each.all? do |method_name, method|
@@ -338,7 +448,12 @@ module RBS
         when Types::Variable
           true
         when Types::Literal
-          type.literal == val
+          begin
+            type.literal == val
+          rescue NoMethodError
+            raise if defined?(val.==)
+            false
+          end
         when Types::Union
           type.types.any? {|type| value(val, type) }
         when Types::Intersection
@@ -349,10 +464,14 @@ module RBS
           value(val, builder.expand_alias2(type.name.absolute!, type.args))
         when Types::Tuple
           Test.call(val, IS_AP, ::Array) &&
+            type.types.length == val.length &&
             type.types.map.with_index {|ty, index| value(val[index], ty) }.all?
         when Types::Record
           Test::call(val, IS_AP, ::Hash) &&
-            type.fields.map {|key, type| value(val[key], type) }.all?
+            type.fields.all? {|key, type| value(val[key], type) } &&
+            type.optional_fields.all? do |key, type|
+              !val.key?(key) || value(val[key], type)
+            end
         when Types::Proc
           Test::call(val, IS_AP, ::Proc)
         else

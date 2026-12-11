@@ -58,7 +58,9 @@ module RBS
                 RBS.logger.info { "Skipping ##{name} because of `#{reason}`..." }
               end
             else
-              if !set.include?(name) && (
+              if Hook.unhookable_instance_method?(klass, name)
+                RBS.logger.info { "Skipping ##{name} because `rbs test` calls it to run hooks..." }
+              elsif !set.include?(name) && (
                   name == :initialize ||
                   klass.instance_methods(false).include?(name) ||
                   klass.private_instance_methods(false).include?(name))
@@ -131,8 +133,81 @@ module RBS
           builder.env
         end
 
-        def check
-          @check ||= TypeCheck.new(self_class: self_class, builder: builder, sample_size: sample_size, unchecked_classes: unchecked_classes)
+        def receiver_context(receiver)
+          case kind
+          when :instance
+            if extended_call?(receiver)
+              TypeCheck::SingletonContext.of(receiver)
+            else
+              TypeCheck::InstanceContext.of(receiver)
+            end
+          when :singleton
+            TypeCheck::SingletonContext.of(receiver)
+          else
+            raise
+          end
+        end
+
+        def extended_call?(receiver)
+          Test.call(receiver, IS_AP, Module) && !(Test.call(receiver, CLASS) <= self_class)
+        end
+
+        # A subclass may declare another type of the hooked method, like `File.open` running `IO.open`
+        def method_definition(receiver, method_name)
+          default = [definition.methods[method_name], self_class]
+
+          # Another owner means the call comes from `super` in an override
+          resolved = begin
+            Test.call(receiver, METHOD, method_name)
+          rescue StandardError
+            nil
+          end
+          return default unless resolved && resolved.owner.equal?(self_class)
+
+          singleton = kind == :singleton || extended_call?(receiver)
+          klass = singleton ? Test.call(receiver, SINGLETON_CLASS) : Test.call(receiver, CLASS)
+
+          while klass && !klass.equal?(self_class) && klass <= self_class
+            if type_name = signature_type_name(singleton ? klass.attached_object : klass)
+              if (definition = definition_of(type_name, singleton)) && (method = definition.methods[method_name]) && method.implemented_in == type_name
+                return [method, klass]
+              end
+            end
+
+            klass = klass.superclass
+          end
+
+          default
+        end
+
+        def signature_type_name(mod)
+          name = MODULE_NAME.bind_call(mod) or return
+          type_name = TypeName.parse("::#{name}") rescue nil
+          type_name if type_name && env.module_name?(type_name)
+        end
+
+        # `DefinitionBuilder` doesn't cache errors, so remember them not to build and log on every call
+        def definition_of(type_name, singleton)
+          @broken_definitions ||= Set[]
+          return if @broken_definitions.include?([type_name, singleton])
+
+          singleton ? builder.build_singleton(type_name) : builder.build_instance(type_name)
+        rescue BaseError => exn
+          @broken_definitions << [type_name, singleton]
+          RBS.logger.warn { "Using the signature of `#{self_class}` for `#{type_name}`, which has an error: #{exn.message}" }
+          nil
+        end
+
+        def check(receiver, owner = self_class)
+          TypeCheck.new(
+            context: receiver_context(receiver),
+            owner: owner,
+            builder: builder,
+            sample_size: sample_size,
+            unchecked_classes: unchecked_classes,
+            # The values are the program's, which uses them after the check
+            iterate_enumerators: false
+          )
         end
 
         def format_method_name(name)
@@ -146,10 +221,12 @@ module RBS
 
         def call(receiver, trace)
           method_name = trace.method_name
-          method = definition.methods[method_name]
-          if method
-            RBS.logger.debug { "Type checking `#{self_class}#{format_method_name(method_name)}`..."}
-            errors = check.overloaded_call(method, method_name, trace, errors: [])
+          method, owner = method_definition(receiver, method_name)
+          if method&.annotations&.any? {|a| a.string == "rbs:test:skip" }
+            RBS.logger.debug { "Skipping `#{owner}#{format_method_name(method_name)}` because of `rbs:test:skip`" }
+          elsif method
+            RBS.logger.debug { "Type checking `#{owner}#{format_method_name(method_name)}`..."}
+            errors = check(receiver, owner).overloaded_call(method, method_name, trace, errors: [])
 
             if errors.empty?
               RBS.logger.debug { "No type error detected 👏" }
