@@ -534,6 +534,14 @@ module Process
   # <code>:CLOCK_PROCESS_CPUTIME_ID</code>, and
   # <code>:CLOCK_THREAD_CPUTIME_ID</code> are optional.
   #
+  # <code>:CLOCK_THREAD_CPUTIME_ID</code> measures the native thread that reads
+  # it, not the Ruby thread.  Under the M:N thread scheduler (see
+  # `RUBY_MN_THREADS`) a Ruby thread can move between native threads, so two reads
+  # taken from one Ruby thread may come from different native threads, and the
+  # later read can be smaller than the earlier one.  To measure elapsed time
+  # there, use <code>:CLOCK_PROCESS_CPUTIME_ID</code> or
+  # <code>:CLOCK_MONOTONIC</code>.
+  #
   # Certain emulations are used when the given `clock_id` is not supported
   # directly:
   #
@@ -1546,6 +1554,8 @@ module Process
   # *   Frees all empty heap pages and increments the allocatable pages counter by
   #     the number of pages freed.
   # *   Invoke `malloc_trim` if available to free empty malloc pages.
+  # *   Eagerly loads the `error_highlight`, `did_you_mean`, and `syntax_suggest`
+  #     gems, which are otherwise loaded lazily on the first error display.
   #
   def self.warmup: () -> bool
 end
@@ -1901,19 +1911,17 @@ class Process::Status < Object
   # pid or nil); see Process.wait for the values of `pid` and `flags`.
   #
   # If there are child processes, waits for a child process to exit and returns a
-  # Process::Status object containing information on that process; sets
-  # thread-local variable <code>$?</code>:
+  # Process::Status object containing information on that process. Unlike
+  # Process.wait, this method does not set thread-local variable <code>$?</code>:
   #
   #     Process.spawn('cat /nop') # => 1155880
   #     Process::Status.wait      # => #<Process::Status: pid 1155880 exit 1>
-  #     $?                        # => #<Process::Status: pid 1155508 exit 1>
+  #     $?                        # => nil # Not set.
   #
   # If there is no child process, returns an "empty" Process::Status object that
-  # does not represent an actual process; does not set thread-local variable
-  # <code>$?</code>:
+  # does not represent an actual process:
   #
   #     Process::Status.wait # => #<Process::Status: pid -1 exit 0>
-  #     $?                   # => #<Process::Status: pid 1155508 exit 1> # Unchanged.
   #
   # May invoke the scheduler hook Fiber::Scheduler#process_wait.
   #

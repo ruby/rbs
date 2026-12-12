@@ -1,3 +1,6 @@
+# <!-- rdoc-file=prism_init.c -->
+# for RDoc; Ruby::Prism is defined by lib/ruby/prism.rb via autoload
+#
 # <!-- rdoc-file=version.c -->
 # The [Ruby](rdoc-ref:Ruby) module that contains portable information among
 # implementations.

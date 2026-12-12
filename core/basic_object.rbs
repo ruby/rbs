@@ -84,13 +84,18 @@ class BasicObject
 
   # <!--
   #   rdoc-file=object.c
-  #   - obj == other        -> true or false
-  #   - obj.equal?(other)   -> true or false
-  #   - obj.eql?(other)     -> true or false
+  #   - self == other -> true or false
+  #   - equal?(other) -> true or false
+  #   - eql?(other) -> true or false
   # -->
-  # Equality --- At the Object level, #== returns `true` only if `obj` and `other`
-  # are the same object.  Typically, this method is overridden in descendant
-  # classes to provide class-specific meaning.
+  # Returns whether `self` and `other` are the same object:
+  #
+  #     object = Object.new
+  #     object == object     # => true
+  #     object == Object.new # => false
+  #
+  # Here in class Object, #==, #equal?, and #eql? are the same method. A subclass
+  # may override #== to provide class-specific meaning.
   #
   # Unlike #==, the #equal? method should never be overridden by subclasses as it
   # is used to determine object identity (that is, <code>a.equal?(b)</code> if and
@@ -170,9 +175,14 @@ class BasicObject
   def __send__: (interned name, *untyped, **untyped) ?{ (?) -> untyped } -> untyped
 
   # <!-- rdoc-file=object.c -->
-  # Equality --- At the Object level, #== returns `true` only if `obj` and `other`
-  # are the same object.  Typically, this method is overridden in descendant
-  # classes to provide class-specific meaning.
+  # Returns whether `self` and `other` are the same object:
+  #
+  #     object = Object.new
+  #     object == object     # => true
+  #     object == Object.new # => false
+  #
+  # Here in class Object, #==, #equal?, and #eql? are the same method. A subclass
+  # may override #== to provide class-specific meaning.
   #
   # Unlike #==, the #equal? method should never be overridden by subclasses as it
   # is used to determine object identity (that is, <code>a.equal?(b)</code> if and

@@ -93,19 +93,26 @@ module Comparable : _WithSpaceshipOperator
 
   # <!--
   #   rdoc-file=compar.c
-  #   - obj > other    -> true or false
+  #   - self > other -> true or false
   # -->
-  # Compares two objects based on the receiver's <code><=></code> method,
-  # returning true if it returns a value greater than 0.
+  # Returns whether `self` is "greater than" `other`; equivalent to <code>(self
+  # <=> other) > 0</code>:
+  #
+  #     'foo' > 'foo'  # => false
+  #     'food' > 'foo' # => true
   #
   def >: (untyped other) -> bool
 
   # <!--
   #   rdoc-file=compar.c
-  #   - obj >= other    -> true or false
+  #   - self >= other -> true or false
   # -->
-  # Compares two objects based on the receiver's <code><=></code> method,
-  # returning true if it returns a value greater than or equal to 0.
+  # Returns whether `self` is "greater than or equal to" `other`; equivalent to
+  # <code>(self <=> other) >= 0</code>:
+  #
+  #     'food' >= 'foo'  # => true
+  #     'foo'  >= 'foo'  # => true
+  #     'foo'  >= 'food' # => false
   #
   def >=: (untyped other) -> bool
 
@@ -125,47 +132,77 @@ module Comparable : _WithSpaceshipOperator
 
   # <!--
   #   rdoc-file=compar.c
-  #   - obj.clamp(min, max) ->  obj
-  #   - obj.clamp(range)    ->  obj
+  #   - clamp(min, max) -> min, max, or self
+  #   - clamp(range) -> range.begin, range.end, or self
   # -->
-  # In <code>(min, max)</code> form, returns *min* if *obj* <code><=></code> *min*
-  # is less than zero, *max* if *obj* <code><=></code> *max* is greater than zero,
-  # and *obj* otherwise.
+  # Returns an object of the same type as `self`.
+  # With non-`nil` arguments `min` and `max` given, returns:
+  # *   `min`, if <code>self <= min</code>.
+  # *   `max`, if <code>self >= max</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     0.clamp(0, 9)   # => 0
+  # -1.clamp(0, 9)  # => 0
+  # 9.clamp(0, 9)   # => 9
+  # 10.clamp(0, 9)  # => 9
+  # 5.clamp(0, 9)   # => 5
   #
-  #     12.clamp(0, 100)         #=> 12
-  #     523.clamp(0, 100)        #=> 100
-  #     -3.123.clamp(0, 100)     #=> 0
+  # With `nil` argument `min` given and non-`nil` argument `max` given, returns:
+  # *   `max`, if <code>self >= max</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     9.clamp(nil, 9)  # => 9
+  # 10.clamp(nil, 9) # => 9
+  # 0.clamp(nil, 9)  # => 0
   #
-  #     'd'.clamp('a', 'f')      #=> 'd'
-  #     'z'.clamp('a', 'f')      #=> 'f'
+  # With non-`nil` argument `min` and`nil` argument `max` given, returns:
+  # *   `min`, if <code>self <= min</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     0.clamp(0, nil)  # => 0
+  # -1.clamp(0, nil) # => 0
+  # 1.clamp(0, nil)  # => 1
   #
-  # If *min* is `nil`, it is considered smaller than *obj*, and if *max* is `nil`,
-  # it is considered greater than *obj*.
+  # With `nil` arguments `min` and `max` given, returns `self`:
+  #     0.clamp(nil, nil) # => 0
+  # 0.clamp(nil, nil) # => 0
   #
-  #     -20.clamp(0, nil)           #=> 0
-  #     523.clamp(nil, 100)         #=> 100
+  # In all cases above, raises ArgumentError if comparison fails.
+  # With [bounded range](rdoc-ref:Range@Bounded+Ranges) `range` given, returns:
+  # *   <code>range.begin</code>, if <code>self <= range.begin</code>.
+  # *   <code>range.end</code>, if <code>self >= range.end</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     0.clamp(0..9)  # => 0
+  # -1.clamp(0..9) # => 0
+  # 9.clamp(0..9)  # => 9
+  # 10.clamp(0..9) # => 9
+  # 5.clamp(0..9)  # => 5
+  # 5.clamp(0...9) # Raises ArgumentError:cannot clamp with an exclusive range.
   #
-  # In <code>(range)</code> form, returns <em>range.begin</em> if *obj*
-  # <code><=></code> <em>range.begin</em> is less than zero, <em>range.end</em> if
-  # *obj* <code><=></code> <em>range.end</em> is greater than zero, and *obj*
-  # otherwise.
+  # With [beginless range](rdoc-ref:Range@Beginless+Ranges) `range` given,
+  # returns:
+  # *   <code>range.end</code>, if <code>self >= range.end</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     9.clamp(nil..9)    # => 9
+  # 10.clamp(nil..9)    # => 9
+  # 0.clamp(nil..9)    # => 0
+  # 0.clamp(nil...9) # Raises ArgumentError: cannot clamp with an exclusive range.
   #
-  #     12.clamp(0..100)         #=> 12
-  #     523.clamp(0..100)        #=> 100
-  #     -3.123.clamp(0..100)     #=> 0
+  # With [endless range](rdoc-ref:Range@Endless+Ranges) `range` given, returns:
+  # *   <code>range.begin</code>, if <code>self <= range.begin</code>.
+  # *   `self`, otherwise.
+  # Examples:
+  #     0.clamp(0..nil)  # => 0
+  # -1.clamp(0..nil) # => 0
+  # 1.clamp(0..nil)  # => 1
+  # 1.clamp(0...nil) # => 1
   #
-  #     'd'.clamp('a'..'f')      #=> 'd'
-  #     'z'.clamp('a'..'f')      #=> 'f'
-  #
-  # If <em>range.begin</em> is `nil`, it is considered smaller than *obj*, and if
-  # <em>range.end</em> is `nil`, it is considered greater than *obj*.
-  #
-  #     -20.clamp(0..)           #=> 0
-  #     523.clamp(..100)         #=> 100
-  #
-  # When <em>range.end</em> is excluded and not `nil`, an exception is raised.
-  #
-  #     100.clamp(0...100)       # ArgumentError
+  # With [unbounded range](rdoc-ref:Range@Unbounded+Ranges) `range` given, returns
+  # `self`:
+  #     0.clamp(nil..nil)  # => 0
+  # 0.clamp(nil...nil) # => 0
   #
   def clamp: [A, B] (A min, B max) -> (self | A | B)
            | [A] (Range[A]) -> (self | A)

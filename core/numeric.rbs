@@ -74,8 +74,8 @@
 #
 # First, what's elsewhere. Class Numeric:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Comparable](rdoc-ref:Comparable@Whats+Here).
 #
 # Here, class Numeric provides methods for:
 #
@@ -660,7 +660,7 @@ class Numeric
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - round(digits = 0) -> integer or float
+  #   - round(digits = 0, half: :up) -> integer or float
   # -->
   # Returns `self` rounded to the nearest value with a precision of `digits`
   # decimal digits.

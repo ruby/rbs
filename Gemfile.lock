@@ -22,7 +22,7 @@ GIT
 PATH
   remote: .
   specs:
-    rbs (4.3.0)
+    rbs (4.4.0.dev)
       logger
       prism (>= 1.6.0)
       tsort
@@ -200,4 +200,4 @@ DEPENDENCIES
   timeout
 
 BUNDLED WITH
-  4.0.1
+  4.1.2

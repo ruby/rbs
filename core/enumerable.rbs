@@ -38,6 +38,7 @@
 # <em>Leading, trailing, or all elements</em>:
 #
 # *   #to_a (aliased as #entries): Returns all elements.
+# *   #to_set: Returns a Set containing all elements.
 # *   #first: Returns the first element or leading elements.
 # *   #take: Returns a specified number of leading elements.
 # *   #drop: Returns a specified number of trailing elements.
@@ -217,7 +218,7 @@
 #     end
 #
 # The result of the size function should represent the number of iterations
-# (i.e., the number of times Enumerator::Yielder#yield is called). In the above
+# (i.e., the number of times you yield to the block argument). In the above
 # example, the block calls #yield three times, and the size function, +-> { 3
 # }+, returns 3 accordingly. The result of the size function can be an integer,
 # <code>Float::INFINITY</code>, or `nil`. An integer means the exact number of
@@ -949,7 +950,7 @@ module Enumerable[unchecked out E] : _Each[E]
   #     end
   #
   #     position = "nnneesw".chars.reduce(Turtle.new, :move)
-  #     position  #=>> #<Turtle:0x00000001052f4698 @y=2, @x=1>
+  #     position  #=> #<Turtle:0x00000001052f4698 @y=2, @x=1>
   #
   # <strong>Third Shortcut: Reducer With no Initial Value</strong>
   #
@@ -1545,13 +1546,13 @@ module Enumerable[unchecked out E] : _Each[E]
   # When `self` consists of 2-element arrays, returns a hash each of whose entries
   # is the key-value pair formed from one of those arrays:
   #
-  #     [[:foo, 0], [:bar, 1], [:baz, 2]].to_h # => {:foo=>0, :bar=>1, :baz=>2}
+  #     [[:foo, 0], [:bar, 1], [:baz, 2]].to_h # => {foo: 0, bar: 1, baz: 2}
   #
   # When a block is given, the block is called with each element of `self`; the
   # block should return a 2-element array which becomes a key-value pair in the
   # returned hash:
   #
-  #     (0..3).to_h {|i| [i, i ** 2]} # => {0=>0, 1=>1, 2=>4, 3=>9}
+  #     (0..3).to_h {|i| [i, i ** 2]} # => {0 => 0, 1 => 1, 2 => 4, 3 => 9}
   #
   # Raises an exception if an element of `self` is not a 2-element array, and a
   # block is not passed.
@@ -1790,7 +1791,7 @@ module Enumerable[unchecked out E] : _Each[E]
   #     end
   #
   #     position = "nnneesw".chars.reduce(Turtle.new, :move)
-  #     position  #=>> #<Turtle:0x00000001052f4698 @y=2, @x=1>
+  #     position  #=> #<Turtle:0x00000001052f4698 @y=2, @x=1>
   #
   # <strong>Third Shortcut: Reducer With no Initial Value</strong>
   #

@@ -39,7 +39,7 @@ class Time
 
   # <!--
   #   rdoc-file=lib/time.rb
-  #   - parse(date, now=self.now) { |year| ... }
+  #   - parse(date, now=self.now, zone: nil) { |year| ... }
   # -->
   # Takes a string representation of a Time and attempts to parse it using a
   # heuristic.
@@ -127,6 +127,9 @@ class Time
   # <code>Time.local(year, 7, 1).zone</code>. If the extracted time zone
   # abbreviation does not match any of them, it is ignored and the given time is
   # regarded as a local time.
+  #
+  # A `zone` argument can be provided to specify the zone for the given `date`, if
+  # the `date` does not include a time zone or offset.
   #
   # ArgumentError is raised if Date._parse cannot extract information from `date`
   # or if the Time class cannot represent specified date.
@@ -323,7 +326,7 @@ class Time
   #     require 'time'
   #
   #     Time.rfc2822("Wed, 05 Oct 2011 22:26:12 -0400")
-  #     #=> 2010-10-05 22:26:12 -0400
+  #     #=> 2011-10-05 22:26:12 -0400
   #
   # You must require 'time' to use this method.
   #

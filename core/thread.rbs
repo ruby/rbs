@@ -264,7 +264,7 @@ class Thread < Object
   #   - thr[sym] = obj   -> obj
   # -->
   # Attribute Assignment---Sets or creates the value of a fiber-local variable,
-  # using either a symbol or a string.
+  # using either a symbol or a string. Assigning `nil` deletes the variable.
   #
   # See also Thread#[].
   #
@@ -774,7 +774,7 @@ class Thread < Object
   # -->
   # Sets a thread local with `key` to `value`.  Note that these are local to
   # threads, and not to fibers.  Please see Thread#thread_variable_get and
-  # Thread#[] for more information.
+  # Thread#[] for more information. Assigning `nil` deletes the variable.
   #
   def thread_variable_set: (untyped key, untyped value) -> untyped
 
@@ -1437,7 +1437,7 @@ class Thread::Backtrace::Location
   def path: () -> String?
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # ConditionVariable objects augment class Mutex. Using condition variables, it
 # is possible to suspend while in the middle of a critical section until a
 # condition is met, such as a resource becomes available.
@@ -1547,7 +1547,7 @@ class Thread::ConditionVariable < Object
   def wait: (Thread::Mutex mutex, ?Time::_Timeout? timeout) -> Integer?
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # Thread::Mutex implements a simple semaphore that can be used to coordinate
 # access to shared data from multiple concurrent threads.
 #
@@ -1638,7 +1638,7 @@ class Thread::Mutex < Object
   def unlock: () -> self
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # The Thread::Queue class implements multi-producer, multi-consumer queues.  It
 # is especially useful in threaded programming when information must be
 # exchanged safely between multiple threads. The Thread::Queue class implements
@@ -1670,13 +1670,10 @@ end
 #     consumer.join
 #
 class Thread::Queue[E = untyped] < Object
-  # <!-- rdoc-file=thread_sync.c -->
-  # Pushes the given `object` to the queue.
-  #
   alias << push
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - clear()
   # -->
   # Removes all objects from the queue.
@@ -1684,7 +1681,7 @@ class Thread::Queue[E = untyped] < Object
   def clear: () -> void
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - close
   # -->
   # Closes the queue. A closed queue cannot be re-opened.
@@ -1718,7 +1715,7 @@ class Thread::Queue[E = untyped] < Object
   def close: () -> self
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - closed?
   # -->
   # Returns `true` if the queue is closed.
@@ -1733,7 +1730,7 @@ class Thread::Queue[E = untyped] < Object
   alias deq pop
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - empty?
   # -->
   # Returns `true` if the queue is empty.
@@ -1746,7 +1743,7 @@ class Thread::Queue[E = untyped] < Object
   alias enq push
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - freeze
   # -->
   # The queue can't be frozen, so this method raises an exception:
@@ -1755,7 +1752,7 @@ class Thread::Queue[E = untyped] < Object
   def freeze: () -> bot
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - length
   #   - size
   # -->
@@ -1764,8 +1761,8 @@ class Thread::Queue[E = untyped] < Object
   def length: () -> Integer
 
   # <!--
-  #   rdoc-file=thread_sync.c
-  #   - num_waiting()
+  #   rdoc-file=thread_sync.rb
+  #   - num_waiting
   # -->
   # Returns the number of threads waiting on the queue.
   #
@@ -1787,7 +1784,7 @@ class Thread::Queue[E = untyped] < Object
   def pop: (?boolish non_block, ?timeout: _ToF?) -> E?
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - push(object)
   #   - enq(object)
   #   - <<(object)
@@ -1809,7 +1806,7 @@ class Thread::Queue[E = untyped] < Object
   alias size length
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # This class represents queues of specified size capacity.  The push operation
 # may be blocked if the capacity is full.
 #
@@ -1835,7 +1832,7 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
   def freeze: () -> bot
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - new(max)
   # -->
   # Creates a fixed-length queue with a maximum size of `max`.
@@ -1843,7 +1840,7 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
   def initialize: (int max) -> void
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - max()
   # -->
   # Returns the maximum size of the queue.
@@ -1851,7 +1848,7 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
   def max: () -> Integer
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - max=(number)
   # -->
   # Sets the maximum size of the queue to the given `number`.

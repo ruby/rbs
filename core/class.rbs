@@ -117,6 +117,9 @@ class Class < Module
   #
   # Raises an TypeError if the class is not a singleton class.
   #
+  # Raises a Ractor::IsolationError if the attached object is not shareable and
+  # belongs to another Ractor.
+  #
   #     class Foo; end
   #
   #     Foo.singleton_class.attached_object        #=> Foo

@@ -1,8 +1,22 @@
 %a{annotate:rdoc:skip}
 class IO
   # <!-- rdoc-file=io_buffer.c -->
-  # IO::Buffer is a efficient zero-copy buffer for input/output. There are typical
-  # use cases:
+  # IO::Buffer is the common byte-view interface. Its concrete subclasses are
+  # IO::Buffer::Storage, which manages backing storage, and IO::Buffer::Slice,
+  # which represents a parent-relative view. Both are IO::Buffer instances.
+  #
+  # IO::Buffer.new, IO::Buffer.for, and IO::Buffer.map create Storage objects. The
+  # abstract base itself cannot be allocated directly. Each factory creates one
+  # storage-bearing object, with no additional view needed for byte access.
+  #
+  # Storage#resize may reallocate; Storage#free and Storage#transfer manage the
+  # backing storage. Slice#resize and Slice#advance only change a view, and Slice
+  # never acquires its own storage. Duplicating Storage copies its bytes;
+  # duplicating a Slice copies its range and source reference without copying
+  # bytes.
+  #
+  # IO::Buffer is an efficient zero-copy buffer for input/output. There are
+  # typical use cases:
   #
   # *   Create an empty buffer with ::new, fill it with buffer using #copy or
   #     #set_value, #set_string, get buffer with #get_string or write it directly
@@ -21,6 +35,15 @@ class IO
   # The class is meant to be an utility for implementing more high-level
   # mechanisms like Fiber::Scheduler#io_read and Fiber::Scheduler#io_write and
   # parsing binary protocols.
+  #
+  # ## MemoryView Support
+  #
+  # IO::Buffer supports the C-level MemoryView protocol, so C extensions can use
+  # +rb_memory_view_get()+ to access the buffer's memory directly (zero-copy) as a
+  # 1-dimensional contiguous array of bytes. The memory view is writable if the
+  # buffer is not #readonly? and `RUBY_MEMORY_VIEW_WRITABLE` is specified.
+  #
+  # While a MemoryView is exported, the buffer is locked.
   #
   # ## Examples of Usage
   #
@@ -93,14 +116,14 @@ class IO
     #   - IO::Buffer.for(string) -> readonly io_buffer
     #   - IO::Buffer.for(string) {|io_buffer| ... read/write io_buffer ...}
     # -->
-    # Creates a zero-copy IO::Buffer from the given string's memory. Without a block
-    # a frozen internal copy of the string is created efficiently and used as the
-    # buffer source. When a block is provided, the buffer is associated directly
-    # with the string's internal buffer and updating the buffer will update the
-    # string.
+    # Creates a zero-copy IO::Buffer from the given string's memory. Without a
+    # block, a frozen snapshot of the string is used as the buffer source, so later
+    # changes to the original string do not affect the buffer. When a block is
+    # provided, the buffer is associated directly with the string's internal buffer
+    # and updating the buffer will update the string.
     #
-    # Until #free is invoked on the buffer, either explicitly or via the garbage
-    # collector, the source string will be locked and cannot be modified.
+    # In the block form, the string is locked and cannot be modified while the block
+    # is executing.
     #
     # If the string is frozen, it will create a read-only buffer which cannot be
     # modified. If the string is shared, it may trigger a copy-on-write when using
@@ -134,12 +157,19 @@ class IO
     # Create an IO::Buffer for reading from `file` by memory-mapping the file.
     # `file` should be a `File` instance, opened for reading or reading and writing.
     #
-    # Optional `size` and `offset` of mapping can be specified. Trying to map an
-    # empty file or specify `size` of 0 will raise an error. Valid values for
-    # `offset` are system-dependent.
+    # Optional `size` and `offset` of mapping can be specified. The `offset` must be
+    # a multiple of IO::Buffer::MAP_ALIGNMENT. The `size` does not need to be
+    # aligned. Trying to map an empty file or specify `size` of 0 will raise an
+    # error.
     #
     # By default, the buffer is writable and expects the file to be writable. It is
     # also shared, so several processes can use the same mapping.
+    #
+    # The mapping mode may be explicitly selected with IO::Buffer::SHARED or
+    # IO::Buffer::PRIVATE, but the two flags are mutually exclusive.
+    # IO::Buffer::MAPPED is accepted but redundant because this method always
+    # creates a mapped buffer. IO::Buffer::INTERNAL and IO::Buffer::EXTERNAL cannot
+    # be specified.
     #
     # You can pass IO::Buffer::READONLY in `flags` argument to make a read-only
     # buffer; this allows to work with files opened only for reading. Specifying
@@ -211,17 +241,25 @@ class IO
     #
     #     IO::Buffer.for("1234567890") & IO::Buffer.for("\xFF\x00\x00\xFF")
     #     # =>
-    #     # #<IO::Buffer 0x00005589b2758480+4 INTERNAL>
+    #     # #<IO::Buffer 0x00005589b2758480+10 INTERNAL>
     #     # 0x00000000  31 00 00 34 35 00 00 38 39 00                   1..45..89.
     #
     def &: (Buffer mask) -> Buffer
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - <=>(other) -> true or false
+    #   - <=>(other) -> integer
     # -->
-    # Buffers are compared by size and exact contents of the memory they are
-    # referencing using `memcmp`.
+    # Returns a negative integer, zero, or a positive integer if the receiver is
+    # less than, equal to, or greater than `other`, respectively.
+    #
+    # Buffers are compared by size first, and if the sizes are equal, by the exact
+    # contents of the memory they are referencing using `memcmp`. Only the sign of
+    # the returned integer is meaningful; the result of `memcmp` is returned as is.
+    #
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("abc") # => 0
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("ab")  # => 1
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("abd") # => -1
     #
     def <=>: (Buffer) -> Integer
 
@@ -257,7 +295,7 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - ~source -> io_buffer
     # -->
-    # Generate a new buffer the same size as the source by applying the binary NOT
+    # Generate a new buffer the same size as the source by applying the unary NOT
     # operation to the source.
     #
     #     ~IO::Buffer.for("1234567890")
@@ -432,9 +470,11 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - empty? -> true or false
     # -->
-    # If the buffer has 0 size: it is created by ::new with size 0, or with ::for
-    # from an empty string. (Note that empty files can't be mapped, so the buffer
-    # created with ::map will never be empty.)
+    # Returns whether the buffer has zero size.
+    #
+    # A buffer can be empty but have a non-null address, for example a zero-sized
+    # slice or a buffer created with ::for from an empty string. Therefore #empty?
+    # does not imply #null?.
     #
     def empty?: () -> bool
 
@@ -563,10 +603,13 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - hexdump([offset, [length, [width]]]) -> string
+    #   - hexdump([offset, [length, [width]]]) -> string or nil
     # -->
     # Returns a human-readable string representation of the buffer. The exact format
     # is subject to change.
+    #
+    # Returns `nil` if the buffer does not reference any memory, that is, if #null?
+    # returns `true` (for example after #free or #transfer).
     #
     #     buffer = IO::Buffer.for("Hello World")
     #     puts buffer.hexdump
@@ -618,15 +661,14 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - locked { ... }
     # -->
-    # Allows to process a buffer in exclusive way, for concurrency-safety. While the
-    # block is performed, the buffer is considered locked, and no other code can
-    # enter the lock. Also, locked buffer can't be changed with #resize or #free.
+    # Prevents the buffer or its buffer source from being moved or freed while the
+    # block is executing. Locks are nested and shared with slices backed by the same
+    # buffer source. The source remains locked until every nested lock has been
+    # released.
     #
-    # The following operations acquire a lock: #resize, #free.
-    #
-    # Locking is not thread safe. It is designed as a safety net around non-blocking
-    # system calls. You can only share a buffer between threads with appropriate
-    # synchronisation techniques.
+    # Locking protects allocation lifetime; it does not serialize access to the
+    # bytes. Code that shares mutable buffer contents between threads must still use
+    # appropriate synchronization.
     #
     #     buffer = IO::Buffer.new(4)
     #     buffer.locked? #=> false
@@ -638,9 +680,8 @@ class IO
     #     end
     #
     #     Fiber.schedule do
-    #       # in `locked': Buffer already locked! (IO::Buffer::LockedError)
     #       buffer.locked do
-    #         buffer.set_string("test", 0)
+    #         buffer.set_string("test", 0) # Nested locking is allowed.
     #       end
     #     end
     #
@@ -650,12 +691,11 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - locked? -> true or false
     # -->
-    # If the buffer is *locked*, meaning it is inside #locked block execution.
-    # Locked buffer can't be resized or freed, and another lock can't be acquired on
-    # it.
+    # If the buffer is *locked*, its underlying allocation cannot be resized, freed
+    # or transferred. Locks are shared with slices and may be nested.
     #
-    # Locking is not thread safe, but is a semantic used to ensure buffers don't
-    # move while being used by a system call.
+    # Locking is a lifetime mechanism used to ensure buffers don't move while being
+    # used by a system call or other native operation.
     #
     #     buffer.locked do
     #       buffer.write(io) # theoretical system call interface
@@ -682,8 +722,11 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - null? -> true or false
     # -->
-    # If the buffer was freed with #free, transferred with #transfer, or was never
-    # allocated in the first place.
+    # Returns whether the buffer has no recorded base address.
+    #
+    # A buffer is null if it was freed with #free, transferred with #transfer, or
+    # was never allocated in the first place. A zero-sized buffer or slice may have
+    # a non-null address, so #null? and #empty? are distinct properties.
     #
     #     buffer = IO::Buffer.new(0)
     #     buffer.null? #=> true
@@ -699,7 +742,7 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - source.not! -> io_buffer
     # -->
-    # Modify the source buffer in place by applying the binary NOT operation to the
+    # Modify the source buffer in place by applying the unary NOT operation to the
     # source.
     #
     #     source = IO::Buffer.for("1234567890").dup # Make a read/write copy.
@@ -735,19 +778,16 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - pread(io, from, [length, [offset]]) -> read length or -errno
+    #   - pread(io, from, [offset, [length]]) -> read length or -errno
     # -->
-    # Read at least `length` bytes from the `io` starting at the specified `from`
-    # position, into the buffer starting at `offset`. If an error occurs, return
+    # Perform one read operation of at most `length` bytes from `io` at `from` into
+    # the buffer starting at `offset`. A short read is a normal result and the IO's
+    # current position is not modified. If an error occurs, return
     # <code>-errno</code>.
     #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `pread` operation will occur.
-    #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     IO::Buffer.for('test') do |buffer|
     #       p buffer
@@ -794,25 +834,22 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - pwrite(io, from, [length, [offset]]) -> written length or -errno
+    #   - pwrite(io, from, [offset, [length]]) -> written length or -errno
     # -->
-    # Write at least `length` bytes from the buffer starting at `offset`, into the
-    # `io` starting at the specified `from` position. If an error occurs, return
+    # Perform one write operation of at most `length` bytes to `io` at `from` from
+    # the buffer starting at `offset`. A short write is a normal result and the IO's
+    # current position is not modified. If an error occurs, return
     # <code>-errno</code>.
     #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `pwrite` operation will occur.
-    #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     # If the `from` position is beyond the end of the file, the gap will be filled
     # with null (0 value) bytes.
     #
     #     out = File.open('output.txt', File::RDWR) # open for read/write, no truncation
-    #     IO::Buffer.for('1234567').pwrite(out, 2, 3, 1)
+    #     IO::Buffer.for('1234567').pwrite(out, 2, 1, 3)
     #
     # This leads to `234` (3 bytes, starting from position 1) being written into
     # <code>output.txt</code>, starting from file position 2.
@@ -821,25 +858,22 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - read(io, [length, [offset]]) -> read length or -errno
+    #   - read(io, [offset, [length]]) -> read length or -errno
     # -->
-    # Read at least `length` bytes from the `io`, into the buffer starting at
-    # `offset`. If an error occurs, return <code>-errno</code>.
-    #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `read` operation will occur.
+    # Perform one read operation of at most `length` bytes from `io` into the buffer
+    # starting at `offset`. A short read is a normal result. If an error occurs,
+    # return <code>-errno</code>.
     #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     IO::Buffer.for('test') do |buffer|
     #       p buffer
     #       # =>
     #       # <IO::Buffer 0x00007fca40087c38+4 SLICE>
     #       # 0x00000000  74 65 73 74         test
-    #       buffer.read(File.open('/dev/urandom', 'rb'), 2)
+    #       buffer.read(File.open('/dev/urandom', 'rb'), 0, 2)
     #       p buffer
     #       # =>
     #       # <IO::Buffer 0x00007f3bc65f2a58+4 EXTERNAL SLICE>
@@ -855,7 +889,11 @@ class IO
     # If the buffer is *read only*, meaning the buffer cannot be modified using
     # #set_value, #set_string or #copy and similar.
     #
-    # Frozen strings and read-only files create read-only buffers.
+    # A buffer created by IO::Buffer.for without a block is read-only, as is one
+    # backed by a frozen string or a read-only file.
+    #
+    # A slice derives read-only access from its current source. Replacing the
+    # source's storage can therefore change the slice's read-only status.
     #
     def readonly?: () -> bool
 
@@ -909,7 +947,8 @@ class IO
     #   - set_value(type, offset, value) -> offset
     # -->
     # Write to a buffer a `value` of `type` at `offset`. `type` should be one of
-    # symbols described in #get_value.
+    # symbols described in #get_value. Returns the offset just after the written
+    # value.
     #
     #     buffer = IO::Buffer.new(8)
     #     # =>
@@ -917,7 +956,7 @@ class IO
     #     # 0x00000000  00 00 00 00 00 00 00 00
     #
     #     buffer.set_value(:U8, 1, 111)
-    #     # => 1
+    #     # => 2
     #
     #     buffer
     #     # =>
@@ -944,10 +983,12 @@ class IO
     # -->
     # Write `values` of `buffer_types` at `offset` to the buffer. `buffer_types`
     # should be an array of symbols as described in #get_value. `values` should be
-    # an array of values to write.
+    # an array of values to write. Returns the offset just after the last written
+    # value.
     #
     #     buffer = IO::Buffer.new(8)
     #     buffer.set_values([:U8, :U16], 0, [1, 2])
+    #     # => 3
     #     buffer
     #     # =>
     #     # #<IO::Buffer 0x696f717561746978+8 INTERNAL>
@@ -996,8 +1037,14 @@ class IO
     # Produce another IO::Buffer which is a slice (or view into) the current one
     # starting at `offset` bytes and going for `length` bytes.
     #
-    # The slicing happens without copying of memory, and the slice keeps being
-    # associated with the original buffer's source (string, or file), if any.
+    # Slicing does not copy memory. The slice retains `self` as its source and
+    # tracks a logical offset and length within that view. Nested slices retain
+    # their immediate parent rather than being flattened.
+    #
+    # A slice becomes invalid if its source is freed, transferred, resized so that
+    # the slice is outside its bounds, or otherwise invalidated. It becomes valid
+    # again if the source becomes valid and the range fits within it. Reallocating
+    # the underlying storage does not invalidate the slice.
     #
     # If the offset is not given, it will be zero. If the offset is negative, it
     # will raise an ArgumentError.
@@ -1079,10 +1126,18 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - valid? -> true or false
     # -->
-    # Returns whether the buffer buffer is accessible.
+    # A buffer without a source is always valid, including a null buffer. A
+    # source-backed buffer is valid when its offset and length fit within its
+    # source's current size.
     #
-    # A buffer becomes invalid if it is a slice of another buffer (or string) which
-    # has been freed or re-allocated at a different address.
+    # Relocating a source does not invalidate a source-backed buffer. Freeing,
+    # transferring, or shrinking the source can make it invalid; if the same source
+    # later grows to include the range again, the buffer becomes valid and refers to
+    # the current contents at its original offset.
+    #
+    # An empty source-backed range at offset zero can be valid even when its source
+    # has no storage. #valid?, #null? and #empty? describe distinct properties: a
+    # buffer can be valid, null, and empty at the same time.
     #
     def valid?: () -> bool
 
@@ -1102,21 +1157,18 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - write(io, [length, [offset]]) -> written length or -errno
+    #   - write(io, [offset, [length]]) -> written length or -errno
     # -->
-    # Write at least `length` bytes from the buffer starting at `offset`, into the
-    # `io`. If an error occurs, return <code>-errno</code>.
-    #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `write` operation will occur.
+    # Perform one write operation of at most `length` bytes to `io` from the buffer
+    # starting at `offset`. A short write is a normal result. If an error occurs,
+    # return <code>-errno</code>.
     #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     out = File.open('output.txt', 'wb')
-    #     IO::Buffer.for('1234567').write(out, 3)
+    #     IO::Buffer.for('1234567').write(out, 0, 3)
     #
     # This leads to `123` being written into <code>output.txt</code>
     #
@@ -1145,27 +1197,11 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - IO::Buffer.new([size = DEFAULT_SIZE, [flags = 0]]) -> io_buffer
+    #   - IO::Buffer.new([size, [flags]]) -> storage
     # -->
-    # Create a new zero-filled IO::Buffer of `size` bytes. By default, the buffer
-    # will be *internal*: directly allocated chunk of the memory. But if the
-    # requested `size` is more than OS-specific IO::Buffer::PAGE_SIZE, the buffer
-    # would be allocated using the virtual memory mechanism (anonymous `mmap` on
-    # Unix, `VirtualAlloc` on Windows). The behavior can be forced by passing
-    # IO::Buffer::MAPPED as a second parameter.
-    #
-    #     buffer = IO::Buffer.new(4)
-    #     # =>
-    #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
-    #     # 0x00000000  00 00 00 00                                     ....
-    #
-    #     buffer.get_string(0, 1) # => "\x00"
-    #
-    #     buffer.set_string("test")
-    #     buffer
-    #     # =>
-    #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
-    #     # 0x00000000  74 65 73 74                                     test
+    # Creates an IO::Buffer::Storage with the given size and flags. Buffer is the
+    # common byte-view interface; this factory creates one storage-bearing object,
+    # not a separate view and allocation. See IO::Buffer::Storage.new.
     #
     def initialize: (?Integer size, ?Integer flags) -> void
 

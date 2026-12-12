@@ -28,17 +28,16 @@ class Method
 
   # <!--
   #   rdoc-file=proc.c
-  #   - meth.eql?(other_meth)  -> true or false
-  #   - meth == other_meth  -> true or false
+  #   - self == other -> true or false
   # -->
-  # Two method objects are equal if they are bound to the same object and refer to
+  # Returns whether `self` and `other` are bound to the same object and refer to
   # the same method definition and the classes defining the methods are the same
   # class or module.
   #
   def ==: (untyped other) -> bool
 
   # <!-- rdoc-file=proc.c -->
-  # Two method objects are equal if they are bound to the same object and refer to
+  # Returns whether `self` and `other` are bound to the same object and refer to
   # the same method definition and the classes defining the methods are the same
   # class or module.
   #
@@ -124,11 +123,11 @@ class Method
 
   # <!--
   #   rdoc-file=proc.c
-  #   - meth.call(args, ...) -> obj
-  #   - meth[args, ...] -> obj
-  #   - method === obj -> result_of_method
+  #   - call(...) -> obj
+  #   - self[...] -> obj
+  #   - self === obj -> result_of_method
   # -->
-  # Invokes the *meth* with the specified arguments, returning the method's return
+  # Invokes `self` with the specified arguments, returning the method's return
   # value.
   #
   #     m = 12.method("+")
@@ -165,7 +164,7 @@ class Method
   def <<: (Proc::_Callable g) -> Proc
 
   # <!-- rdoc-file=proc.c -->
-  # Invokes the *meth* with the specified arguments, returning the method's return
+  # Invokes `self` with the specified arguments, returning the method's return
   # value.
   #
   #     m = 12.method("+")
@@ -202,7 +201,7 @@ class Method
   def >>: (Proc::_Callable g) -> Proc
 
   # <!-- rdoc-file=proc.c -->
-  # Invokes the *meth* with the specified arguments, returning the method's return
+  # Invokes `self` with the specified arguments, returning the method's return
   # value.
   #
   #     m = 12.method("+")
@@ -387,18 +386,18 @@ class Method
 
   # <!--
   #   rdoc-file=proc.c
-  #   - meth.source_location  -> [String, Integer, Integer, Integer, Integer]
+  #   - source_location -> location
   # -->
-  # Returns the location where the method was defined. The returned Array
-  # contains:
-  #     (1) the Ruby source filename
-  #     (2) the line number where the definition starts
-  #     (3) the column number where the definition starts
-  #     (4) the line number where the definition ends
-  #     (5) the column number where the definitions ends
+  # Returns a two-element array containing the Ruby source filename as a string
+  # and the line number integer where `self` is defined:
   #
-  # This method will return `nil` if the method was not defined in Ruby (i.e.
-  # native).
+  #     def greeting = "hello"
+  #     method(:greeting).source_location # => ["test.rb", 1]
+  #
+  # Returns nil if `self` is not a method defined in Ruby (i.e. defined using
+  # native code):
+  #
+  #     Kernel.method(:puts).source_location # => nil
   #
   def source_location: () -> [String, Integer]?
 

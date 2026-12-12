@@ -482,8 +482,8 @@ class Proc
 
   # <!--
   #   rdoc-file=proc.c
-  #   - prc == other -> true or false
-  #   - prc.eql?(other) -> true or false
+  #   - self == other -> true or false
+  #   - eql?(other) -> true or false
   # -->
   # Returns whether `self` and `other` were created from the same code block and
   # the same binding:
@@ -845,6 +845,10 @@ class Proc
   #   rdoc-file=proc.c
   #   - proc.ruby2_keywords -> proc
   # -->
+  # Deprecated: will be removed in Ruby 4.4.  Use explicit delegation
+  # (<code>*args, **kwargs</code>) instead; it works correctly on Ruby 3.0 and
+  # later.  See https://bugs.ruby-lang.org/issues/22205 for the schedule.
+  #
   # Marks the proc as passing keywords through a normal argument splat. This
   # should only be called on procs that accept an argument splat
   # (<code>*args</code>) but not explicit keywords or a keyword splat.  It marks
@@ -858,34 +862,14 @@ class Proc
   # This should only be used for procs that delegate keywords to another method,
   # and only for backwards compatibility with Ruby versions before 2.7.
   #
-  # This method will probably be removed at some point, as it exists only for
-  # backwards compatibility. As it does not exist in Ruby versions before 2.7,
-  # check that the proc responds to this method before calling it. Also, be aware
-  # that if this method is removed, the behavior of the proc will change so that
-  # it does not pass through keywords.
-  #
-  #     module Mod
-  #       foo = ->(meth, *args, &block) do
-  #         send(:"do_#{meth}", *args, &block)
-  #       end
-  #       foo.ruby2_keywords if foo.respond_to?(:ruby2_keywords)
-  #     end
-  #
   def ruby2_keywords: () -> self
 
   # <!--
   #   rdoc-file=proc.c
-  #   - prc.source_location  -> [String, Integer, Integer, Integer, Integer]
+  #   - prc.source_location  -> [String, Integer]
   # -->
-  # Returns the location where the Proc was defined. The returned Array contains:
-  #     (1) the Ruby source filename
-  #     (2) the line number where the definition starts
-  #     (3) the column number where the definition starts
-  #     (4) the line number where the definition ends
-  #     (5) the column number where the definitions ends
-  #
-  # This method will return `nil` if the Proc was not defined in Ruby (i.e.
-  # native).
+  # Returns the Ruby source filename and line number containing this proc or `nil`
+  # if this proc was not defined in Ruby (i.e. native).
   #
   def source_location: () -> [String, Integer]?
 
