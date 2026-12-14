@@ -839,6 +839,16 @@ class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
       key, :compare?, OpenSSL::PKey.read(key.public_to_pem)
   end
 
+  def test_decapsulate
+    omit "OpenSSL::PKey::PKey#decapsulate is not available" unless OpenSSL::PKey::PKey.method_defined?(:decapsulate)
+    omit "X25519 KEM requires OpenSSL 3.2" unless OpenSSL::TestUtils.openssl?(3, 2, 0)
+
+    key = OpenSSL::PKey.generate_key("X25519")
+    ciphertext, _ = key.encapsulate
+    assert_send_type "(String) -> String",
+      key, :decapsulate, ciphertext
+  end
+
   def test_decrypt
     key = OpenSSL::PKey::RSA.new(2048)
     assert_send_type "(String) -> String",
