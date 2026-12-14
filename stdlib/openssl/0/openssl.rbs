@@ -7371,6 +7371,16 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
+      #   - pkey.decapsulate(ciphertext) -> shared_secret
+      # -->
+      # Performs a key decapsulation operation using the private components of *pkey*.
+      #
+      # See also the man page EVP_PKEY_decapsulate(3).
+      #
+      def decapsulate: (String ciphertext) -> String
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_pkey.c
       #   - pkey.decrypt(data [, options]) -> string
       # -->
       # Performs a public key decryption operation using `pkey`.
