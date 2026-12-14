@@ -952,7 +952,7 @@ class IO
     #     # #<IO::Buffer 0x00007fc3d31e2d80+4 INTERNAL>
     #     # 0x00000000  74 6f 73 74                                     tost
     #
-    def slice: (?Integer? offset, ?Integer? length) -> Buffer
+    def slice: (?Integer? offset, ?Integer? length) -> Slice
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -1383,5 +1383,88 @@ class IO
       #     # 0x00000000  74 65 73 74                                     test
       #
       def initialize: (?Integer size, ?Integer flags) -> void
-    end  end
+    end
+
+    # <!-- rdoc-file=io_buffer.c -->
+    # A zero-copy, parent-relative view of an IO::Buffer or another Slice. Create a
+    # view with IO::Buffer#slice or IO::Buffer::Slice.new:
+    #
+    #     buffer = IO::Buffer.new(6)
+    #     buffer.set_string("abcdef")
+    #     parent = buffer.slice(1, 4)
+    #     child = parent.slice(1, 2)
+    #     child.source.equal?(parent) # => true
+    #     child.get_string            # => "cd"
+    #     parent.advance(1)
+    #     child.get_string            # => "de"
+    #
+    # A slice retains its immediate source and follows that source's current view.
+    # Its range is valid only while every parent is valid and the range fits within
+    # its source. Moving the backing allocation does not itself invalidate a slice.
+    # Shrinking a parent can invalidate descendants; growing it again can restore
+    # their validity.
+    #
+    # Slice inherits Buffer's byte-access interface but does not manage storage.
+    # Resizing a slice only changes its extent within its parent's bounds, and
+    # advancing it consumes bytes from the front of its view. Neither operation
+    # allocates or releases storage. Slice has no `free` or `transfer` method, nor
+    # Storage's predicates such as <code>mapped?</code> or <code>internal?</code>.
+    #
+    # Writes modify the source's bytes and respect its current permissions. Locking
+    # a slice protects the backing allocation; <code>locked?</code> reports that
+    # shared lock state. Locked or read-only views may still be resized or advanced,
+    # but frozen views cannot change their range. Locking does not serialize access
+    # to bytes or view metadata.
+    #
+    # Duplicating or cloning a Slice copies its view rather than its bytes. Both
+    # Slice and Storage are subclasses of IO::Buffer.
+    #
+    class Slice < Buffer
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - IO::Buffer::Slice.new(source, [offset, [length]]) -> slice
+      # -->
+      # Creates a parent-relative view of a Buffer or another Slice. The source is
+      # retained, not copied. Resizing or advancing this view never allocates storage.
+      #
+      def self.new: (Buffer source, ?Integer offset, ?Integer length) -> instance
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - resize(new_size) -> self
+      # -->
+      # Resizes a buffer to a `new_size` bytes, preserving its content. Depending on
+      # the old and new size, the memory area associated with the buffer might be
+      # either extended, or rellocated at different address with content being copied.
+      #
+      #     buffer = IO::Buffer.new(4)
+      #     buffer.set_string("test", 0)
+      #     buffer.resize(8) # resize to 8 bytes
+      #     # =>
+      #     # #<IO::Buffer 0x0000555f5d1a1630+8 INTERNAL>
+      #     # 0x00000000  74 65 73 74 00 00 00 00                         test....
+      #
+      # When the buffer is a slice, resizing changes the size of the view without
+      # modifying the source buffer or allocating new storage. The resized view must
+      # remain within the source buffer. Growing the view exposes the existing bytes
+      # in the source; they are not cleared. Because the source allocation does not
+      # change, a slice can be resized while its source is locked.
+      #
+      # External owning buffers (created with ::for), and locked owning buffers cannot
+      # be resized. Frozen buffers cannot be resized.
+      #
+      def resize: (Integer) -> self
+
+      private
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - IO::Buffer::Slice.new(source, [offset, [length]]) -> slice
+      # -->
+      # Creates a parent-relative view of a Buffer or another Slice. The source is
+      # retained, not copied. Resizing or advancing this view never allocates storage.
+      #
+      def initialize: (Buffer source, ?Integer offset, ?Integer length) -> void
+    end
+  end
 end

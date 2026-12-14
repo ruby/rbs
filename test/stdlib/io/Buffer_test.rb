@@ -357,31 +357,31 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     buf = IO::Buffer.new(30)
 
     assert_send_type(
-      "() -> IO::Buffer",
+      "() -> IO::Buffer::Slice",
       buf, :slice
     )
     assert_send_type(
-      "(Integer) -> IO::Buffer",
+      "(Integer) -> IO::Buffer::Slice",
       buf, :slice, 1
     )
     assert_send_type(
-      "(Integer, Integer) -> IO::Buffer",
+      "(Integer, Integer) -> IO::Buffer::Slice",
       buf, :slice, 0, 5
     )
     assert_send_type(
-      "(nil) -> IO::Buffer",
+      "(nil) -> IO::Buffer::Slice",
       buf, :slice, nil
     )
     assert_send_type(
-      "(nil, Integer) -> IO::Buffer",
+      "(nil, Integer) -> IO::Buffer::Slice",
       buf, :slice, nil, 5
     )
     assert_send_type(
-      "(Integer, nil) -> IO::Buffer",
+      "(Integer, nil) -> IO::Buffer::Slice",
       buf, :slice, 1, nil
     )
     assert_send_type(
-      "(nil, nil) -> IO::Buffer",
+      "(nil, nil) -> IO::Buffer::Slice",
       buf, :slice, nil, nil
     )
   end
@@ -567,6 +567,42 @@ class IO_Buffer_Storage_InstanceTest < Test::Unit::TestCase
     assert_send_type(
       "() -> IO::Buffer::Storage",
       IO::Buffer.for(""), :transfer
+    )
+  end
+end
+
+class IO_Buffer_Slice_SingletonTest < Test::Unit::TestCase
+  include TestHelper
+  testing "singleton(::IO::Buffer::Slice)"
+
+  def test_new
+    buf = IO::Buffer.new(8)
+
+    assert_send_type(
+      "(IO::Buffer) -> IO::Buffer::Slice",
+      IO::Buffer::Slice, :new, buf
+    )
+    assert_send_type(
+      "(IO::Buffer, Integer) -> IO::Buffer::Slice",
+      IO::Buffer::Slice, :new, buf, 2
+    )
+    assert_send_type(
+      "(IO::Buffer, Integer, Integer) -> IO::Buffer::Slice",
+      IO::Buffer::Slice, :new, buf, 2, 4
+    )
+  end
+end
+
+class IO_Buffer_Slice_InstanceTest < Test::Unit::TestCase
+  include TestHelper
+  testing "::IO::Buffer::Slice"
+
+  def test_resize
+    slice = IO::Buffer.new(8).slice(0, 4)
+
+    assert_send_type(
+      "(Integer) -> IO::Buffer::Slice",
+      slice, :resize, 2
     )
   end
 end
