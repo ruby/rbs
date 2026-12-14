@@ -861,6 +861,30 @@ class StringScanner
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
+  #   - integer_at(specifier, *to_i_args)
+  # -->
+  # Returns the captured substring at the given `specifier` as an Integer,
+  # following the behavior of <code>String#to_i(base)</code>.
+  # `specifier` can be an Integer (positive, negative, or zero), a Symbol,
+  # or a String for named capture groups.
+  # Returns `nil` if:
+  # - No match has been performed or the last match failed
+  # - The `specifier` is an Integer and is out of range
+  # - The group at `specifier` did not participate in the match
+  # Raises IndexError if `specifier` is a Symbol or String that does not
+  # correspond to a named capture group, consistent with
+  # <code>StringScanner#[]</code>.
+  # This is semantically equivalent to <code>self[specifier]&.to_i(base)</code>
+  # but avoids the allocation of a temporary String when possible.
+  #     scanner = StringScanner.new("2024-06-15")
+  # scanner.scan(/(\d{4})-(\d{2})-(\d{2})/)
+  # scanner.integer_at(1)       # => 2024
+  # scanner.integer_at(1, 16)   # => 8228
+  #
+  def integer_at: (Integer | String | Symbol specifier, ?int base) -> Integer?
+
+  # <!--
+  #   rdoc-file=ext/strscan/strscan.c
   #   - match?(pattern) -> match_size or nil
   # -->
   # Attempts to [match](rdoc-ref:StringScanner@Matching) the given `pattern`
