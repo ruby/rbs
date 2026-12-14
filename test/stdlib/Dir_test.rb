@@ -326,6 +326,15 @@ class DirInstanceTest < Test::Unit::TestCase
                      Dir.new(__dir__), :rewind
   end
 
+  def test_scan
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir.new(__dir__), :scan
+      assert_send_type "() { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir.new(__dir__), :scan do 3 end
+    end
+  end
+
   def test_seek
     assert_send_type "(::Integer) -> ::Dir",
                      Dir.new(__dir__), :seek, 1

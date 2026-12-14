@@ -878,6 +878,32 @@ class Dir
 
   # <!--
   #   rdoc-file=dir.c
+  #   - scan -> entries
+  #   - scan {|entry_name, entry_type| ... } -> nil
+  # -->
+  # Scans the entries in `self`, except for <code>'.'</code> and
+  # <code>'..'</code>.
+  #
+  # With no block given, returns `entries`, an array of 2-element arrays. Each
+  # nested array contains an entry name and its type:
+  #
+  #     dir = Dir.new('/example')
+  #     dir.scan # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  # With a block given, calls the block with each entry name and its type; returns
+  # `nil`:
+  #
+  #     entries = []
+  #     dir.scan do |entry_name, entry_type|
+  #       entries << [entry_name, entry_type]
+  #     end # => nil
+  #     entries # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  def scan: () -> Array[[String, entry_type]]
+          | () { (String entry_name, entry_type entry_type) -> void } -> nil
+
+  # <!--
+  #   rdoc-file=dir.c
   #   - seek(position) -> self
   # -->
   # Sets the position in `self` and returns `self`. The value of `position` should
