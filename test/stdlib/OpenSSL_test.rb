@@ -1488,6 +1488,19 @@ module OpenSSLSSLFixtures
   end
 end
 
+class OpenSSLSSLSSLContextSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::SSL::SSLContext)"
+
+  def test_dtls
+    omit "OpenSSL::SSL::SSLContext.dtls is not available" unless OpenSSL::SSL::SSLContext.respond_to?(:dtls)
+
+    assert_send_type "() -> OpenSSL::SSL::SSLContext",
+      OpenSSL::SSL::SSLContext, :dtls
+  end
+end
+
 class OpenSSLSSLSSLContextTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"

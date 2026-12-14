@@ -8756,6 +8756,17 @@ module OpenSSL
     class SSLContext
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - SSLContext.dtls -> ctx
+      # -->
+      # Creates a new SSLContext for DTLS, for use with DTLSSocket.
+      #
+      # #min_version= and #max_version= take the DTLS versions, such as
+      # OpenSSL::SSL::DTLS1_2_VERSION or <code>:DTLS1_2</code>.
+      #
+      def self.dtls: () -> instance
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - ctx.add_certificate(certificate, pkey [, extra_certs]) -> self
       # -->
       # Adds a certificate to the context. *pkey* must be a corresponding private key
