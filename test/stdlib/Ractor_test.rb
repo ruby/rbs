@@ -67,6 +67,18 @@ class RactorSingletonTest < Test::Unit::TestCase
                      Ractor, :receive
   end
 
+  def test_receive_with_timeout
+    if_ruby("4.1"..) do
+      Ractor.current.send 42
+      assert_send_type "(timeout: Integer) -> Integer",
+                       Ractor, :receive, timeout: 1
+      assert_send_type "(timeout: Float) -> nil",
+                       Ractor, :receive, timeout: 0.01
+      assert_send_type "(timeout: Integer) -> nil",
+                       Ractor, :receive, timeout: 0
+    end
+  end
+
   def test_recv
     Ractor.current.send 42
     assert_send_type "() -> Integer",
@@ -187,5 +199,28 @@ class RactorInstanceTest < Test::Unit::TestCase
       "() -> ::Integer",
       ractor, :value
     )
+  end
+end
+
+class RactorPortInstanceTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "::Ractor::Port[untyped]"
+
+  def test_receive
+    port = Ractor::Port.new
+    port << 1
+    assert_send_type "() -> Integer",
+                     port, :receive
+
+    if_ruby("4.1"..) do
+      port << 1
+      assert_send_type "(timeout: Integer) -> Integer",
+                       port, :receive, timeout: 1
+      assert_send_type "(timeout: Integer) -> nil",
+                       port, :receive, timeout: 0
+      assert_send_type "(timeout: nil) -> Integer",
+                       port.tap { _1 << 2 }, :receive, timeout: nil
+    end
   end
 end

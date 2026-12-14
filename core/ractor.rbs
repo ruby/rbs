@@ -351,7 +351,7 @@ class Ractor
   # -->
   # Receives a message from the current ractor's default port.
   #
-  def self.receive: () -> untyped
+  def self.receive: (?timeout: Time::_Timeout?) -> untyped
 
   # <!--
   #   rdoc-file=ractor.rb
@@ -632,7 +632,7 @@ class Ractor
   # -->
   # same as Ractor.receive
   #
-  def receive: () -> untyped
+  def receive: (?timeout: Time::_Timeout?) -> untyped
 
   # <!--
   #   rdoc-file=ractor.rb
@@ -881,6 +881,7 @@ class Ractor
     #     port.receive #=> raise Ractor::ClosedError, after 0.1 seconds
     #
     def receive: () -> T
+               | (timeout: Time::_Timeout?) -> T?
 
     # <!--
     #   rdoc-file=ractor.rb
