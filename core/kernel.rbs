@@ -841,6 +841,27 @@ module Kernel : BasicObject
   def self?.autoload?: (interned name, ?boolish inherit) -> String?
 
   # <!--
+  #   rdoc-file=load.c
+  #   - autoload_relative(const, filename)   -> nil
+  # -->
+  # Registers *filename* to be loaded (using Kernel::require) the first time that
+  # *const* (which may be a String or a symbol) is accessed. The *filename* is
+  # interpreted as relative to the directory of the file where autoload_relative
+  # is called.
+  #
+  #     autoload_relative(:MyModule, "my_module.rb")
+  #
+  # If *const* is defined as autoload, the file name to be loaded is replaced with
+  # *filename*.  If *const* is defined but not as autoload, does nothing.
+  #
+  # The relative path is converted to an absolute path, which is what will be
+  # returned by Kernel#autoload? for the constant.
+  #
+  # Raises LoadError if called without file context (e.g., from eval).
+  #
+  def self?.autoload_relative: (interned const, path filename) -> nil
+
+  # <!--
   #   rdoc-file=proc.c
   #   - binding -> a_binding
   # -->
