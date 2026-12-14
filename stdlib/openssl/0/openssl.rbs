@@ -7392,6 +7392,16 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
+      #   - pkey.encapsulate -> [ciphertext, shared_secret]
+      # -->
+      # Performs a key encapsulation operation using the public components of *pkey*.
+      #
+      # See also the man page EVP_PKEY_encapsulate(3).
+      #
+      def encapsulate: () -> [ String, String ]
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_pkey.c
       #   - pkey.encrypt(data [, options]) -> string
       # -->
       # Performs a public key encryption operation using `pkey`.

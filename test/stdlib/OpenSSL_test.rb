@@ -854,6 +854,14 @@ class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
       key, :derive, peer
   end
 
+  def test_encapsulate
+    omit "OpenSSL::PKey::PKey#encapsulate is not available" unless OpenSSL::PKey::PKey.method_defined?(:encapsulate)
+    omit "X25519 KEM requires OpenSSL 3.2" unless OpenSSL::TestUtils.openssl?(3, 2, 0)
+
+    assert_send_type "() -> [String, String]",
+      OpenSSL::PKey.generate_key("X25519"), :encapsulate
+  end
+
   def test_encrypt
     key = OpenSSL::PKey::RSA.new(2048)
     assert_send_type "(String) -> String",
