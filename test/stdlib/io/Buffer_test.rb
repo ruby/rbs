@@ -46,6 +46,10 @@ class IO_Buffer_SingletonTest < Test::Unit::TestCase
     )
   end
 
+  def test_constants
+    assert_const_type "Integer", "IO::Buffer::MAP_ALIGNMENT"
+  end
+
   def test_size_of
     assert_send_type(
       "(Symbol) -> Integer",

@@ -1166,6 +1166,12 @@ class IO
     MAPPED: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
+    # The alignment required for file mapping offsets. Mapping sizes do not need to
+    # be aligned.
+    #
+    MAP_ALIGNMENT: Integer
+
+    # <!-- rdoc-file=io_buffer.c -->
     # Refers to network byte order, which is the same as big endian. See #get_value
     # for more details.
     #
