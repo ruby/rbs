@@ -93,6 +93,13 @@ class TimeExtensionSingletonTest < Test::Unit::TestCase
     assert_send_type "(String) -> Time",
                      Time, :iso8601, "2011-10-05T22:26:12-04:00"
   end
+
+  def test_rfc3339
+    omit "Time.rfc3339 is not available" unless Time.respond_to?(:rfc3339)
+
+    assert_send_type "(String) -> Time",
+                     Time, :rfc3339, "2011-10-05T22:26:12-04:00"
+  end
 end
 
 class TimeExtensionInstanceTest < Test::Unit::TestCase
