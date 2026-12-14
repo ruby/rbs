@@ -333,6 +333,17 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - multicast?()
+  # -->
+  # Returns true if the ipaddr is a multicast address. IPv4 addresses in
+  # 224.0.0.0/4 and IPv6 multicast addresses in ff00::/8 are considered multicast.
+  # Multicast IPv4 addresses in the IPv4-mapped IPv6 address range are also
+  # considered multicast.
+  #
+  def multicast?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - native()
   # -->
   # Returns a new ipaddr built by converting the IPv6 address into a native IPv4
