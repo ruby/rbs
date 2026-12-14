@@ -1364,6 +1364,83 @@ class String
 
   # <!--
   #   rdoc-file=string.c
+  #   - bit_put(offset, value, lsb_first: true) -> self
+  #   - bit_put(offset, length, value, lsb_first: true) -> self
+  #   - bit_put(range, value, lsb_first: true) -> self
+  # -->
+  # Writes `value`, which must be `0` or `1`, to the bit at zero-based bit
+  # `offset`; returns `self`:
+  #
+  #     s = "\x00"
+  #     s.bit_put(1, 1) # => "\x02"
+  #     s.bit_put(1, 0) # => "\x00"
+  #
+  # With `offset` and `length`, writes the non-negative Integer `value` into the
+  # `length` bits beginning at `offset`; with a Range, writes it into the bits
+  # covered by `range`. The arguments before `value` are those of String#bit_get,
+  # which reads the same value back:
+  #
+  #     data = "\x00\x00"
+  #     data.bit_put(4, 8, 0xAF) # => "\xF0\x0A"
+  #     data.bit_get(4, 8)       # => 175
+  #     data = "\x00\x00"
+  #     data.bit_put(8.., 0xAA)  # => "\x00\xAA"
+  #
+  # A negative Range endpoint does not count from the end of `self`. Use an
+  # endless Range to write to the end:
+  #
+  #     data.bit_put(8..-1, 0xAA) # Raises IndexError
+  #
+  # The bits outside the region do not change:
+  #
+  #     data = "\xFF\xFF"
+  #     data.bit_put(4, 8, 0) # => "\x0F\xF0"
+  #
+  # The value must fit in the region. A value that needs more than `length` bits
+  # raises `RangeError` rather than being truncated, and so does a negative value;
+  # `self` does not change. Mask the value to write only its low bits, or to write
+  # a negative value as two's complement:
+  #
+  #     data = "\x00"
+  #     data.bit_put(0, 4, 0x1F)       # Raises RangeError
+  #     data.bit_put(0, 4, 0x1F & 0xF) # => "\x0F"
+  #     data.bit_put(4, 4, -1 & 0xF)   # => "\xFF"
+  #
+  # The entire region must lie within `self`; a region that extends beyond the end
+  # raises `IndexError` rather than being clamped, and `self` is never extended.
+  # An empty region accepts only the value `0` and writes nothing, but even an
+  # empty region raises `IndexError` when it begins beyond the end of `self`.
+  #
+  # The value has no width limit; a region wider than 64 bits takes a Bignum.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant, and the least significant bit of `value` goes to the first
+  # bit of the region. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant, and
+  # the first bit of the region takes the most significant of the `length` bits of
+  # `value`. This is the order of RFC bit diagrams and of other MSB-first packed
+  # formats:
+  #
+  #     s = "\x00"
+  #     s.bit_put(1, 1, lsb_first: false)             # => "\x40"
+  #     hdr = "\x00\x00\x00\x00"                      # a DNS header
+  #     hdr.bit_put(0, 16, 0x1234, lsb_first: false)  # => "\x12\x34\x00\x00"
+  #     hdr.bit_put(16, 16, 0x8180, lsb_first: false) # => "\x12\x34\x81\x80"
+  #
+  # The value is written to the bytes of `self` and is independent of string
+  # encoding. Raises `RangeError` if `value` is negative or does not fit in the
+  # region. Raises `IndexError` if `offset` is out of range, or if any part of the
+  # region lies outside `self`. Raises `ArgumentError` if `length` is negative.
+  # Raises `ArgumentError` if a bit position is too large to be represented.
+  # Raises `ArgumentError` if `lsb_first` is neither `true` nor `false`. Raises
+  # `FrozenError` if `self` is frozen, even when writing zero bits.
+  #
+  def bit_put: (int offset, int value, ?lsb_first: bool) -> self
+             | (int offset, int length, int value, ?lsb_first: bool) -> self
+             | (Range[int?] range, int value, ?lsb_first: bool) -> self
+
+  # <!--
+  #   rdoc-file=string.c
   #   - bit_set(offset, lsb_first: true) -> self
   #   - bit_set(offset, length, lsb_first: true) -> self
   #   - bit_set(range, lsb_first: true) -> self
