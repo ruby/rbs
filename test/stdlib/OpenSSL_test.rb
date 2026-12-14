@@ -691,6 +691,132 @@ class OpenSSLHMACTest < Test::Unit::TestCase
   end
 end
 
+module OpenSSLHPKETestHelper
+  def setup
+    super
+    omit "OpenSSL::HPKE is not available" unless defined?(OpenSSL::HPKE)
+  end
+
+  def suite
+    OpenSSL::HPKE::Suite.new("X25519", "hkdf-sha256", "aes-128-gcm")
+  end
+
+  def pkey
+    @pkey ||= OpenSSL::HPKE.keygen(suite)
+  end
+
+  def sender
+    @sender ||= OpenSSL::HPKE::Context::Sender.new(suite)
+  end
+
+  def receiver
+    @receiver ||= OpenSSL::HPKE::Context::Receiver.new(suite)
+  end
+
+  def establish
+    enc = sender.encap(pkey.raw_public_key, "info")
+    receiver.decap(enc, pkey, "info")
+  end
+end
+
+class OpenSSLHPKESingletonTest < Test::Unit::TestCase
+  include TestHelper
+  include OpenSSLHPKETestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::HPKE)"
+
+  def test_keygen
+    assert_send_type "(OpenSSL::HPKE::Suite) -> OpenSSL::PKey::PKey",
+      OpenSSL::HPKE, :keygen, suite
+  end
+end
+
+class OpenSSLHPKESuiteSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  include OpenSSLHPKETestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::HPKE::Suite)"
+
+  def test_new
+    assert_send_type "(String, String, String) -> OpenSSL::HPKE::Suite",
+      OpenSSL::HPKE::Suite, :new, "X25519", "hkdf-sha256", "aes-128-gcm"
+    assert_send_type "(Integer, Integer, Integer) -> OpenSSL::HPKE::Suite",
+      OpenSSL::HPKE::Suite, :new, 0x0020, 0x0001, 0x0001
+  end
+end
+
+class OpenSSLHPKESuiteTest < Test::Unit::TestCase
+  include TestHelper
+  include OpenSSLHPKETestHelper
+  library "openssl"
+  testing "::OpenSSL::HPKE::Suite"
+
+  def test_aead_id
+    assert_send_type "() -> Integer",
+      suite, :aead_id
+  end
+
+  def test_kdf_id
+    assert_send_type "() -> Integer",
+      suite, :kdf_id
+  end
+
+  def test_kem_id
+    assert_send_type "() -> Integer",
+      suite, :kem_id
+  end
+end
+
+class OpenSSLHPKEContextSenderTest < Test::Unit::TestCase
+  include TestHelper
+  include OpenSSLHPKETestHelper
+  library "openssl"
+  testing "::OpenSSL::HPKE::Context::Sender"
+
+  def test_encap
+    assert_send_type "(String, String) -> String",
+      sender, :encap, pkey.raw_public_key, "info"
+  end
+
+  def test_export
+    establish
+    assert_send_type "(Integer, String) -> String",
+      sender, :export, 32, "label"
+  end
+
+  def test_seal
+    establish
+    assert_send_type "(String, String) -> String",
+      sender, :seal, "aad", "plaintext"
+  end
+end
+
+class OpenSSLHPKEContextReceiverTest < Test::Unit::TestCase
+  include TestHelper
+  include OpenSSLHPKETestHelper
+  library "openssl"
+  testing "::OpenSSL::HPKE::Context::Receiver"
+
+  def test_decap
+    enc = sender.encap(pkey.raw_public_key, "info")
+    assert_send_type "(String, OpenSSL::PKey::PKey, String) -> true",
+      receiver, :decap, enc, pkey, "info"
+  end
+
+  def test_export
+    establish
+    assert_send_type "(Integer, String) -> String",
+      receiver, :export, 32, "label"
+  end
+
+  def test_open
+    establish
+    ciphertext = sender.seal("aad", "plaintext")
+    assert_send_type "(String, String) -> String",
+      receiver, :open, "aad", ciphertext
+  end
+end
+
 class OpenSSLKDFSingletonTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"

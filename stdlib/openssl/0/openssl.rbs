@@ -4121,6 +4121,180 @@ module OpenSSL
   class HMACError < OpenSSL::OpenSSLError
   end
 
+  # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+  # Hybrid Public Key Encryption (HPKE) as defined in RFC 9180. HPKE encrypts
+  # messages to the holder of a public key by combining a Key Encapsulation
+  # Mechanism (KEM), a Key Derivation Function (KDF), and an AEAD scheme, which
+  # together form an OpenSSL::HPKE::Suite.
+  #
+  # The sender encapsulates a key to the recipient and seals messages through an
+  # OpenSSL::HPKE::Context::Sender; the recipient decapsulates that key and opens
+  # the messages through an OpenSSL::HPKE::Context::Receiver. Only HPKE base mode
+  # is currently supported.
+  #
+  # Availability depends on the underlying OpenSSL: the HPKE API was added in
+  # OpenSSL 3.2.
+  #
+  module HPKE
+    # <!--
+    #   rdoc-file=ext/openssl/ossl_hpke.c
+    #   - keygen(suite) -> pkey
+    # -->
+    # Takes a OpenSSL::HPKE::Suite and returns a public-private key pair in the form
+    # of OpenSSL::PKey for the corresponding cipher suite.
+    #
+    def self?.keygen: (Suite suite) -> PKey::PKey
+
+    # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+    # Abstract class for HPKE contexts to be used in subsequent HPKE operations.
+    # Depending on the actor in the protocol, either Sender or Receiver will be
+    # used.
+    #
+    class Context
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_hpke.c
+      #   - export(secretlen, label) -> secret
+      # -->
+      # Derives and returns a `secretlen`-byte exporter secret bound to `label`, as a
+      # String. Both parties obtain the same secret only after the shared context has
+      # been established: the sender via Sender#encap and the receiver via
+      # Receiver#decap. Different `label` values yield independent secrets.
+      #
+      def export: (Integer secretlen, String label) -> String
+
+      # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+      # The recipient's side of an HPKE context. Decapsulates the sender's key with
+      # #decap and recovers messages with #open.
+      #
+      class Receiver < Context
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - decap(enc, priv, info) -> true
+        # -->
+        # Takes the encapsulated key `enc` (a String produced by the sender's
+        # Sender#encap), the receiver's own private key (OpenSSL::PKey), and `info`
+        # string (application context information; value that separates the domain in
+        # which the key is used), and decapsulates the key to be used in subsequent
+        # operations. The `info` must be identical to the one given to Sender#encap.
+        # Returns `true` on success.
+        #
+        def decap: (String enc, PKey::PKey priv, String info) -> true
+
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - open(aad, ciphertext) -> plaintext
+        # -->
+        # Opens (decrypts) the `ciphertext` using the `Context`'s AEAD and returns the
+        # recovered plaintext. `aad` is extra data authenticated with, but not encrypted
+        # into, the ciphertext, and must be identical to the `aad` supplied to
+        # Sender#seal, otherwise opening fails.
+        #
+        def open: (String aad, String ciphertext) -> String
+
+        private
+
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - new(suite) -> receiver_context
+        # -->
+        # Takes a OpenSSL::HPKE::Suite to generate a Context for the receiver. Currently
+        # assumes Base mode as the HPKE mode.
+        #
+        def initialize: (Suite suite) -> void
+      end
+
+      # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+      # The sender's side of an HPKE context. Encapsulates a key to the recipient with
+      # #encap and protects messages with #seal.
+      #
+      class Sender < Context
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - encap(pub, info) -> encapsulated_key
+        # -->
+        # Takes a public key (OpenSSL::PKey) of the receiver and `info` string
+        # (application context information; value that separates the domain in which the
+        # key is used), and encapsulates a key to be used in subsequent operations.
+        # Returns the encapsulated key as a String, which is to be passed to the
+        # receiver of the following messages.
+        #
+        def encap: (String pub, String info) -> String
+
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - seal(aad, plaintext) -> sealed_message
+        # -->
+        # Seals (encrypts) the `plaintext` using the `Context`'s AEAD. `aad` is extra
+        # data authenticated with, but not encrypted into, the ciphertext, and must be
+        # supplied identically to Receiver#open.
+        #
+        def seal: (String aad, String plaintext) -> String
+
+        private
+
+        # <!--
+        #   rdoc-file=ext/openssl/ossl_hpke.c
+        #   - new(suite) -> sender_context
+        # -->
+        # Takes a OpenSSL::HPKE::Suite to generate a Context for the sender. Currently
+        # assumes Base mode as the HPKE mode.
+        #
+        def initialize: (Suite suite) -> void
+      end
+    end
+
+    # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+    # Generic exception raised when an HPKE operation fails.
+    #
+    class HPKEError < OpenSSL::OpenSSLError
+    end
+
+    # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
+    # Value object that specifies the HPKE cipher suite.
+    #
+    class Suite
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_hpke.c
+      #   - aead_id -> integer
+      # -->
+      # Returns the IANA AEAD algorithm ID of the suite as an Integer.
+      #
+      def aead_id: () -> Integer
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_hpke.c
+      #   - kdf_id -> integer
+      # -->
+      # Returns the IANA KDF (Key Derivation Function) algorithm ID of the suite as an
+      # Integer.
+      #
+      def kdf_id: () -> Integer
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_hpke.c
+      #   - kem_id -> integer
+      # -->
+      # Returns the IANA KEM (Key Encapsulation Mechanism) algorithm ID of the suite
+      # as an Integer.
+      #
+      def kem_id: () -> Integer
+
+      private
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_hpke.c
+      #   - OpenSSL::HPKE::Suite.new(kem, kdf, aead) -> suite
+      # -->
+      # `kem`, `kdf`, and `aead` are either all algorithm name strings (resolved via
+      # OSSL_HPKE_str2suite) or all Integer IANA algorithm IDs (as carried on the wire
+      # by e.g. ECH). The suite is validated against the algorithms the linked OpenSSL
+      # supports before it can be used.
+      #
+      def initialize: (String kem, String kdf, String aead) -> void
+                    | (Integer kem, Integer kdf, Integer aead) -> void
+    end
+  end
+
   # <!-- rdoc-file=ext/openssl/ossl_kdf.c -->
   # Provides functionality of various KDFs (key derivation function).
   #
