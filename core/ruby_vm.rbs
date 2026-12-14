@@ -256,6 +256,15 @@ class RubyVM::InstructionSequence < Object
 
   # <!--
   #   rdoc-file=iseq.c
+  #   - source_hash()
+  # -->
+  # Returns the hash of the source this iseq was compiled from, or nil if it is
+  # unavailable.
+  #
+  def source_hash: () -> Integer?
+
+  # <!--
+  #   rdoc-file=iseq.c
   #   - iseq.to_a -> ary
   # -->
   # Returns an Array with 14 elements representing the instruction sequence with

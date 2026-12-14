@@ -26,4 +26,11 @@ class RubyVM::InstructionSequenceInstanceTest < Test::Unit::TestCase
                        RubyVM::InstructionSequence.of(-> { }), :node_id
     end
   end
+
+  def test_source_hash
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Integer",
+                       RubyVM::InstructionSequence.of(-> { }), :source_hash
+    end
+  end
 end
