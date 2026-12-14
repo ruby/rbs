@@ -1154,12 +1154,6 @@ class IO
     LITTLE_ENDIAN: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
-    # Indicates that the memory in the buffer is locked and cannot be resized or
-    # freed. See #locked? and #locked for more details.
-    #
-    LOCKED: Integer
-
-    # <!-- rdoc-file=io_buffer.c -->
     # Indicates that the memory in the buffer is mapped by the operating system. See
     # #mapped? for more details.
     #
