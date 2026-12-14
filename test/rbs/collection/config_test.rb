@@ -570,6 +570,78 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
     end
   end
 
+  def test_generate_lock_from_alumni_stdlib__json
+    # `json` from a `manifest.yaml` should be resolved to the RBS in the source, not to the stdlib.
+    with_local_gem_collection(
+      "gems/foo/1.0/foo.rbs" => "class Foo\nend\n",
+      "gems/foo/1.0/manifest.yaml" => "dependencies:\n  - name: json\n",
+      "gems/json/2.0/json.rbs" => "module JSON\nend\n",
+      "gems/json/3.0/json.rbs" => "module JSON\nend\n",
+    ) do |remote, revision|
+      mktmpdir do |tmpdir|
+        config_path = tmpdir / 'rbs_collection.yaml'
+        config_path.write <<~YAML
+          sources:
+            - name: local
+              remote: #{remote}
+              revision: #{revision}
+              repo_dir: gems
+
+          path: /path/to/somewhere
+        YAML
+        gemfile_path = tmpdir / 'Gemfile'
+        gemfile_path.write <<~GEMFILE
+          source "https://rubygems.org"
+
+          gem "foo"
+        GEMFILE
+        gemfile_lock_path = tmpdir / 'Gemfile.lock'
+        gemfile_lock_path.write <<~GEMFILE_LOCK
+          GEM
+            remote: https://rubygems.org/
+            specs:
+              foo (1.0.0)
+                json (>= 2.0)
+              json (2.9.1)
+
+          PLATFORMS
+            x86_64-linux
+
+          DEPENDENCIES
+            foo
+
+          BUNDLED WITH
+             2.2.0
+        GEMFILE_LOCK
+
+        definition = Bundler::Definition.build(gemfile_path, gemfile_lock_path, false)
+        _config, lockfile = RBS::Collection::Config.generate_lockfile(config_path: config_path, definition: definition)
+
+        assert_config <<~YAML, YAML.dump(lockfile.to_lockfile)
+          path: "/path/to/somewhere"
+          gemfile_lock_path: 'Gemfile.lock'
+          gems:
+            - name: foo
+              version: "1.0"
+              source:
+                name: local
+                remote: #{remote}
+                revision: #{revision}
+                repo_dir: gems
+                type: git
+            - name: json
+              version: "2.0"
+              source:
+                name: local
+                remote: #{remote}
+                revision: #{revision}
+                repo_dir: gems
+                type: git
+        YAML
+      end
+    end
+  end
+
   def test_generate_lock_with_empty_gemfile_lock
     mktmpdir do |tmpdir|
       config_path = tmpdir / 'rbs_collection.yaml'

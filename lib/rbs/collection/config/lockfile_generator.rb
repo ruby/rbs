@@ -23,6 +23,7 @@ module RBS
           "observable" => nil,
           "cgi" => nil,
           "pstore" => nil,
+          "json" => nil,
         }
 
         # Stdlibs in `ALUMNI_STDLIBS` whose gem name differs from the library name.
