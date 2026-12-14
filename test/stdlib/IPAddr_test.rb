@@ -136,6 +136,13 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :cidr
   end
 
+  def test_link_local_multicast?
+    omit "IPAddr#link_local_multicast? is not available" unless IPAddr.method_defined?(:link_local_multicast?)
+
+    assert_send_type "() -> bool", IPAddr.new("224.0.0.1"), :link_local_multicast?
+    assert_send_type "() -> bool", IPAddr.new("ff02::1"), :link_local_multicast?
+  end
+
   def test_to_json
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
