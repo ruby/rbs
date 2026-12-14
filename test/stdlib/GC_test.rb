@@ -66,6 +66,13 @@ class GCSingletonTest < Test::Unit::TestCase
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',
                         GC, :start, immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish
     end
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(global: boolish) -> nil',
+                          GC, :start, global: boolish
+      end
+    end
   end
 
   def test_stat
@@ -192,6 +199,13 @@ class GCIncludeTest < Test::Unit::TestCase
     with_boolish do |boolish|
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',
                         Foo, :garbage_collect, immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish
+    end
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(global: boolish) -> nil',
+                          Foo, :garbage_collect, global: boolish
+      end
     end
   end
 end

@@ -386,7 +386,7 @@ module GC
   # are not guaranteed to be future-compatible, and may be ignored in some
   # implementations.
   #
-  def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish) -> nil
+  def self.start: (?immediate_sweep: boolish, ?immediate_mark: boolish, ?full_mark: boolish, ?global: boolish) -> nil
 
   # <!--
   #   rdoc-file=gc.rb
@@ -994,5 +994,5 @@ module GC
   # -->
   # Alias of GC.start
   #
-  def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark) -> nil
+  def garbage_collect: (?immediate_sweep: boolish immediate_sweep, ?immediate_mark: boolish immediate_mark, ?full_mark: boolish full_mark, ?global: boolish global) -> nil
 end
