@@ -506,6 +506,17 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bitwise_or
+    if_ruby("4.1"..) do
+      with_string("\xCC") do |other|
+        assert_send_type  '(string) -> String',
+                          "\xF0", :bitwise_or, other
+        assert_send_type  '(string) -> String',
+                          +"\xF0", :bitwise_or!, other
+      end
+    end
+  end
+
   def test_byteindex
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
