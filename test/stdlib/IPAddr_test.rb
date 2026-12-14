@@ -96,6 +96,15 @@ class IPAddrSingletonTest < Test::Unit::TestCase
     assert_send_type "(Integer, Integer) -> IPAddr",
                      IPAddr, :new, 1, Socket::AF_INET6
   end
+
+  def test_netmask
+    omit "IPAddr.netmask is not available" unless IPAddr.respond_to?(:netmask)
+
+    assert_send_type "(Integer, Integer) -> String",
+                     IPAddr, :netmask, 24, Socket::AF_INET
+    assert_send_type "(Integer, Integer) -> String",
+                     IPAddr, :netmask, 64, Socket::AF_INET6
+  end
 end
 
 class IPAddrInstanceTest < Test::Unit::TestCase

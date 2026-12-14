@@ -39,6 +39,23 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - netmask(prefix, family = Socket::AF_UNSPEC)
+  # -->
+  # Returns the netmask in string format for the given prefix length and address
+  # family.
+  #
+  #     IPAddr.netmask(24, Socket::AF_INET)  # => "255.255.255.0"
+  #     IPAddr.netmask(64, Socket::AF_INET6) # => "ffff:ffff:ffff:ffff:0000:0000:0000:0000"
+  #
+  # `prefix` must be an Integer in the range 0..32 for IPv4 or 0..128 for IPv6.
+  # `family` must be specified as either Socket::AF_INET (IPv4) or
+  # Socket::AF_INET6 (IPv6), although it is a positional argument with a default
+  # value of Socket::AF_UNSPEC.
+  #
+  def self.netmask: (Integer prefix, ?Integer family) -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - ntop(addr)
   # -->
   # Convert a network byte ordered string form of an IP address into human
