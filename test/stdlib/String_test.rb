@@ -322,6 +322,25 @@ class StringInstanceTest < Test::Unit::TestCase
                       'hello', :b
   end
 
+  def test_bit_clear
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> String',
+                          +"\xFF", :bit_clear, offset
+        assert_send_type  '(int, lsb_first: bool) -> String',
+                          +"\xFF", :bit_clear, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> String',
+                            +"\xFF", :bit_clear, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> String',
+                        +"\xFF", :bit_clear, 0..3
+      assert_send_type  '(Range[Integer?]) -> String',
+                        +"\xFF", :bit_clear, 4..
+    end
+  end
+
   def test_bit_get
     if_ruby("4.1"..) do
       with_int(1) do |offset|
