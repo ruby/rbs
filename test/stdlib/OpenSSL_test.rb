@@ -1902,6 +1902,17 @@ class OpenSSLX509CRLTest < Test::Unit::TestCase
       unsigned_crl, :sign, key, nil
   end
 
+  def test_by_serial
+    omit "OpenSSL::X509::CRL#by_serial is not available" unless OpenSSL::X509::CRL.method_defined?(:by_serial)
+
+    assert_send_type "(Integer) -> OpenSSL::X509::Revoked",
+      crl, :by_serial, 1
+    assert_send_type "(OpenSSL::BN) -> OpenSSL::X509::Revoked",
+      crl, :by_serial, OpenSSL::BN.new(1)
+    assert_send_type "(Integer) -> nil",
+      crl, :by_serial, 2
+  end
+
   private
 
   def unsigned_crl
@@ -1910,6 +1921,21 @@ class OpenSSLX509CRLTest < Test::Unit::TestCase
       crl.last_update = Time.now - 60
       crl.next_update = Time.now + 3600
     end
+  end
+
+  def crl
+    revoked = OpenSSL::X509::Revoked.new
+    revoked.serial = 1
+    revoked.time = Time.now
+
+    crl = OpenSSL::X509::CRL.new
+    crl.version = 1
+    crl.issuer = OpenSSL::X509::Name.parse("/CN=CA")
+    crl.last_update = Time.now
+    crl.next_update = Time.now + 3600
+    crl.add_revoked(revoked)
+    crl.sign(OpenSSL::PKey::RSA.new(2048), OpenSSL::Digest.new("SHA256"))
+    crl
   end
 end
 
