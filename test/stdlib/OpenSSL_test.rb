@@ -77,6 +77,15 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
                      OpenSSLBufferingTestIO.new, :each, /l/
   end
 
+  def test_each_char
+    omit "OpenSSL::Buffering#each_char is not available" unless OpenSSL::Buffering.method_defined?(:each_char)
+
+    assert_send_type "() { (String) -> void } -> OpenSSL::Buffering",
+                     OpenSSLBufferingTestIO.new, :each_char do |c| end
+    assert_send_type "() -> Enumerator[String, OpenSSL::Buffering]",
+                     OpenSSLBufferingTestIO.new, :each_char
+  end
+
   def test_getbyte
     assert_send_type "() -> Integer",
                      OpenSSLBufferingTestIO.new, :getbyte

@@ -2153,6 +2153,15 @@ module OpenSSL
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
+    #   - each_char() { |c| ... }
+    # -->
+    # Calls the given block once for each character in the stream.
+    #
+    def each_char: () { (String c) -> void } -> self
+                 | () -> Enumerator[String, self]
+
+    # <!--
+    #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
     #   - each_line(eol=$/)
     # -->
     #
