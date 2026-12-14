@@ -2485,27 +2485,6 @@ module OpenSSL
     # Default size to read from or write to the SSLSocket for buffer operations.
     #
     BLOCK_SIZE: Integer
-
-    # <!-- rdoc-file=ext/openssl/lib/openssl/buffering.rb -->
-    # A buffer which will retain binary encoding.
-    #
-    class Buffer < String
-      BINARY: Encoding
-
-      # <!--
-      #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
-      #   - <<(string)
-      # -->
-      #
-      def <<: (String string) -> self
-
-      # <!--
-      #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
-      #   - concat(string)
-      # -->
-      #
-      alias concat <<
-    end
   end
 
   # <!-- rdoc-file=ext/openssl/ossl_cipher.c -->
