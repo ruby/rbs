@@ -69,6 +69,9 @@ class DirSingletonTest < Test::Unit::TestCase
       end
 
       if_ruby("4.1"..) do
+        # Keep `d` non-empty, so that removing the parents stops there
+        File.write(File.join(d, "keep"), "")
+
         File.join(d, "baz", "qux").tap do |path|
           Dir.mkdir path, parents: true
           assert_send_type "(::String, parents: bool) -> ::Integer",
