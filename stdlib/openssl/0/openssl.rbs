@@ -2210,7 +2210,8 @@ module OpenSSL
     #
     # Unlike IO#gets, the line read will not be assigned to +$_+.
     #
-    def gets: (?String | Regexp eol, ?Integer limit, ?chomp: boolish) -> String?
+    def gets: (?String | Regexp | nil eol, ?Integer? limit, ?chomp: boolish) -> String?
+            | (Integer limit, ?chomp: boolish) -> String?
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
