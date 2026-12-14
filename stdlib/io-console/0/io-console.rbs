@@ -81,6 +81,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
+  %a{deprecated: Use IO#console_input_events instead}
   def check_winsize_changed: () { () -> void } -> self
 
   # <!--
