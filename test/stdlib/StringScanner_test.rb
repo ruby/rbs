@@ -56,6 +56,26 @@ class StringScannerTest < Test::Unit::TestCase
                      StringScanner.new("foo"), :inspect
   end
 
+  def test_integer_at
+    omit "StringScanner#integer_at is not available" unless StringScanner.method_defined?(:integer_at)
+
+    s = StringScanner.new("2024-06-15")
+    s.scan(/(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/)
+
+    assert_send_type "(::Integer) -> ::Integer",
+                     s, :integer_at, 1
+    assert_send_type "(::String) -> ::Integer",
+                     s, :integer_at, "year"
+    assert_send_type "(::Symbol) -> ::Integer",
+                     s, :integer_at, :year
+    with_int(16) do |base|
+      assert_send_type "(::Integer, ::int) -> ::Integer",
+                       s, :integer_at, 1, base
+    end
+    assert_send_type "(::Integer) -> nil",
+                     unmatched_scanner, :integer_at, 0
+  end
+
   def test_initialize_copy
     assert_send_type "(::StringScanner) -> void",
                      StringScanner.new("foo"), :initialize_copy, StringScanner.new("bar")
