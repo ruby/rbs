@@ -351,6 +351,21 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bit_set?
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> bool',
+                          "\xAA", :bit_set?, offset
+        assert_send_type  '(int, lsb_first: bool) -> bool',
+                          "\xAA", :bit_set?, offset, lsb_first: false
+      end
+      with_int(8) do |offset|
+        assert_send_type  '(int) -> nil',
+                          "\xAA", :bit_set?, offset
+      end
+    end
+  end
+
   def test_byteindex
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
