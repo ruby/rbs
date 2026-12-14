@@ -1202,6 +1202,11 @@ class IO
     SHARED: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
+    # The IO::Buffer interface version.
+    #
+    VERSION: Integer
+
+    # <!-- rdoc-file=io_buffer.c -->
     # Raised when an operation would resize or re-allocate a locked buffer.
     #
     class LockedError < RuntimeError

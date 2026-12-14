@@ -48,6 +48,7 @@ class IO_Buffer_SingletonTest < Test::Unit::TestCase
 
   def test_constants
     assert_const_type "Integer", "IO::Buffer::MAP_ALIGNMENT"
+    assert_const_type "Integer", "IO::Buffer::VERSION"
   end
 
   def test_size_of
