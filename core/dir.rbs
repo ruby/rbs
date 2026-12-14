@@ -297,7 +297,7 @@ class Dir
   #
   # Raises an exception if the directory is not empty.
   #
-  def self.delete: (path dirname) -> 0
+  def self.delete: (path dirname, ?parents: bool, ?ignore_non_empty: bool | :parents) -> 0
 
   # <!--
   #   rdoc-file=dir.c

@@ -67,6 +67,18 @@ class DirSingletonTest < Test::Unit::TestCase
         assert_send_type "(::ToStr) -> ::Integer",
                          Dir, :rmdir, ToStr.new(path)
       end
+
+      if_ruby("4.1"..) do
+        File.join(d, "baz", "qux").tap do |path|
+          Dir.mkdir path, parents: true
+          assert_send_type "(::String, parents: bool) -> ::Integer",
+                           Dir, :unlink, path, parents: false
+          assert_send_type "(::String, parents: bool, ignore_non_empty: bool) -> ::Integer",
+                           Dir, :rmdir, d, parents: true, ignore_non_empty: true
+          assert_send_type "(::String, parents: bool, ignore_non_empty: :parents) -> ::Integer",
+                           Dir, :delete, File.join(d, "baz"), parents: true, ignore_non_empty: :parents
+        end
+      end
     end
   end
 
