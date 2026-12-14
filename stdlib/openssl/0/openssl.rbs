@@ -13167,6 +13167,16 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
+      #   - store.flags -> Integer
+      # -->
+      # Gets the verification flags for the Store.
+      #
+      # See also the man page X509_VERIFY_PARAM_get_flags(3).
+      #
+      def flags: () -> Integer
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_x509store.c
       #   - store.flags = flags
       # -->
       # Sets the default flags used by certificate chain verification performed with
