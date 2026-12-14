@@ -179,4 +179,15 @@ class IOConsoleModeTest < Test::Unit::TestCase
                        mode, :time
     }
   end
+
+  def test_time=
+    omit "IO::Console::Mode#time= is not available" unless defined?(IO::Console::Mode) && IO::Console::Mode.method_defined?(:time=)
+
+    mode { |mode|
+      assert_send_type "(Float) -> Float",
+                       mode, :time=, 0.5
+      assert_send_type "(nil) -> nil",
+                       mode, :time=, nil
+    }
+  end
 end
