@@ -406,6 +406,29 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bit_index
+    if_ruby("4.1"..) do
+      with_int(1) do |bit|
+        assert_send_type  '(int) -> Integer',
+                          "\xF0", :bit_index, bit
+        assert_send_type  '(int, lsb_first: bool) -> Integer',
+                          "\xF0", :bit_index, bit, lsb_first: false
+        with_int(5) do |offset|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xF0", :bit_index, bit, offset
+          with_int(2) do |length|
+            assert_send_type  '(int, int, int) -> Integer',
+                              "\xF0", :bit_index, bit, offset, length
+          end
+        end
+        assert_send_type  '(int, Range[Integer]) -> nil',
+                          "\xF0", :bit_index, bit, 0...4
+      end
+      assert_send_type  '(Integer) -> nil',
+                        "\x00", :bit_index, 1
+    end
+  end
+
   def test_bit_put
     if_ruby("4.1"..) do
       with_int(1) do |offset|

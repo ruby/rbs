@@ -1413,6 +1413,57 @@ class String
 
   # <!--
   #   rdoc-file=string.c
+  #   - bit_index(bit, offset = 0, lsb_first: true) -> integer or nil
+  #   - bit_index(bit, offset, length, lsb_first: true) -> integer or nil
+  #   - bit_index(bit, range, lsb_first: true) -> integer or nil
+  # -->
+  # Returns the zero-based bit offset of the first bit in `self` that is equal to
+  # `bit`, or `nil` if there is no such bit.
+  #
+  # `bit` is `0` or `1`:
+  #
+  #     data = "\xF0"
+  #     data.bit_index(1)     # => 4
+  #     data.bit_index(0)     # => 0
+  #     "\x00".bit_index(1)   # => nil
+  #
+  # With `offset`, the search begins at zero-based bit `offset`. The returned
+  # offset is still counted from the start of `self`:
+  #
+  #     data.bit_index(1, 5)  # => 5
+  #     data.bit_index(0, 4)  # => nil
+  #     data.bit_index(1, 8)  # => nil
+  #
+  # With `length` or `range`, the search is limited to a window of bits, given as
+  # for #bit_count. The search stops at the end of the window or at the end of
+  # `self`, whichever comes first:
+  #
+  #     data.bit_index(1, 0, 4)   # => nil
+  #     data.bit_index(1, 0...4)  # => nil
+  #     data.bit_index(1, 4..)    # => 4
+  #     data.bit_index(1, 7, 100) # => 7
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     "\xF0".bit_index(1, lsb_first: false) # => 0
+  #     "\xF0".bit_index(0, lsb_first: false) # => 4
+  #
+  # The search is over the bytes of `self` and is independent of string encoding.
+  # Raises `IndexError` if `offset` or an endpoint of `range` is negative. Raises
+  # `ArgumentError` if `length` is negative. Raises `ArgumentError` if `offset` or
+  # `length` is too large to be represented. Raises `ArgumentError` if `bit` is an
+  # Integer other than `0` or `1`. Raises `TypeError` if `bit` is not an Integer,
+  # such as `true` or `false`. Raises `ArgumentError` if `lsb_first` is neither
+  # `true` nor `false`.
+  #
+  def bit_index: (int bit, ?int offset, ?lsb_first: bool) -> Integer?
+               | (int bit, int offset, int length, ?lsb_first: bool) -> Integer?
+               | (int bit, Range[int?] range, ?lsb_first: bool) -> Integer?
+
+  # <!--
+  #   rdoc-file=string.c
   #   - bit_put(offset, value, lsb_first: true) -> self
   #   - bit_put(offset, length, value, lsb_first: true) -> self
   #   - bit_put(range, value, lsb_first: true) -> self
