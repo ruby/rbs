@@ -170,4 +170,13 @@ class IOConsoleModeTest < Test::Unit::TestCase
                        mode, :min=, nil
     }
   end
+
+  def test_time
+    omit "IO::Console::Mode#time is not available" unless defined?(IO::Console::Mode) && IO::Console::Mode.method_defined?(:time)
+
+    mode { |mode|
+      assert_send_type "() -> Rational",
+                       mode, :time
+    }
+  end
 end

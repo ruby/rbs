@@ -17,6 +17,8 @@ class IO
       def raw: (?min: int, ?time: int, ?intr: bool) -> self
 
       def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+
+      def time: () -> Rational?
     end
   end
 
