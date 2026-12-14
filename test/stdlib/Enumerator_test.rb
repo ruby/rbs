@@ -183,6 +183,15 @@ class EnumeratorLazyInstanceTest < Test::Unit::TestCase
                      (1..3).lazy, :drop_while do |i| i.odd? end
   end
 
+  def test_each_with_index
+    if_ruby("4.1"..) do
+      assert_send_type "() { (Integer, Integer) -> String } -> Range[Integer]",
+                       (1..3).lazy, :each_with_index do |i, j| "#{i}#{j}" end
+      assert_send_type "() -> Enumerator::Lazy[[Integer, Integer]]",
+                       (1..3).lazy, :each_with_index
+    end
+  end
+
   def test_filter
     assert_send_type "() { (Integer) -> bool } -> Enumerator::Lazy[Integer]",
                      (1..3).lazy, :filter do |i| i.odd? end

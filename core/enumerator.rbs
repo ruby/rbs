@@ -706,6 +706,18 @@ class Enumerator::Lazy[out E, out R = void] < Enumerator[E, R]
 
   # <!--
   #   rdoc-file=enumerator.c
+  #   - lazy.each_with_index {|(*args), idx| block }
+  #   - lazy.each_with_index
+  # -->
+  # Equals to <code>with_index(0)</code>.
+  #
+  # See Enumerator#with_index.
+  #
+  def each_with_index: () { (E, Integer) -> void } -> R
+                     | () -> Enumerator::Lazy[[ E, Integer ]]
+
+  # <!--
+  #   rdoc-file=enumerator.c
   #   - lzy.eager -> enum
   # -->
   # Returns a non-lazy Enumerator converted from the lazy enumerator.
