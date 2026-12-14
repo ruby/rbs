@@ -2334,7 +2334,8 @@ module OpenSSL
     #
     # See also #gets
     #
-    def readlines: (?String eol) -> ::Array[String]
+    def readlines: (?String | Regexp | nil eol, ?Integer? limit, ?chomp: boolish) -> ::Array[String]
+                 | (Integer limit, ?chomp: boolish) -> ::Array[String]
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
