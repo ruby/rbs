@@ -516,6 +516,17 @@ class ModuleInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_autoload_relative
+    if_ruby("4.1"..) do
+      with_interned :Constant do |constant|
+        with_path("does_not_exist.rb") do |path|
+          assert_send_type  '(interned, path) -> nil',
+                            Module.new, :autoload_relative, constant, path
+        end
+      end
+    end
+  end
+
   def test_autoload?
     autoloaded = Module.new
     autoloaded.autoload(:Constant, 'Bar')
