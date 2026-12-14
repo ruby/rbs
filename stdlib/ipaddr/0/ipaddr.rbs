@@ -311,6 +311,8 @@ class IPAddr
   #
   def link_local_multicast?: () -> bool
 
+  alias link_local_unicast? link_local?
+
   # <!--
   #   rdoc-file=lib/ipaddr.rb
   #   - loopback?()
