@@ -1593,6 +1593,19 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_max_version=
+    omit "OpenSSL::SSL::SSLSocket#max_version= is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:max_version=)
+
+    unix_pair do |ssl|
+      assert_send_type "(Integer) -> Integer",
+        ssl, :max_version=, OpenSSL::SSL::TLS1_3_VERSION
+      assert_send_type "(Symbol) -> Symbol",
+        ssl, :max_version=, :TLS1_2
+      assert_send_type "(nil) -> nil",
+        ssl, :max_version=, nil
+    end
+  end
+
   def test_peer_sigalg
     omit "OpenSSL::SSL::SSLSocket#peer_sigalg is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:peer_sigalg)
 
