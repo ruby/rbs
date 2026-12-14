@@ -206,7 +206,7 @@ module GC
     # <code>:HAVE_FINALIZE</code>
     # :
     #
-    def self.raw_data: () -> Array[Hash[Symbol, untyped]]?
+    def self.raw_data: (?limit: int?, ?since: int?) -> Array[Hash[Symbol, untyped]]?
 
     # <!--
     #   rdoc-file=gc/default/default.c

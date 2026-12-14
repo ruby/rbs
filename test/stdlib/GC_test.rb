@@ -273,6 +273,15 @@ class GC_ProfilerSingletonTest < Test::Unit::TestCase
     GC.start
     assert_send_type  '() -> Array[Hash[Symbol, untyped]]',
                       GC::Profiler, :raw_data
+
+    if_ruby("4.1"..) do
+      assert_send_type  '(limit: ::Integer, since: ::Integer) -> Array[Hash[Symbol, untyped]]',
+                        GC::Profiler, :raw_data, limit: 1, since: 0
+      assert_send_type  '(limit: ::ToInt, since: ::ToInt) -> Array[Hash[Symbol, untyped]]',
+                        GC::Profiler, :raw_data, limit: ToInt.new(1), since: ToInt.new(0)
+      assert_send_type  '(limit: nil, since: nil) -> Array[Hash[Symbol, untyped]]',
+                        GC::Profiler, :raw_data, limit: nil, since: nil
+    end
   ensure
     GC::Profiler.enable if was_enabled
   end
