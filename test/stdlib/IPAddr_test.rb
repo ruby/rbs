@@ -164,6 +164,13 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> String", IPAddr.new("3ffe:505:2::1"), :to_bits
   end
 
+  def test_to_hex
+    omit "IPAddr#to_hex is not available" unless IPAddr.method_defined?(:to_hex)
+
+    assert_send_type "() -> String", IPAddr.new("192.168.1.1"), :to_hex
+    assert_send_type "() -> String", IPAddr.new("3ffe:505:2::1"), :to_hex
+  end
+
   def test_to_json
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil

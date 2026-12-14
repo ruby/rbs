@@ -427,6 +427,20 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - to_hex()
+  # -->
+  # Returns a string containing the hexadecimal representation of the IP address
+  # value, right adjusted to the address size.
+  #
+  # e.g.:
+  #     require 'ipaddr'
+  #     p IPAddr.new("192.168.1.1").to_hex   #=> "c0a80101"
+  #     p IPAddr.new("3ffe:505:2::1").to_hex #=> "3ffe0505000200000000000000000001"
+  #
+  def to_hex: () -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - to_i()
   # -->
   # Returns the integer representation of the ipaddr.
