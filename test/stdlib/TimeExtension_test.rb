@@ -122,4 +122,13 @@ class TimeExtensionInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> String",
                      Time.now, :httpdate
   end
+
+  def test_rfc3339
+    omit "Time#rfc3339 is not available" unless Time.method_defined?(:rfc3339)
+
+    assert_send_type "() -> String",
+                     Time.now, :rfc3339
+    assert_send_type "(Integer) -> String",
+                     Time.now, :rfc3339, 3
+  end
 end
