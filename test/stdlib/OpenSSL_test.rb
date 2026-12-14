@@ -2054,6 +2054,17 @@ class OpenSSLX509StoreTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::X509::Store"
 
+  def test_clear_flags
+    omit "OpenSSL::X509::Store#clear_flags is not available" unless OpenSSL::X509::Store.method_defined?(:clear_flags)
+
+    assert_send_type "() -> nil",
+      OpenSSL::X509::Store.new, :clear_flags
+    assert_send_type "(nil) -> nil",
+      OpenSSL::X509::Store.new, :clear_flags, nil
+    assert_send_type "(Integer) -> nil",
+      OpenSSL::X509::Store.new, :clear_flags, OpenSSL::X509::V_FLAG_CRL_CHECK
+  end
+
   def test_flags
     omit "OpenSSL::X509::Store#flags is not available" unless OpenSSL::X509::Store.method_defined?(:flags)
 
