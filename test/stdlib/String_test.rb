@@ -1859,6 +1859,13 @@ class StringInstanceTest < Test::Unit::TestCase
                           'hello', :tr, source, replacement
       end
     end
+
+    if_ruby("4.1"..) do
+      with_string 'er' do |value|
+        assert_send_type  '(Hash[String, string]) -> String',
+                          'hello', :tr, { 'e' => value }
+      end
+    end
   end
 
   def test_tr!
@@ -1868,6 +1875,15 @@ class StringInstanceTest < Test::Unit::TestCase
                           +'hello', :tr!, source, replacement
         assert_send_type  '(string, string) -> nil',
                           +'crwth', :tr!, source, replacement # fun fact: crwth is a word.
+      end
+    end
+
+    if_ruby("4.1"..) do
+      with_string 'er' do |value|
+        assert_send_type  '(Hash[String, string]) -> String',
+                          +'hello', :tr!, { 'e' => value }
+        assert_send_type  '(Hash[String, string]) -> nil',
+                          +'crwth', :tr!, { 'e' => value }
       end
     end
   end
