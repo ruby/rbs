@@ -144,7 +144,7 @@ class Time
   #
   # You must require 'time' to use this method.
   #
-  def self.parse: (String date, ?_TimeLike now) ?{ (Integer) -> Integer } -> Time
+  def self.parse: (String date, ?_TimeLike now, ?zone: String?) ?{ (Integer) -> Integer } -> Time
 
   # <!--
   #   rdoc-file=lib/time.rb
