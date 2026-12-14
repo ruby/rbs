@@ -13418,6 +13418,16 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
+      #   - stctx.flags -> Integer
+      # -->
+      # Gets the verification flags for the context.
+      #
+      # See also the man page X509_VERIFY_PARAM_get_flags(3).
+      #
+      def flags: () -> Integer
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_x509store.c
       #   - stctx.flags = flags
       # -->
       # Sets the verification flags to the context. This overrides the default value
