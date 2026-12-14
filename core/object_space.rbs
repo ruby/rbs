@@ -26,14 +26,6 @@
 module ObjectSpace
   # <!--
   #   rdoc-file=gc.c
-  #   - _id2ref(p1)
-  # -->
-  #
-  %a{deprecated}
-  def self._id2ref: (Integer id) -> untyped
-
-  # <!--
-  #   rdoc-file=gc.c
   #   - ObjectSpace.count_objects(result_hash = {}) -> hash
   # -->
   # Counts the number of objects, grouped by type.
