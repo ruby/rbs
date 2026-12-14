@@ -2248,6 +2248,16 @@ module OpenSSL
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
+    #   - putc(ch)
+    # -->
+    # Writes character *ch* to the stream.
+    #
+    # See IO#putc for full details.
+    #
+    def putc: [T < String | _ToInt] (T ch) -> T
+
+    # <!--
+    #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
     #   - puts(*args)
     # -->
     # Writes *args* to the stream along with a newline.
