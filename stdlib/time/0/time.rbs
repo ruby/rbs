@@ -457,4 +457,6 @@ class Time
   # You must require 'time' to use this method.
   #
   def httpdate: () -> String
+
+  alias rfc3339 xmlschema
 end
