@@ -46,14 +46,14 @@ class IOConsoleTest < Test::Unit::TestCase
 
   def test_io_console_mode
     helper { |m, s|
-      assert_send_type "() -> IO::ConsoleMode",
+      assert_send_type "() -> IO::Console::Mode",
                        s, :console_mode
     }
   end
 
   def test_io_console_mode_set
     helper { |m, s|
-      assert_send_type "(IO::ConsoleMode mode) -> IO::ConsoleMode",
+      assert_send_type "(IO::Console::Mode mode) -> IO::Console::Mode",
                        s, :console_mode=, s.console_mode
     }
   end

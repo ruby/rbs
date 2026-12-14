@@ -1,10 +1,17 @@
 %a{annotate:rdoc:skip}
 class IO
-  class ConsoleMode
-    def echo=: (bool) -> bool
-    def raw: (?min: int, ?time: int, ?intr: bool) -> self
-    def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+  module Console
+    class Mode
+      def echo=: (bool) -> bool
+
+      def raw: (?min: int, ?time: int, ?intr: bool) -> self
+
+      def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+    end
   end
+
+  %a{deprecated: Use IO::Console::Mode instead}
+  class ConsoleMode = IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -80,7 +87,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def console_mode: () -> IO::ConsoleMode
+  def console_mode: () -> IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -90,7 +97,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def console_mode=: (IO::ConsoleMode mode) -> IO::ConsoleMode
+  def console_mode=: (IO::Console::Mode mode) -> IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
