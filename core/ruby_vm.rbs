@@ -807,6 +807,14 @@ module RubyVM::YJIT
 
   # <!--
   #   rdoc-file=yjit.rb
+  #   - max_compile_time_ns=(max_compile_time_ns)
+  # -->
+  # Set the maximum amount of time YJIT is allowed to spend compiling.
+  #
+  def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
+
+  # <!--
+  #   rdoc-file=yjit.rb
   #   - reset_stats!()
   # -->
   # Discard statistics collected for <code>--yjit-stats</code>.
