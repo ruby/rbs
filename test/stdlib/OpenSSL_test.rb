@@ -44,6 +44,17 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
                      OpenSSLBufferingTestIO.new, :readpartial, 1, nil
   end
 
+  def test_each
+    assert_send_type "() { (String) -> void } -> OpenSSL::Buffering",
+                     OpenSSLBufferingTestIO.new, :each do |line| end
+    assert_send_type "(String, Integer, chomp: bool) { (String) -> void } -> OpenSSL::Buffering",
+                     OpenSSLBufferingTestIO.new, :each, "l", 2, chomp: true do |line| end
+    assert_send_type "(Integer) { (String) -> void } -> OpenSSL::Buffering",
+                     OpenSSLBufferingTestIO.new, :each, 2 do |line| end
+    assert_send_type "(Regexp) -> Enumerator[String, OpenSSL::Buffering]",
+                     OpenSSLBufferingTestIO.new, :each, /l/
+  end
+
   def test_getbyte
     assert_send_type "() -> Integer",
                      OpenSSLBufferingTestIO.new, :getbyte
