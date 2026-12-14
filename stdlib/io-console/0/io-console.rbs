@@ -348,6 +348,16 @@ class IO
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
+  #   - io.input_pending?          -> true or false
+  # -->
+  # Returns whether input can be read without blocking.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def input_pending?: () -> bool
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
   #   - io.ioflush
   # -->
   # Flushes input and output buffers in kernel.
