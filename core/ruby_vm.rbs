@@ -849,6 +849,15 @@ module RubyVM::YJIT
   # content only when <code>--yjit-stats</code> is enabled.
   #
   def self.stats_string: () -> String
+
+  # <!--
+  #   rdoc-file=yjit.rb
+  #   - total_compile_time_ns()
+  # -->
+  # Monotonically increasing counter representing the amount of wall time
+  # nanoseconds spent compiling.
+  #
+  def self.total_compile_time_ns: () -> Integer
 end
 
 module RubyVM::RJIT

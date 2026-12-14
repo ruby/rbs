@@ -108,4 +108,13 @@ class RubyVM::YJITSingletonTest < Test::Unit::TestCase
       RubyVM::YJIT.max_compile_time_ns = original if original
     end
   end
+
+  def test_total_compile_time_ns
+    omit "YJIT is not available" unless defined?(RubyVM::YJIT)
+
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Integer",
+                       RubyVM::YJIT, :total_compile_time_ns
+    end
+  end
 end
