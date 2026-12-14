@@ -7439,6 +7439,20 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
+      #   - pkey.get_param(key) -> String or OpenSSL::BN
+      # -->
+      # Gets a parameter from the key. This is a low-level interface to OpenSSL's
+      # EVP_PKEY_get_params() function, available in OpenSSL 3.0 or later.
+      #
+      # Check the relevant EVP_PKEY-* man page, or the documentation for the OpenSSL
+      # provider in use, for the supported parameter keys and their return types.
+      #
+      # See the man page EVP_PKEY_get_params(3) for details.
+      #
+      def get_param: (String key) -> (String | BN)
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_pkey.c
       #   - pkey.inspect -> string
       # -->
       # Returns a string describing the PKey object.
