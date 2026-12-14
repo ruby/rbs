@@ -7,17 +7,17 @@ class IO_Buffer_SingletonTest < Test::Unit::TestCase
   def test_for
     with_string "Hello world" do |source|
       assert_send_type(
-        "(string) -> IO::Buffer",
+        "(string) -> IO::Buffer::Storage",
         IO::Buffer, :for, source
       )
 
       assert_send_type(
-        "(string) { (IO::Buffer) -> Integer } -> Integer",
+        "(string) { (IO::Buffer::Storage) -> Integer } -> Integer",
         IO::Buffer, :for, source
       ) { 42 }
 
       assert_send_type(
-        "(string) { (IO::Buffer) -> String } -> String",
+        "(string) { (IO::Buffer::Storage) -> String } -> String",
         IO::Buffer, :for, source
       ) { "result" }
     end
@@ -29,19 +29,19 @@ class IO_Buffer_SingletonTest < Test::Unit::TestCase
     File.write(path, "Hello World")
 
     assert_send_type(
-      "(File, nil, Integer, Integer) -> IO::Buffer",
+      "(File, nil, Integer, Integer) -> IO::Buffer::Storage",
       IO::Buffer, :map, File.open(path), nil, 0, IO::Buffer::READONLY
     )
   end
 
   def test_new
     assert_send_type(
-      "() -> IO::Buffer",
+      "() -> IO::Buffer::Storage",
       IO::Buffer, :new
     )
 
     assert_send_type(
-      "(Integer, Integer) -> IO::Buffer",
+      "(Integer, Integer) -> IO::Buffer::Storage",
       IO::Buffer, :new, 10, IO::Buffer::INTERNAL
     )
   end
@@ -61,7 +61,7 @@ class IO_Buffer_SingletonTest < Test::Unit::TestCase
   def test_string
     with_int 10 do |int|
       assert_send_type(
-        "(int) { (IO::Buffer) -> nil } -> String",
+        "(int) { (IO::Buffer::Storage) -> nil } -> String",
         IO::Buffer, :string, int
       ) { nil }
     end
@@ -78,13 +78,13 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
 
     [:&, :|, :^].each do |operator|
       assert_send_type(
-        "(IO::Buffer) -> IO::Buffer",
+        "(IO::Buffer) -> IO::Buffer::Storage",
         buffer, operator, mask
       )
     end
 
     assert_send_type(
-      "() -> IO::Buffer",
+      "() -> IO::Buffer::Storage",
       buffer, :~
     )
   end
@@ -196,24 +196,6 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
-  def test_external?
-    buf = IO::Buffer.for("hello world")
-
-    assert_send_type(
-      "() -> bool",
-      buf, :external?
-    )
-  end
-
-  def test_free
-    buf = IO::Buffer.for("hello world")
-
-    assert_send_type(
-      "() -> IO::Buffer",
-      buf, :free
-    )
-  end
-
   def test_get_string
     buf = IO::Buffer.for("hello world")
 
@@ -280,13 +262,6 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
-  def test_internal?
-    assert_send_type(
-      "() -> bool",
-      IO::Buffer.for(""), :internal?
-    )
-  end
-
   def test_locked
     buf = IO::Buffer.for("hello world")
 
@@ -303,13 +278,6 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
-  def test_mapped?
-    assert_send_type(
-      "() -> bool",
-      IO::Buffer.for(""), :mapped?
-    )
-  end
-
   def test_null?
     assert_send_type(
       "() -> bool",
@@ -317,26 +285,10 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
-  def test_private?
-    assert_send_type(
-      "() -> bool",
-      IO::Buffer.new(4), :private?
-    )
-  end
-
   def test_readonly?
     assert_send_type(
       "() -> bool",
       IO::Buffer.for(""), :readonly?
-    )
-  end
-
-  def test_resize
-    buf = IO::Buffer.new
-
-    assert_send_type(
-      "(Integer) -> IO::Buffer",
-      buf, :resize, 2
     )
   end
 
@@ -394,13 +346,6 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
-  def test_shared?
-    assert_send_type(
-      "() -> bool",
-      IO::Buffer.new(4), :shared?
-    )
-  end
-
   def test_size
     assert_send_type(
       "() -> Integer",
@@ -445,13 +390,6 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     assert_send_type(
       "() -> String",
       IO::Buffer.for(""), :to_s
-    )
-  end
-
-  def test_transfer
-    assert_send_type(
-      "() -> IO::Buffer",
-      IO::Buffer.for(""), :transfer
     )
   end
 
@@ -546,5 +484,89 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
         assert_send_type("(io, Integer, nil, nil) -> Integer", buffer, :pwrite, io, 1, nil, nil)
       end
     end
+  end
+end
+
+class IO_Buffer_Storage_SingletonTest < Test::Unit::TestCase
+  include TestHelper
+  testing "singleton(::IO::Buffer::Storage)"
+
+  def test_new
+    assert_send_type(
+      "() -> IO::Buffer::Storage",
+      IO::Buffer::Storage, :new
+    )
+
+    assert_send_type(
+      "(Integer, Integer) -> IO::Buffer::Storage",
+      IO::Buffer::Storage, :new, 10, IO::Buffer::INTERNAL
+    )
+  end
+end
+
+class IO_Buffer_Storage_InstanceTest < Test::Unit::TestCase
+  include TestHelper
+  testing "::IO::Buffer::Storage"
+
+  def test_external?
+    buf = IO::Buffer.for("hello world")
+
+    assert_send_type(
+      "() -> bool",
+      buf, :external?
+    )
+  end
+
+  def test_free
+    buf = IO::Buffer.for("hello world")
+
+    assert_send_type(
+      "() -> IO::Buffer::Storage",
+      buf, :free
+    )
+  end
+
+  def test_internal?
+    assert_send_type(
+      "() -> bool",
+      IO::Buffer.for(""), :internal?
+    )
+  end
+
+  def test_mapped?
+    assert_send_type(
+      "() -> bool",
+      IO::Buffer.for(""), :mapped?
+    )
+  end
+
+  def test_private?
+    assert_send_type(
+      "() -> bool",
+      IO::Buffer.new(4), :private?
+    )
+  end
+
+  def test_resize
+    buf = IO::Buffer.new
+
+    assert_send_type(
+      "(Integer) -> IO::Buffer::Storage",
+      buf, :resize, 2
+    )
+  end
+
+  def test_shared?
+    assert_send_type(
+      "() -> bool",
+      IO::Buffer.new(4), :shared?
+    )
+  end
+
+  def test_transfer
+    assert_send_type(
+      "() -> IO::Buffer::Storage",
+      IO::Buffer.for(""), :transfer
+    )
   end
 end
