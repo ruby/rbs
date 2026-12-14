@@ -302,6 +302,17 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - link_local_multicast?()
+  # -->
+  # Returns true if the ipaddr is a link-local multicast address. IPv4 addresses
+  # in 224.0.0.0/24 and link-local IPv6 Multicast Addresses in ff02::/16 are
+  # considered link-local multicast. Link-local multicast IPv4 addresses in the
+  # IPv4-mapped IPv6 address range are also considered link-local multicast.
+  #
+  def link_local_multicast?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - loopback?()
   # -->
   # Returns true if the ipaddr is a loopback address. Loopback IPv4 addresses in
