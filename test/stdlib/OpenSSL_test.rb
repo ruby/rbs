@@ -880,6 +880,15 @@ class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
       key, :encrypt, "data", { "rsa_padding_mode" => "oaep" }
   end
 
+  def test_get_param
+    omit "OpenSSL::PKey::PKey#get_param is not available" unless OpenSSL::PKey::PKey.method_defined?(:get_param)
+
+    assert_send_type "(String) -> OpenSSL::BN",
+      OpenSSL::PKey::RSA.new(2048), :get_param, "n"
+    assert_send_type "(String) -> String",
+      OpenSSL::PKey.generate_key("EC", ec_paramgen_curve: "prime256v1"), :get_param, "group"
+  end
+
   def test_raw_private_key
     assert_send_type "() -> String",
       OpenSSL::PKey.generate_key("ED25519"), :raw_private_key
