@@ -13345,6 +13345,17 @@ module OpenSSL
       def chain: () -> Array[Certificate]?
 
       # <!--
+      #   rdoc-file=ext/openssl/ossl_x509store.c
+      #   - stctx.clear_flags(flags = nil)
+      # -->
+      # Clears verification flags *flags* for the Store. If *flags* is omitted, clears
+      # all existing flags.
+      #
+      # See also the man page X509_VERIFY_PARAM_clear_flags(3).
+      #
+      def clear_flags: (?Integer? flags) -> nil
+
+      # <!--
       #   rdoc-file=ext/openssl/lib/openssl/x509.rb
       #   - cleanup()
       # -->
