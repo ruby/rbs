@@ -1,6 +1,8 @@
 %a{annotate:rdoc:skip}
 class IO
   module Console
+    VERSION: String
+
     class Mode
       def echo=: (bool) -> bool
 
