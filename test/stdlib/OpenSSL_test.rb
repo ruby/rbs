@@ -141,6 +141,15 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
     assert_send_type "(ToStr) -> nil",
                      OpenSSLBufferingTestIO.new, :ungetbyte, ToStr.new("a")
   end
+
+  def test_ungetc
+    assert_send_type "(String) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetc, "a"
+    assert_send_type "(ToStr) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetc, ToStr.new("a")
+    assert_send_type "(Integer) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetc, 97
+  end
 end
 
 class OpenSSLSingletonTest < Test::Unit::TestCase
