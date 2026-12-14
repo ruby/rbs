@@ -903,6 +903,29 @@ class Module
   #
   def deprecate_constant: (*interned names) -> self
 
+  # <!--
+  #   rdoc-file=object.c
+  #   - descendants -> array
+  # -->
+  # Returns an array of classes and modules that have `self` as an ancestor.
+  # Singleton classes and refinements are not included. The order of the returned
+  # array is not defined.
+  #
+  #     module A; end
+  #     module B; include A; end
+  #     class C; include B; end
+  #     class D < C; end
+  #
+  #     A.descendants    #=> [B, C, D]
+  #     B.descendants    #=> [C, D]
+  #     C.descendants    #=> [D]
+  #
+  # Note that `self` does not hold references to its descendants; Thus even though
+  # all references to a module are dropped, the module may be reported as a
+  # descendant, depending on garbage collection.
+  #
+  def descendants: () -> Array[Module]
+
   def equal?: (untyped other) -> bool
 
   # <!--

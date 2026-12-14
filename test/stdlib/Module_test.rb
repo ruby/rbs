@@ -672,6 +672,18 @@ class ModuleInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_descendants
+    if_ruby("4.1"..) do
+      mod = Module.new
+      Class.new { include mod }
+
+      assert_send_type  '() -> Array[Module]',
+                        mod, :descendants
+      assert_send_type  '() -> Array[Module]',
+                        Module.new, :descendants
+    end
+  end
+
   def test_define_method
     with_interned :meth do |name|
       assert_send_type  '(interned, ^(?) [self: top] -> untyped) -> Symbol',
