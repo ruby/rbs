@@ -72,6 +72,15 @@ class IOConsoleTest < Test::Unit::TestCase
     }
   end
 
+  def test_io_hide_cursor
+    omit "IO#hide_cursor is not available" unless IO.method_defined?(:hide_cursor)
+
+    helper { |m, s|
+      assert_send_type "() -> IO",
+                       s, :hide_cursor
+    }
+  end
+
   def test_io_noecho
     helper { |m, s|
       assert_send_type "() { (IO) -> void } -> void",
