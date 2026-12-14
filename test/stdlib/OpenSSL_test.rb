@@ -1958,6 +1958,19 @@ module OpenSSLMiscFixtures
   end
 end
 
+class OpenSSLX509StoreTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::X509::Store"
+
+  def test_flags
+    omit "OpenSSL::X509::Store#flags is not available" unless OpenSSL::X509::Store.method_defined?(:flags)
+
+    assert_send_type "() -> Integer",
+      OpenSSL::X509::Store.new, :flags
+  end
+end
+
 class OpenSSLX509CertificateSingletonTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"
