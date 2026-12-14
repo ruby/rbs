@@ -2138,7 +2138,10 @@ module OpenSSL
     #
     # See also #gets
     #
-    def each: (?String eol) ?{ (String) -> void } -> void
+    def each: (?String | Regexp | nil eol, ?Integer? limit, ?chomp: boolish) { (String line) -> void } -> self
+            | (Integer limit, ?chomp: boolish) { (String line) -> void } -> self
+            | (?String | Regexp | nil eol, ?Integer? limit, ?chomp: boolish) -> Enumerator[String, self]
+            | (Integer limit, ?chomp: boolish) -> Enumerator[String, self]
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
