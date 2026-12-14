@@ -1435,6 +1435,18 @@ class OpenSSLConstantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_ssl_options_depending_on_openssl_version
+    %w[
+      OP_ECH_GREASE OP_ECH_GREASE_RETRY_CONFIG OP_ECH_IGNORE_CID OP_ECH_TRIALDECRYPT
+      OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE OP_LEGACY_EC_POINT_FORMATS OP_NO_EXTENDED_MASTER_SECRET
+      OP_NO_RX_CERTIFICATE_COMPRESSION OP_NO_TX_CERTIFICATE_COMPRESSION OP_PREFER_NO_DHE_KEX
+    ].each do |name|
+      next unless OpenSSL::SSL.const_defined?(name)
+
+      assert_const_type "Integer", "OpenSSL::SSL::#{name}"
+    end
+  end
+
   def test_pkcs12_key_usage
     assert_const_type "Integer", "OpenSSL::PKCS12::KEY_EX"
     assert_const_type "Integer", "OpenSSL::PKCS12::KEY_SIG"

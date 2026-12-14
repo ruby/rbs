@@ -8595,7 +8595,17 @@ module OpenSSL
 
     OP_DONT_INSERT_EMPTY_FRAGMENTS: Integer
 
+    OP_ECH_GREASE: Integer
+
+    OP_ECH_GREASE_RETRY_CONFIG: Integer
+
+    OP_ECH_IGNORE_CID: Integer
+
+    OP_ECH_TRIALDECRYPT: Integer
+
     OP_ENABLE_KTLS: Integer
+
+    OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE: Integer
 
     OP_ENABLE_MIDDLEBOX_COMPAT: Integer
 
@@ -8605,6 +8615,8 @@ module OpenSSL
     OP_EPHEMERAL_RSA: Integer
 
     OP_IGNORE_UNEXPECTED_EOF: Integer
+
+    OP_LEGACY_EC_POINT_FORMATS: Integer
 
     OP_LEGACY_SERVER_CONNECT: Integer
 
@@ -8649,7 +8661,11 @@ module OpenSSL
 
     OP_NO_ENCRYPT_THEN_MAC: Integer
 
+    OP_NO_EXTENDED_MASTER_SECRET: Integer
+
     OP_NO_RENEGOTIATION: Integer
+
+    OP_NO_RX_CERTIFICATE_COMPRESSION: Integer
 
     OP_NO_SESSION_RESUMPTION_ON_RENEGOTIATION: Integer
 
@@ -8670,6 +8686,8 @@ module OpenSSL
 
     OP_NO_TLSv1_3: Integer
 
+    OP_NO_TX_CERTIFICATE_COMPRESSION: Integer
+
     # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
     # Deprecated in OpenSSL 1.0.1.
     #
@@ -8679,6 +8697,8 @@ module OpenSSL
     # Deprecated in OpenSSL 1.0.1.
     #
     OP_PKCS1_CHECK_2: Integer
+
+    OP_PREFER_NO_DHE_KEX: Integer
 
     OP_PRIORITIZE_CHACHA: Integer
 
