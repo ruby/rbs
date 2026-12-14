@@ -79,3 +79,18 @@ class RubyVM::AbstractSyntaxTree::NodeTest < Test::Unit::TestCase
                      RubyVM::AbstractSyntaxTree.parse("1 + 2"), :children
   end
 end
+
+class RubyVM::YJITSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::RubyVM::YJIT)"
+
+  def test_max_compile_time_ns
+    omit "YJIT is not available" unless defined?(RubyVM::YJIT)
+
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Integer",
+                       RubyVM::YJIT, :max_compile_time_ns
+    end
+  end
+end
