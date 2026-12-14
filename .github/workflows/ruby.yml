@@ -10,30 +10,36 @@ on:
 permissions:
   contents: read
 
+env:
+  # The Ruby version that the bundled type definitions target. The matrix
+  # refers to it as `target`, so that the job names, which the branch ruleset
+  # requires by name, stay the same when the version is updated.
+  TARGET_RUBY: "4.1.0-preview2"
+
 jobs:
   test:
     runs-on: "ubuntu-latest"
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['3.3', '3.4', '4.0', head]
+        ruby: ['3.3', '3.4', '4.0', target, head]
         rubyopt: [""]
         job:
           - test
         include:
           - ruby: head
             job: stdlib_test rubocop
-          - ruby: "4.0"
+          - ruby: target
             job: stdlib_test
-          - ruby: "4.0"
+          - ruby: target
             job: test
             rubyopt: "--enable-frozen-string-literal"
-          - ruby: "4.0"
+          - ruby: target
             job: stdlib_test
             rubyopt: "--enable-frozen-string-literal"
-          - ruby: "4.0"
+          - ruby: target
             job: rubocop validate test_doc build test_generate_stdlib raap
-          - ruby: "4.0"
+          - ruby: target
             job: typecheck_test
           - ruby: asan-release
             job: test
@@ -41,9 +47,9 @@ jobs:
       RANDOMIZE_STDLIB_TEST_ORDER: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: ${{ matrix.ruby == 'target' && env.TARGET_RUBY || matrix.ruby }}
           bundler: none
       - name: Set working directory as safe
         run: git config --global --add safe.directory $(pwd)
@@ -88,15 +94,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['4.0', head]
+        ruby: [target, head]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install dependencies
         run: |
           brew install ruby-build
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: ${{ matrix.ruby == 'target' && env.TARGET_RUBY || matrix.ruby }}
           bundler: none
       - name: Set working directory as safe
         run: git config --global --add safe.directory $(pwd)
@@ -125,15 +131,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['4.0', head]
+        ruby: [target, head]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install dependencies
         run: |
           brew install ruby-build
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: ${{ matrix.ruby == 'target' && env.TARGET_RUBY || matrix.ruby }}
           bundler: none
       - name: Set working directory as safe
         run: git config --global --add safe.directory $(pwd)

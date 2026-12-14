@@ -16,7 +16,7 @@
 #       end
 #     end
 #     Mod.class              #=> Module
-#     Mod.constants          #=> [:CONST, :PI, :E]
+#     Mod.constants          #=> [:CONST, :DomainError, :PI, :E]
 #     Mod.instance_methods   #=> [:meth]
 #
 class Module
@@ -44,17 +44,23 @@ class Module
 
   # <!--
   #   rdoc-file=eval.c
-  #   - Module.nesting    -> array
+  #   - Module.nesting -> array
   # -->
-  # Returns the list of `Modules` nested at the point of call.
+  # Returns nested module as an array of Module objects:
   #
-  #     module M1
-  #       module M2
-  #         $a = Module.nesting
+  #     module M0
+  #       def self.speak = Module.nesting
+  #       module M1
+  #         def self.speak = Module.nesting
+  #         module M2
+  #           def self.speak = Module.nesting
+  #         end
   #       end
   #     end
-  #     $a           #=> [M1::M2, M1]
-  #     $a[0].name   #=> "M1::M2"
+  #     M0.speak             # => [M0]
+  #     M0.speak.first.class # => Module
+  #     M0::M1.speak         # => [M0::M1, M0]
+  #     M0::M1::M2.speak     # => [M0::M1::M2, M0::M1, M0]
   #
   def self.nesting: () -> Array[Module]
 
@@ -116,23 +122,47 @@ class Module
   #   rdoc-file=object.c
   #   - self < other -> true, false, or nil
   # -->
-  # Returns whether `self` is a subclass of `other`, or `nil` if there is no
-  # relationship between the two:
+  # Returns `true` if `self` is a descendant of `other` (`self` is a subclass of
+  # `other` or `self` includes `other`):
   #
-  #     Float < Numeric # => true
-  #     Numeric < Float # => false
-  #     Float < Float   # => false
-  #     Float < Hash    # => nil
+  #     Float < Numeric    # => true
+  #     Array < Enumerable # => true
+  #
+  # Returns `false` if `self` is an ancestor of `other` (`self` is a superclass of
+  # `other` or `self` is included in `other`) or if `self` is the same as `other`:
+  #
+  #     Numeric < Float    # => false
+  #     Enumerable < Array # => false
+  #     Float < Float      # => false
+  #
+  # Returns `nil` if there is no relationship between the two:
+  #
+  #     Float < Hash        # => nil
+  #     Enumerable < String # => nil
   #
   def <: (Module other) -> bool?
 
   # <!--
   #   rdoc-file=object.c
-  #   - mod <= other   ->  true, false, or nil
+  #   - self <= other -> true, false, or nil
   # -->
-  # Returns true if *mod* is a subclass of *other* or is the same as *other*.
-  # Returns `nil` if there's no relationship between the two. (Think of the
-  # relationship in terms of the class definition: "class A < B" implies "A < B".)
+  # Compares `self` and `other` with respect to ancestry and inclusion.
+  #
+  # Returns `nil` if there is no such relationship between the two:
+  #
+  #     Array <= Hash       # => nil
+  #
+  # Otherwise, returns `true` if `other` is an ancestor of `self`, or if `self`
+  # includes `other`, or if the two are the same:
+  #
+  #     File  <= IO         # => true  # IO is an ancestor of File.
+  #     Array <= Enumerable # => true  # Array includes Enumerable.
+  #     Array <= Array      # => true
+  #
+  # Otherwise, returns `false`:
+  #
+  #     IO         <= File  # => false
+  #     Enumerable <= Array # => false
   #
   def <=: (Module other) -> bool?
 
@@ -167,13 +197,18 @@ class Module
 
   # <!--
   #   rdoc-file=object.c
-  #   - obj == other        -> true or false
-  #   - obj.equal?(other)   -> true or false
-  #   - obj.eql?(other)     -> true or false
+  #   - self == other -> true or false
+  #   - equal?(other) -> true or false
+  #   - eql?(other) -> true or false
   # -->
-  # Equality --- At the Object level, #== returns `true` only if `obj` and `other`
-  # are the same object.  Typically, this method is overridden in descendant
-  # classes to provide class-specific meaning.
+  # Returns whether `self` and `other` are the same object:
+  #
+  #     object = Object.new
+  #     object == object     # => true
+  #     object == Object.new # => false
+  #
+  # Here in class Object, #==, #equal?, and #eql? are the same method. A subclass
+  # may override #== to provide class-specific meaning.
   #
   # Unlike #==, the #equal? method should never be overridden by subclasses as it
   # is used to determine object identity (that is, <code>a.equal?(b)</code> if and
@@ -204,32 +239,63 @@ class Module
 
   # <!--
   #   rdoc-file=object.c
-  #   - mod === obj    -> true or false
+  #   - self === other -> true or false
   # -->
-  # Case Equality---Returns `true` if *obj* is an instance of *mod* or an instance
-  # of one of *mod*'s descendants. Of limited use for modules, but can be used in
-  # `case` statements to classify objects by class.
+  # Returns whether `other` is an instance of `self`, or is an instance of a
+  # subclass of `self`.
+  #
+  # Of limited use for modules, but can be used in `case` statements to classify
+  # objects by class.
   #
   def ===: (untyped other) -> bool
 
   # <!--
   #   rdoc-file=object.c
-  #   - mod > other   ->  true, false, or nil
+  #   - self > other -> true, false, or nil
   # -->
-  # Returns true if *mod* is an ancestor of *other*. Returns `false` if *mod* is
-  # the same as *other* or *mod* is a descendant of *other*. Returns `nil` if
-  # there's no relationship between the two. (Think of the relationship in terms
-  # of the class definition: "class A < B" implies "B > A".)
+  # Returns `true` if `self` is an ancestor of `other` (`self` is a superclass of
+  # `other` or `self` is included in `other`):
+  #
+  #     Numeric > Float    # => true
+  #     Enumerable > Array # => true
+  #
+  # Returns `false` if `self` is a descendant of `other` (`self` is a subclass of
+  # `other` or `self` includes `other`) or if `self` is the same as `other`:
+  #
+  #     Float > Numeric    # => false
+  #     Array > Enumerable # => false
+  #     Float > Float      # => false
+  #
+  # Returns `nil` if there is no relationship between the two:
+  #
+  #     Float > Hash        # => nil
+  #     Enumerable > String # => nil
   #
   def >: (Module other) -> bool?
 
   # <!--
   #   rdoc-file=object.c
-  #   - mod >= other   ->  true, false, or nil
+  #   - self >= other -> true, false, or nil
   # -->
-  # Returns true if *mod* is an ancestor of *other*, or the two modules are the
-  # same. Returns `nil` if there's no relationship between the two. (Think of the
-  # relationship in terms of the class definition: "class A < B" implies "B > A".)
+  # Compares `self` and `other` with respect to ancestry and inclusion.
+  #
+  # Returns `true` if `self` is an ancestor of `other` (`self` is a superclass of
+  # `other` or `self` is included in `other`) or if `self` is the same as `other`:
+  #
+  #     Numeric >= Float    # => true
+  #     Enumerable >= Array # => true
+  #     Float >= Float      # => true
+  #
+  # Returns `false` if `self` is a descendant of `other` (`self` is a subclass of
+  # `other` or `self` includes `other`):
+  #
+  #     Float >= Numeric    # => false
+  #     Array >= Enumerable # => false
+  #
+  # Returns `nil` if there is no relationship between the two:
+  #
+  #     Float >= Hash        # => nil
+  #     Enumerable >= String # => nil
   #
   def >=: (Module other) -> bool?
 
@@ -240,38 +306,42 @@ class Module
   # Makes *new_name* a new copy of the method *old_name*. This can be used to
   # retain access to methods that are overridden.
   #
-  #     module Mod
-  #       alias_method :orig_exit, :exit #=> :orig_exit
-  #       def exit(code=0)
-  #         puts "Exiting with code #{code}"
-  #         orig_exit(code)
+  #     class Greeter
+  #       def hello
+  #         "hello"
+  #       end
+  #       alias_method :orig_hello, :hello #=> :orig_hello
+  #       def hello
+  #         "#{orig_hello}, world"
   #       end
   #     end
-  #     include Mod
-  #     exit(99)
+  #     Greeter.new.hello #=> "hello, world"
   #
-  # <em>produces:</em>
-  #
-  #     Exiting with code 99
+  # In a module, *old_name* must be a method of the module or its ancestors.
+  # Aliasing a method found only through the fallback to Object is deprecated, and
+  # will raise a NameError in Ruby 4.3.
   #
   def alias_method: (interned new_name, interned old_name) -> Symbol
 
   # <!--
   #   rdoc-file=object.c
-  #   - mod.ancestors -> array
+  #   - ancestors -> array
   # -->
-  # Returns a list of modules included/prepended in *mod* (including *mod*
-  # itself).
+  # Returns an array of the modules that are ancestors of `self` and that `self`
+  # includes or prepends, including `self`:
   #
-  #     module Mod
+  #     module MyModule
   #       include Math
   #       include Comparable
   #       prepend Enumerable
   #     end
+  #     MyModule.ancestors    # => [Enumerable, MyModule, Comparable, Math]
   #
-  #     Mod.ancestors        #=> [Enumerable, Mod, Comparable, Math]
-  #     Math.ancestors       #=> [Math]
-  #     Enumerable.ancestors #=> [Enumerable]
+  #     class MyClass; end
+  #     MyClass.ancestors     # => [MyClass, Object, JSON::GeneratorMethods, PP::ObjectMixin, Kernel, BasicObject]
+  #
+  #     Object.ancestors      # => [Object, JSON::GeneratorMethods, PP::ObjectMixin, Kernel, BasicObject]
+  #     BasicObject.ancestors # => [BasicObject]
   #
   def ancestors: () -> Array[Module]
 
@@ -378,24 +448,57 @@ class Module
   def autoload?: (interned name, ?boolish inherit) -> String?
 
   # <!-- rdoc-file=vm_eval.c -->
-  # Evaluates the string or block in the context of *mod*, except that when a
-  # block is given, constant/class variable lookup is not affected. This can be
-  # used to add methods to a class. `module_eval` returns the result of evaluating
-  # its argument. The optional *filename* and *lineno* parameters set the text for
-  # error messages.
+  # Evaluates the `string` or block in the context of `self`. Returns the result
+  # of the last expression.
   #
-  #     class Thing
+  # When `string` is given, evaluates the given string in the context of `self`:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("def greeting = puts 'hello'")
+  #
+  #     Foo.new.greeting # => "hello"
+  #
+  # If the optional `filename` is given, it will be used as the filename of the
+  # evaluation (for `__FILE__` and errors). Otherwise, it will default to
+  # <code>(eval at __FILE__:__LINE__)</code> where `__FILE__` and `__LINE__` are
+  # the filename and line number of the caller, respectively:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("puts __FILE__") # => "(eval at ../test.rb:3)"
+  #     Foo.module_eval("puts __FILE__", "foobar.rb") # => "foobar.rb"
+  #
+  # If the optional `lineno` is given, it will be used as the line number of the
+  # evaluation (for `__LINE__` and errors). Otherwise, it will default to 1:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("puts __LINE__") # => 1
+  #     Foo.module_eval("puts __LINE__", nil, 10) # => 10
+  #
+  # When a block is given, evaluates the block in the context of `self`:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval do
+  #       def greeting = puts "hello"
   #     end
-  #     a = %q{def hello() "Hello there!" end}
-  #     Thing.module_eval(a)
-  #     puts Thing.new.hello()
-  #     Thing.module_eval("invalid code", "dummy", 123)
   #
-  # <em>produces:</em>
+  #     Foo.new.greeting
   #
-  #     Hello there!
-  #     dummy:123:in `module_eval': undefined local variable
-  #         or method `code' for Thing:Class
+  # However, constant and class variable lookup differs between `string` and
+  # block. When `string` is given, constant and class variables are looked up in
+  # the context of `self`. When a block is given, the context of the lookup is not
+  # changed:
+  #
+  #     class Foo
+  #       GREETING = "hello"
+  #     end
+  #
+  #     Foo.module_eval("puts GREETING") # => "hello"
+  #
+  #     Foo.module_eval { puts GREETING } # => NameError: uninitialized constant GREETING
   #
   alias class_eval module_eval
 
@@ -585,7 +688,7 @@ class Module
   # The value of the constant is returned if a definition is found, otherwise a
   # `NameError` is raised.
   #
-  #     Math.const_get(:PI)   #=> 3.14159265358979
+  #     Math.const_get(:PI)   #=> 3.141592653589793
   #
   # This method will recursively look up constant names if a namespaced class name
   # is provided.  For example:
@@ -661,8 +764,8 @@ class Module
   # Sets the named constant to the given object, returning that object. Creates a
   # new constant if no constant with the given name previously existed.
   #
-  #     Math.const_set("HIGH_SCHOOL_PI", 22.0/7.0)   #=> 3.14285714285714
-  #     Math::HIGH_SCHOOL_PI - Math::PI              #=> 0.00126448926734968
+  #     Math.const_set("HIGH_SCHOOL_PI", 22.0/7.0)   #=> 3.142857142857143
+  #     Math::HIGH_SCHOOL_PI - Math::PI              #=> 0.0012644892673496777
   #
   # If `sym` or `str` is not a valid constant name a `NameError` will be raised
   # with a warning "wrong constant name".
@@ -931,28 +1034,50 @@ class Module
 
   # <!--
   #   rdoc-file=object.c
-  #   - Module.new                  -> mod
-  #   - Module.new {|mod| block }   -> mod
+  #   - Module.new -> new_module
+  #   - Module.new {|module| ... } -> new_module
   # -->
-  # Creates a new anonymous module. If a block is given, it is passed the module
-  # object, and the block is evaluated in the context of this module like
-  # #module_eval.
+  # Returns a new anonymous module.
   #
-  #     fred = Module.new do
-  #       def meth1
-  #         "hello"
-  #       end
-  #       def meth2
-  #         "bye"
+  # The module may be assigned to a name, which should be a constant name in
+  # capitalized [camel case](https://en.wikipedia.org/wiki/Camel_case) (e.g.,
+  # `MyModule`, not `MY_MODULE`).
+  #
+  # With no block given, returns the new module.
+  #
+  #     MyModule = Module.new
+  #     MyModule.class # => Module
+  #     MyModule.name  # => "MyModule"
+  #
+  # With a block given, calls the block with the new (not yet named) module:
+  #
+  #     MyModule = Module.new {|m| p [m.class, m.name] }
+  #     # => MyModule
+  #     MyModule.class # => Module
+  #     MyModule.name  # => "MyModule"
+  #
+  # Output (from the block):
+  #
+  #     [Module, nil]
+  #
+  # The block may define methods and constants for the module:
+  #
+  #     MyModule = Module.new do |m|
+  #       m.const_set(:MY_CONSTANT, "constant value")
+  #       def self.method1 = "#{MyModule} first method (singleton)"
+  #       def method2 =      "#{MyModule} Second method (instance)"
+  #     end
+  #     MyModule.method1 # => "MyModule first method (singleton)"
+  #     class Foo
+  #       include MyModule
+  #       def speak
+  #         MY_CONSTANT
   #       end
   #     end
-  #     a = "my string"
-  #     a.extend(fred)   #=> "my string"
-  #     a.meth1          #=> "hello"
-  #     a.meth2          #=> "bye"
-  #
-  # Assign the module to a constant (name starting uppercase) if you want to treat
-  # it like a regular module.
+  #     foo = Foo.new
+  #     foo.method2      # => "MyModule Second method (instance)"
+  #     foo.speak
+  #     # => "constant value"
   #
   def initialize: () ?{ (Module mod) [self: self] -> void } -> void
 
@@ -963,29 +1088,29 @@ class Module
   #   - mod.instance_method(symbol)   -> unbound_method
   # -->
   # Returns an `UnboundMethod` representing the given instance method in *mod*.
+  # See `UnboundMethod` about how to utilize it
   #
-  #     class Interpreter
-  #       def do_a() print "there, "; end
-  #       def do_d() print "Hello ";  end
-  #       def do_e() print "!\n";     end
-  #       def do_v() print "Dave";    end
-  #       Dispatcher = {
-  #         "a" => instance_method(:do_a),
-  #         "d" => instance_method(:do_d),
-  #         "e" => instance_method(:do_e),
-  #         "v" => instance_method(:do_v)
-  #       }
-  #       def interpret(string)
-  #         string.each_char {|b| Dispatcher[b].bind(self).call }
+  #     class Person
+  #       def initialize(name)
+  #         @name = name
+  #       end
+  #
+  #       def hi
+  #         puts "Hi, I'm #{@name}!"
   #       end
   #     end
   #
-  #     interpreter = Interpreter.new
-  #     interpreter.interpret('dave')
+  #      dave = Person.new('Dave')
+  #      thomas = Person.new('Thomas')
+  #
+  #      hi = Person.instance_method(:hi)
+  #      hi.bind_call(dave)
+  #      hi.bind_call(thomas)
   #
   # <em>produces:</em>
   #
-  #     Hello there, Dave!
+  #     Hi, I'm Dave!
+  #     Hi, I'm Thomas!
   #
   def instance_method: (interned name) -> UnboundMethod
 
@@ -1048,12 +1173,13 @@ class Module
 
   # <!--
   #   rdoc-file=vm_method.c
-  #   - mod.method_defined?(symbol, inherit=true)    -> true or false
-  #   - mod.method_defined?(string, inherit=true)    -> true or false
+  #   - mod.method_defined?(symbol, inherit=true, include_all = false)    -> true or false
+  #   - mod.method_defined?(string, inherit=true, include_all = false)    -> true or false
   # -->
   # Returns `true` if the named method is defined by *mod*.  If *inherit* is set,
-  # the lookup will also search *mod*'s ancestors. Public and protected methods
-  # are matched. String arguments are converted to symbols.
+  # the lookup will also search *mod*'s ancestors. By default only public and
+  # protected methods are matched, but if *include_all* is set the lookup will
+  # also consider private methods. String arguments are converted to symbols.
   #
   #     module A
   #       def method1()  end
@@ -1070,15 +1196,17 @@ class Module
   #       def method3()  end
   #     end
   #
-  #     A.method_defined? :method1              #=> true
-  #     C.method_defined? "method1"             #=> true
-  #     C.method_defined? "method2"             #=> true
-  #     C.method_defined? "method2", true       #=> true
-  #     C.method_defined? "method2", false      #=> false
-  #     C.method_defined? "method3"             #=> true
-  #     C.method_defined? "protected_method1"   #=> true
-  #     C.method_defined? "method4"             #=> false
-  #     C.method_defined? "private_method2"     #=> false
+  #     A.method_defined? :method1                       #=> true
+  #     C.method_defined? "method1"                      #=> true
+  #     C.method_defined? "method2"                      #=> true
+  #     C.method_defined? "method2", true                #=> true
+  #     C.method_defined? "method2", false               #=> false
+  #     C.method_defined? "method3"                      #=> true
+  #     C.method_defined? "protected_method1"            #=> true
+  #     C.method_defined? "method4"                      #=> false
+  #     C.method_defined? "private_method2"              #=> false
+  #     C.method_defined? "private_method2", true, true  #=> true
+  #     C.method_defined? "private_method2", false, true #=> false
   #
   def method_defined?: (interned name, ?boolish inherit) -> bool
 
@@ -1134,29 +1262,62 @@ class Module
 
   # <!--
   #   rdoc-file=vm_eval.c
-  #   - mod.class_eval(string [, filename [, lineno]])  -> obj
-  #   - mod.class_eval {|mod| block }                   -> obj
-  #   - mod.module_eval(string [, filename [, lineno]]) -> obj
-  #   - mod.module_eval {|mod| block }                  -> obj
+  #   - class_eval(string, filename = nil, lineno = 1) -> obj
+  #   - class_eval { |mod| ... } -> obj
+  #   - module_eval(string, filename = nil, lineno = 1) -> obj
+  #   - module_eval { |mod| ... } -> obj
   # -->
-  # Evaluates the string or block in the context of *mod*, except that when a
-  # block is given, constant/class variable lookup is not affected. This can be
-  # used to add methods to a class. `module_eval` returns the result of evaluating
-  # its argument. The optional *filename* and *lineno* parameters set the text for
-  # error messages.
+  # Evaluates the `string` or block in the context of `self`. Returns the result
+  # of the last expression.
   #
-  #     class Thing
+  # When `string` is given, evaluates the given string in the context of `self`:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("def greeting = puts 'hello'")
+  #
+  #     Foo.new.greeting # => "hello"
+  #
+  # If the optional `filename` is given, it will be used as the filename of the
+  # evaluation (for `__FILE__` and errors). Otherwise, it will default to
+  # <code>(eval at __FILE__:__LINE__)</code> where `__FILE__` and `__LINE__` are
+  # the filename and line number of the caller, respectively:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("puts __FILE__") # => "(eval at ../test.rb:3)"
+  #     Foo.module_eval("puts __FILE__", "foobar.rb") # => "foobar.rb"
+  #
+  # If the optional `lineno` is given, it will be used as the line number of the
+  # evaluation (for `__LINE__` and errors). Otherwise, it will default to 1:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval("puts __LINE__") # => 1
+  #     Foo.module_eval("puts __LINE__", nil, 10) # => 10
+  #
+  # When a block is given, evaluates the block in the context of `self`:
+  #
+  #     class Foo; end
+  #
+  #     Foo.module_eval do
+  #       def greeting = puts "hello"
   #     end
-  #     a = %q{def hello() "Hello there!" end}
-  #     Thing.module_eval(a)
-  #     puts Thing.new.hello()
-  #     Thing.module_eval("invalid code", "dummy", 123)
   #
-  # <em>produces:</em>
+  #     Foo.new.greeting
   #
-  #     Hello there!
-  #     dummy:123:in `module_eval': undefined local variable
-  #         or method `code' for Thing:Class
+  # However, constant and class variable lookup differs between `string` and
+  # block. When `string` is given, constant and class variables are looked up in
+  # the context of `self`. When a block is given, the context of the lookup is not
+  # changed:
+  #
+  #     class Foo
+  #       GREETING = "hello"
+  #     end
+  #
+  #     Foo.module_eval("puts GREETING") # => "hello"
+  #
+  #     Foo.module_eval { puts GREETING } # => NameError: uninitialized constant GREETING
   #
   def module_eval: (string code, ?string? filename, ?int lineno) -> untyped
                  | [U] () { (self mod) [self: self] -> U } -> U
@@ -1194,11 +1355,9 @@ class Module
   # with the module as a receiver, and also become available as instance methods
   # to classes that mix in the module. Module functions are copies of the
   # original, and so may be changed independently. The instance-method versions
-  # are made private. If used with no arguments, subsequently defined methods
-  # become module functions. String arguments are converted to symbols. If a
-  # single argument is passed, it is returned. If no argument is passed, nil is
-  # returned. If multiple arguments are passed, the arguments are returned as an
-  # array.
+  # are made private. String arguments are converted to symbols. If a single
+  # argument is passed, it is returned. If no argument is passed, nil is returned.
+  # If multiple arguments are passed, the arguments are returned as an array.
   #
   #     module Mod
   #       def one
@@ -1222,6 +1381,18 @@ class Module
   #     end
   #     Mod.one     #=> "This is one"
   #     c.call_one  #=> "This is the new one"
+  #
+  # If used with no arguments, subsequently defined methods become module
+  # functions:
+  #
+  #     module Mod
+  #       module_function
+  #
+  #       def two
+  #         "This is two"
+  #       end
+  #     end
+  #     Mod.two  #=> "This is two"
   #
   private def module_function: () -> nil
                              | (Symbol method_name) -> Symbol
@@ -1667,6 +1838,11 @@ class Module
   #   rdoc-file=vm_method.c
   #   - ruby2_keywords(method_name, ...)    -> nil
   # -->
+  # Deprecated: will be removed in Ruby 4.4.  Use <code>...</code> [argument
+  # forwarding](rdoc-ref:syntax/methods.rdoc@Argument+Forwarding) or other
+  # delegation styles instead; they work correctly on Ruby 3.0 and later.  See
+  # https://bugs.ruby-lang.org/issues/22205 for the schedule.
+  #
   # For the given method names, marks the method as passing keywords through a
   # normal argument splat.  This should only be called on methods that accept an
   # argument splat (<code>*args</code>) but not explicit keywords or a keyword
@@ -1682,21 +1858,6 @@ class Module
   # https://www.ruby-lang.org/en/news/2019/12/12/separation-of-positional-and-keyw
   # ord-arguments-in-ruby-3-0/ for details on why `ruby2_keywords` exists and when
   # and how to use it.
-  #
-  # This method will probably be removed at some point, as it exists only for
-  # backwards compatibility. As it does not exist in Ruby versions before 2.7,
-  # check that the module responds to this method before calling it:
-  #
-  #     module Mod
-  #       def foo(meth, *args, &block)
-  #         send(:"do_#{meth}", *args, &block)
-  #       end
-  #       ruby2_keywords(:foo) if respond_to?(:ruby2_keywords, true)
-  #     end
-  #
-  # However, be aware that if the `ruby2_keywords` method is removed, the behavior
-  # of the `foo` method using the above approach will change so that the method
-  # does not pass through keywords.
   #
   private def ruby2_keywords: (interned method_name, *interned more_method_names) -> nil
 

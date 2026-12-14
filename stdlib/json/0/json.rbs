@@ -21,8 +21,16 @@ end
 # This exception is raised if a parser error occurs.
 #
 class JSON::ParserError < JSON::JSONError
+  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
+  # Line number where the parser encountered an error. Is `nil` when raised by
+  # JSON::ResumableParser.
+  #
   attr_reader line: Integer?
 
+  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
+  # One-based column number where the parser encountered an error, counted in
+  # Unicode codepoints. Is `nil` when raised by JSON::ResumableParser.
+  #
   attr_reader column: Integer?
 end
 
@@ -46,11 +54,11 @@ end
 class JSON::Coder
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
-  #   - JSON.new(options = nil, &block)
+  #   - JSON::Coder.new(**options, &block)
   # -->
-  # Argument `options`, if given, contains a Hash of options for both parsing and
-  # generating. See [Parsing Options](#module-JSON-label-Parsing+Options), and
-  # [Generating Options](#module-JSON-label-Generating+Options).
+  # Keyword arguments `options`, if given, are options for both parsing and
+  # generating. See [Parsing Options](rdoc-ref:JSON@Parsing+Options), and
+  # [Generating Options](rdoc-ref:JSON@Generating+Options).
   #
   # For generation, the <code>strict: true</code> option is always set. When a
   # Ruby object with no native JSON counterpart is encountered, the block provided
@@ -69,6 +77,10 @@ class JSON::Coder
   #     end
   #
   #     puts MyApp::API_JSON_CODER.dump(Time.now.utc) # => "2025-01-21T08:41:44.286Z"
+  #
+  # The conversion callback can also be passed as <code>as_json:</code>. If both
+  # are given, the block takes precedence. Passing `false` or `nil` for
+  # <code>strict:</code> raises ArgumentError.
   #
   def initialize: (**untyped options) ?{ (untyped object, bool is_key) -> untyped } -> void
 
@@ -123,14 +135,6 @@ end
 module JSON::Ext
 end
 
-# <!-- rdoc-file=ext/json/generator/generator.c -->
-# This is the JSON generator implemented as a C extension. It can be configured
-# to be used by setting
-#
-#     JSON.generator = JSON::Ext::Generator
-#
-# with the method generator= in JSON.
-#
 module JSON::Ext::Generator
 end
 
@@ -201,13 +205,13 @@ end
 # ### Parsing JSON
 #
 # You can parse a String containing JSON data using either of two methods:
-# *   <code>JSON.parse(source, opts)</code>
-# *   <code>JSON.parse!(source, opts)</code>
+# *   <code>JSON.parse(source, **opts)</code>
+# *   <code>JSON.parse!(source, **opts)</code>
 #
 # where
 # *   `source` is a Ruby object.
-# *   `opts` is a Hash object containing options that control both input allowed
-#     and output formatting.
+# *   `opts` are keyword arguments that control both input allowed and output
+#     formatting.
 #
 # The difference between the two methods is that JSON.parse! omits some checks
 # and may not be safe for some `source` data; use it only for data from trusted
@@ -257,7 +261,7 @@ end
 #     ruby # => 1.0
 #     ruby.class # => Float
 #     ruby = JSON.parse('2.0e2')
-#     ruby # => 200
+#     ruby # => 200.0
 #     ruby.class # => Float
 #
 # Boolean:
@@ -275,41 +279,36 @@ end
 #
 # #### Parsing Options
 #
-# ###### Input Options
+# ##### Input Options
 #
 # Option `max_nesting` (Integer) specifies the maximum nesting depth allowed;
-# defaults to `100`; specify `false` to disable depth checking.
+# defaults to `100`; You can set it to `false` to disable depth checking
+# entirely, but that is dangerous when parsing untrusted input.
 #
-# With the default, `false`:
+# With the default, `100`:
 #     source = '[0, [1, [2, [3]]]]'
 #     ruby = JSON.parse(source)
 #     ruby # => [0, [1, [2, [3]]]]
 #
 # Too deep:
 #     # Raises JSON::NestingError (nesting of 2 is too deep):
-#     JSON.parse(source, {max_nesting: 1})
+#     JSON.parse(source, max_nesting: 1)
 #
 # Bad value:
-#     # Raises TypeError (wrong argument type Symbol (expected Fixnum)):
-#     JSON.parse(source, {max_nesting: :foo})
+#     # Raises TypeError (no implicit conversion of Symbol into Integer):
+#     JSON.parse(source, max_nesting: :foo)
 #
 # ---
 #
 # Option `allow_duplicate_key` specifies whether duplicate keys in objects
 # should be ignored or cause an error to be raised:
 #
-# When not specified:
-#     # The last value is used and a deprecation warning emitted.
-#     JSON.parse('{"a": 1, "a":2}') => {"a" => 2}
-#     # warning: detected duplicate keys in JSON object.
-#     # This will raise an error in json 3.0 unless enabled via `allow_duplicate_key: true`
+# When set to `false`, the default:
+#     JSON.parse('{"a": 1, "a": 2}') # duplicate key "a" at line 1 column 1 (JSON::ParserError)
 #
-# When set to ``true``
+# When set to `true`:
 #     # The last value is used.
-#     JSON.parse('{"a": 1, "a":2}') => {"a" => 2}
-#
-# When set to ``false``, the future default:
-#     JSON.parse('{"a": 1, "a":2}') => duplicate key at line 1 column 1 (JSON::ParserError)
+#     JSON.parse('{"a": 1, "a": 2}', allow_duplicate_key: true) # => {"a" => 2}
 #
 # ---
 #
@@ -317,16 +316,16 @@ end
 # MinusInfinity in `source`; defaults to `false`.
 #
 # With the default, `false`:
-#     # Raises JSON::ParserError (225: unexpected token at '[NaN]'):
+#     # Raises JSON::ParserError (unexpected token 'NaN]' at line 1 column 2):
 #     JSON.parse('[NaN]')
-#     # Raises JSON::ParserError (232: unexpected token at '[Infinity]'):
+#     # Raises JSON::ParserError (unexpected token 'Infinity]' at line 1 column 2):
 #     JSON.parse('[Infinity]')
-#     # Raises JSON::ParserError (248: unexpected token at '[-Infinity]'):
+#     # Raises JSON::ParserError (invalid number: '-Infinity]' at line 1 column 2):
 #     JSON.parse('[-Infinity]')
 #
 # Allow:
 #     source = '[NaN, Infinity, -Infinity]'
-#     ruby = JSON.parse(source, {allow_nan: true})
+#     ruby = JSON.parse(source, allow_nan: true)
 #     ruby # => [NaN, Infinity, -Infinity]
 #
 # ---
@@ -342,17 +341,41 @@ end
 #
 # ---
 #
+# Option `allow_comments` (boolean) specifies whether to allow JavaScript style
+# comments (either <code>// comment</code> or <code>/* comment */</code>);
+# defaults to `false`.
+#
+# When set to `false`, the default:
+#     JSON.parse('/* comment */ {"a": 1, "a": 2}') # unexpected token '/*' at line 1 column 1 (JSON::ParserError)
+#
+# When set to `true`, comments are ignored:
+#     JSON.parse('/* comment */ {"a": 1} // more comment', allow_comments: true) # => {"a" => 1}
+#
+# ---
+#
 # Option `allow_control_characters` (boolean) specifies whether to allow
 # unescaped ASCII control characters, such as newlines, in strings; defaults to
 # `false`.
 #
 # With the default, `false`:
-#     JSON.parse(%{"Hello\nWorld"}) # invalid ASCII control character in string (JSON::ParserError)
+#     JSON.parse(%{"Hello\nWorld"}) # invalid ASCII control character in string: \nWorld" at line 2 column 0 (JSON::ParserError)
 #
 # When enabled:
 #     JSON.parse(%{"Hello\nWorld"}, allow_control_characters: true) # => "Hello\nWorld"
 #
-# ###### Output Options
+# ---
+#
+# Option `allow_invalid_escape` (boolean) specifies whether to ignore backslahes
+# that are followed by an invalid escape character in strings; defaults to
+# `false`.
+#
+# With the default, `false`:
+#     JSON.parse('"Hell\o"') # invalid escape character in string: '\o"' at line 1 column 6 (JSON::ParserError)
+#
+# When enabled:
+#     JSON.parse('"Hell\o"', allow_invalid_escape: true) # => "Hello"
+#
+# ##### Output Options
 #
 # Option `freeze` (boolean) specifies whether the returned objects will be
 # frozen; defaults to `false`.
@@ -366,8 +389,8 @@ end
 #     ruby # => {"a"=>"foo", "b"=>1.0, "c"=>true, "d"=>false, "e"=>nil}
 #
 # Use Symbols:
-#     ruby = JSON.parse(source, {symbolize_names: true})
-#     ruby # => {:a=>"foo", :b=>1.0, :c=>true, :d=>false, :e=>nil}
+#     ruby = JSON.parse(source, symbolize_names: true)
+#     ruby # => {a: "foo", b: 1.0, c: true, d: false, e: nil}
 #
 # ---
 #
@@ -380,7 +403,7 @@ end
 #     ruby.class # => Hash
 #
 # Use class OpenStruct:
-#     ruby = JSON.parse(source, {object_class: OpenStruct})
+#     ruby = JSON.parse(source, object_class: OpenStruct)
 #     ruby # => #<OpenStruct a="foo", b=1.0, c=true, d=false, e=nil>
 #
 # ---
@@ -394,13 +417,8 @@ end
 #     ruby.class # => Array
 #
 # Use class Set:
-#     ruby = JSON.parse(source, {array_class: Set})
-#     ruby # => #<Set: {"foo", 1.0, true, false, nil}>
-#
-# ---
-#
-# Option `create_additions` (boolean) specifies whether to use JSON additions in
-# parsing. See [JSON Additions](#module-JSON-label-JSON+Additions).
+#     ruby = JSON.parse(source, array_class: Set)
+#     ruby # => Set["foo", 1.0, true, false, nil]
 #
 # ### Generating JSON
 #
@@ -462,45 +480,40 @@ end
 # containing a JSON string representation of the source:
 #     JSON.generate(:foo) # => '"foo"'
 #     JSON.generate(Complex(0, 0)) # => '"0+0i"'
-#     JSON.generate(Dir.new('.')) # => '"#<Dir>"'
+#     JSON.generate(Dir.new('.')) # => '"#<Dir:0x...>"'
 #
 # #### Generating Options
 #
-# ###### Input Options
+# ##### Input Options
 #
 # Option `allow_nan` (boolean) specifies whether `NaN`, `Infinity`, and
 # <code>-Infinity</code> may be generated; defaults to `false`.
 #
 # With the default, `false`:
-#     # Raises JSON::GeneratorError (920: NaN not allowed in JSON):
+#     # Raises JSON::GeneratorError (NaN not allowed in JSON):
 #     JSON.generate(JSON::NaN)
-#     # Raises JSON::GeneratorError (917: Infinity not allowed in JSON):
+#     # Raises JSON::GeneratorError (Infinity not allowed in JSON):
 #     JSON.generate(JSON::Infinity)
-#     # Raises JSON::GeneratorError (917: -Infinity not allowed in JSON):
+#     # Raises JSON::GeneratorError (-Infinity not allowed in JSON):
 #     JSON.generate(JSON::MinusInfinity)
 #
 # Allow:
-#     ruby = [Float::NaN, Float::Infinity, Float::MinusInfinity]
-#     JSON.generate(ruby, allow_nan: true) # => '[NaN,Infinity,-Infinity]'
+#     ruby = [Float::NAN, Float::INFINITY, JSON::NaN, JSON::Infinity, JSON::MinusInfinity]
+#     JSON.generate(ruby, allow_nan: true) # => '[NaN,Infinity,NaN,Infinity,-Infinity]'
 #
 # ---
 #
 # Option `allow_duplicate_key` (boolean) specifies whether hashes with duplicate
-# keys should be allowed or produce an error. defaults to emit a deprecation
-# warning.
+# keys should be allowed or produce an error. Defaults to `false`, which raises
+# an error.
 #
-# With the default, (not set):
-#     Warning[:deprecated] = true
-#     JSON.generate({ foo: 1, "foo" => 2 })
-#     # warning: detected duplicate key "foo" in {foo: 1, "foo" => 2}.
-#     # This will raise an error in json 3.0 unless enabled via `allow_duplicate_key: true`
-#     # => '{"foo":1,"foo":2}'
-#
-# With `false`
-#     JSON.generate({ foo: 1, "foo" => 2 }, allow_duplicate_key: false)
+# With the default, `false`:
+#     JSON.generate({foo: 1, "foo" => 2})
 #     # detected duplicate key "foo" in {foo: 1, "foo" => 2} (JSON::GeneratorError)
 #
-# In version 3.0, `false` will become the default.
+# With `true`:
+#     JSON.generate({foo: 1, "foo" => 2}, allow_duplicate_key: true)
+#     # => '{"foo":1,"foo":2}'
 #
 # ---
 #
@@ -512,10 +525,20 @@ end
 #     JSON.generate(obj) # => '[[[[[[0]]]]]]'
 #
 # Too deep:
-#     # Raises JSON::NestingError (nesting of 2 is too deep):
+#     # Raises JSON::NestingError (nesting of 2 is too deep. Did you try to serialize objects with circular references?):
 #     JSON.generate(obj, max_nesting: 2)
 #
-# ###### Escaping Options
+# With `false`:
+#     obj = []
+#     obj[0] = obj
+#     # Raises SystemStackError (stack level too deep):
+#     JSON.generate(obj, max_nesting: false)
+#
+# Setting `max_nesting` to `false` or a very large number can lead to a stack
+# overflow which may leave the process in an unrecoverable state. It is highly
+# discouraged.
+#
+# ##### Escaping Options
 #
 # Options `script_safe` (boolean) specifies wether <code>'\u2028'</code>,
 # <code>'\u2029'</code> and <code>'/'</code> should be escaped as to make the
@@ -524,7 +547,7 @@ end
 # Options `ascii_only` (boolean) specifies wether all characters outside the
 # ASCII range should be escaped.
 #
-# ###### Output Options
+# ##### Output Options
 #
 # The default formatting options generate the most compact JSON data, all on one
 # line and with no whitespace.
@@ -539,15 +562,27 @@ end
 #     inserted after each JSON object; defaults to the empty String,
 #     <code>''</code>.
 # *   Option `indent` (String) specifies the string (usually spaces) to be used
-#     for indentation; defaults to the empty String, <code>''</code>; defaults
-#     to the empty String, <code>''</code>; has no effect unless options
-#     `array_nl` or `object_nl` specify newlines.
+#     for indentation; defaults to the empty String, <code>''</code>; has no
+#     effect unless options `array_nl` or `object_nl` specify newlines.
 # *   Option `space` (String) specifies a string (usually a space) to be
 #     inserted after the colon in each JSON object's pair; defaults to the empty
 #     String, <code>''</code>.
 # *   Option `space_before` (String) specifies a string (usually a space) to be
 #     inserted before the colon in each JSON object's pair; defaults to the
 #     empty String, <code>''</code>.
+# *   Option `sort_keys` (boolean or Proc) controls whether and how the keys of
+#     a hash are sorted when generating the output; defaults to `false`. When
+#     `true`, keys are sorted lexicographically. When a Proc, it receives the
+#     entire Hash and must return a Hash with its pairs in the desired order,
+#     allowing for arbitrary sort orders.
+# *   Option `rfc8785` (boolean) controls whether the generated JSON will be
+#     canonicalized as defined in RFC8785. Integers are converted to Float
+#     before formatting and may be rounded. Integers outside the finite Float
+#     range raise JSON::GeneratorError. Nonempty `indent`, `space`,
+#     `space_before`, `object_nl`, or `array_nl`, and enabled `ascii_only`,
+#     `script_safe`, or `allow_nan` raise ArgumentError. JSON.dump defaults
+#     `allow_nan` to `false` when `rfc8785` is enabled. JSON::Fragment contents
+#     are inserted as is; the caller must ensure they are canonical.
 #
 # In this example, `obj` is used first to generate the shortest JSON data (no
 # whitespace), then again with all formatting options specified:
@@ -572,244 +607,12 @@ end
 #       "foo" : [
 #         "bar",
 #         "baz"
-#     ],
+#       ],
 #       "bat" : {
 #         "bam" : 0,
 #         "bad" : 1
 #       }
 #     }
-#
-# ## JSON Additions
-#
-# Note that JSON Additions must only be used with trusted data, and is
-# deprecated.
-#
-# When you "round trip" a non-String object from Ruby to JSON and back, you have
-# a new String, instead of the object you began with:
-#     ruby0 = Range.new(0, 2)
-#     json = JSON.generate(ruby0)
-#     json # => '0..2"'
-#     ruby1 = JSON.parse(json)
-#     ruby1 # => '0..2'
-#     ruby1.class # => String
-#
-# You can use JSON *additions* to preserve the original object. The addition is
-# an extension of a ruby class, so that:
-# *   JSON.generate stores more information in the JSON string.
-# *   JSON.parse, called with option `create_additions`, uses that information
-#     to create a proper Ruby object.
-#
-# This example shows a Range being generated into JSON and parsed back into
-# Ruby, both without and with the addition for Range:
-#     ruby = Range.new(0, 2)
-#     # This passage does not use the addition for Range.
-#     json0 = JSON.generate(ruby)
-#     ruby0 = JSON.parse(json0)
-#     # This passage uses the addition for Range.
-#     require 'json/add/range'
-#     json1 = JSON.generate(ruby)
-#     ruby1 = JSON.parse(json1, create_additions: true)
-#     # Make a nice display.
-#     display = <<~EOT
-#       Generated JSON:
-#         Without addition:  #{json0} (#{json0.class})
-#         With addition:     #{json1} (#{json1.class})
-#       Parsed JSON:
-#         Without addition:  #{ruby0.inspect} (#{ruby0.class})
-#         With addition:     #{ruby1.inspect} (#{ruby1.class})
-#     EOT
-#     puts display
-#
-# This output shows the different results:
-#     Generated JSON:
-#       Without addition:  "0..2" (String)
-#       With addition:     {"json_class":"Range","a":[0,2,false]} (String)
-#     Parsed JSON:
-#       Without addition:  "0..2" (String)
-#       With addition:     0..2 (Range)
-#
-# The JSON module includes additions for certain classes. You can also craft
-# custom additions. See [Custom JSON
-# Additions](#module-JSON-label-Custom+JSON+Additions).
-#
-# ### Built-in Additions
-#
-# The JSON module includes additions for certain classes. To use an addition,
-# `require` its source:
-# *   BigDecimal: <code>require 'json/add/bigdecimal'</code>
-# *   Complex: <code>require 'json/add/complex'</code>
-# *   Date: <code>require 'json/add/date'</code>
-# *   DateTime: <code>require 'json/add/date_time'</code>
-# *   Exception: <code>require 'json/add/exception'</code>
-# *   OpenStruct: <code>require 'json/add/ostruct'</code>
-# *   Range: <code>require 'json/add/range'</code>
-# *   Rational: <code>require 'json/add/rational'</code>
-# *   Regexp: <code>require 'json/add/regexp'</code>
-# *   Set: <code>require 'json/add/set'</code>
-# *   Struct: <code>require 'json/add/struct'</code>
-# *   Symbol: <code>require 'json/add/symbol'</code>
-# *   Time: <code>require 'json/add/time'</code>
-#
-# To reduce punctuation clutter, the examples below show the generated JSON via
-# `puts`, rather than the usual `inspect`,
-#
-# BigDecimal:
-#     require 'json/add/bigdecimal'
-#     ruby0 = BigDecimal(0) # 0.0
-#     json = JSON.generate(ruby0) # {"json_class":"BigDecimal","b":"27:0.0"}
-#     ruby1 = JSON.parse(json, create_additions: true) # 0.0
-#     ruby1.class # => BigDecimal
-#
-# Complex:
-#     require 'json/add/complex'
-#     ruby0 = Complex(1+0i) # 1+0i
-#     json = JSON.generate(ruby0) # {"json_class":"Complex","r":1,"i":0}
-#     ruby1 = JSON.parse(json, create_additions: true) # 1+0i
-#     ruby1.class # Complex
-#
-# Date:
-#     require 'json/add/date'
-#     ruby0 = Date.today # 2020-05-02
-#     json = JSON.generate(ruby0) # {"json_class":"Date","y":2020,"m":5,"d":2,"sg":2299161.0}
-#     ruby1 = JSON.parse(json, create_additions: true) # 2020-05-02
-#     ruby1.class # Date
-#
-# DateTime:
-#     require 'json/add/date_time'
-#     ruby0 = DateTime.now # 2020-05-02T10:38:13-05:00
-#     json = JSON.generate(ruby0) # {"json_class":"DateTime","y":2020,"m":5,"d":2,"H":10,"M":38,"S":13,"of":"-5/24","sg":2299161.0}
-#     ruby1 = JSON.parse(json, create_additions: true) # 2020-05-02T10:38:13-05:00
-#     ruby1.class # DateTime
-#
-# Exception (and its subclasses including RuntimeError):
-#     require 'json/add/exception'
-#     ruby0 = Exception.new('A message') # A message
-#     json = JSON.generate(ruby0) # {"json_class":"Exception","m":"A message","b":null}
-#     ruby1 = JSON.parse(json, create_additions: true) # A message
-#     ruby1.class # Exception
-#     ruby0 = RuntimeError.new('Another message') # Another message
-#     json = JSON.generate(ruby0) # {"json_class":"RuntimeError","m":"Another message","b":null}
-#     ruby1 = JSON.parse(json, create_additions: true) # Another message
-#     ruby1.class # RuntimeError
-#
-# OpenStruct:
-#     require 'json/add/ostruct'
-#     ruby0 = OpenStruct.new(name: 'Matz', language: 'Ruby') # #<OpenStruct name="Matz", language="Ruby">
-#     json = JSON.generate(ruby0) # {"json_class":"OpenStruct","t":{"name":"Matz","language":"Ruby"}}
-#     ruby1 = JSON.parse(json, create_additions: true) # #<OpenStruct name="Matz", language="Ruby">
-#     ruby1.class # OpenStruct
-#
-# Range:
-#     require 'json/add/range'
-#     ruby0 = Range.new(0, 2) # 0..2
-#     json = JSON.generate(ruby0) # {"json_class":"Range","a":[0,2,false]}
-#     ruby1 = JSON.parse(json, create_additions: true) # 0..2
-#     ruby1.class # Range
-#
-# Rational:
-#     require 'json/add/rational'
-#     ruby0 = Rational(1, 3) # 1/3
-#     json = JSON.generate(ruby0) # {"json_class":"Rational","n":1,"d":3}
-#     ruby1 = JSON.parse(json, create_additions: true) # 1/3
-#     ruby1.class # Rational
-#
-# Regexp:
-#     require 'json/add/regexp'
-#     ruby0 = Regexp.new('foo') # (?-mix:foo)
-#     json = JSON.generate(ruby0) # {"json_class":"Regexp","o":0,"s":"foo"}
-#     ruby1 = JSON.parse(json, create_additions: true) # (?-mix:foo)
-#     ruby1.class # Regexp
-#
-# Set:
-#     require 'json/add/set'
-#     ruby0 = Set.new([0, 1, 2]) # #<Set: {0, 1, 2}>
-#     json = JSON.generate(ruby0) # {"json_class":"Set","a":[0,1,2]}
-#     ruby1 = JSON.parse(json, create_additions: true) # #<Set: {0, 1, 2}>
-#     ruby1.class # Set
-#
-# Struct:
-#     require 'json/add/struct'
-#     Customer = Struct.new(:name, :address) # Customer
-#     ruby0 = Customer.new("Dave", "123 Main") # #<struct Customer name="Dave", address="123 Main">
-#     json = JSON.generate(ruby0) # {"json_class":"Customer","v":["Dave","123 Main"]}
-#     ruby1 = JSON.parse(json, create_additions: true) # #<struct Customer name="Dave", address="123 Main">
-#     ruby1.class # Customer
-#
-# Symbol:
-#     require 'json/add/symbol'
-#     ruby0 = :foo # foo
-#     json = JSON.generate(ruby0) # {"json_class":"Symbol","s":"foo"}
-#     ruby1 = JSON.parse(json, create_additions: true) # foo
-#     ruby1.class # Symbol
-#
-# Time:
-#     require 'json/add/time'
-#     ruby0 = Time.now # 2020-05-02 11:28:26 -0500
-#     json = JSON.generate(ruby0) # {"json_class":"Time","s":1588436906,"n":840560000}
-#     ruby1 = JSON.parse(json, create_additions: true) # 2020-05-02 11:28:26 -0500
-#     ruby1.class # Time
-#
-# ### Custom JSON Additions
-#
-# In addition to the JSON additions provided, you can craft JSON additions of
-# your own, either for Ruby built-in classes or for user-defined classes.
-#
-# Here's a user-defined class `Foo`:
-#     class Foo
-#       attr_accessor :bar, :baz
-#       def initialize(bar, baz)
-#         self.bar = bar
-#         self.baz = baz
-#       end
-#     end
-#
-# Here's the JSON addition for it:
-#     # Extend class Foo with JSON addition.
-#     class Foo
-#       # Serialize Foo object with its class name and arguments
-#       def to_json(*args)
-#         {
-#           JSON.create_id  => self.class.name,
-#           'a'             => [ bar, baz ]
-#         }.to_json(*args)
-#       end
-#       # Deserialize JSON string by constructing new Foo object with arguments.
-#       def self.json_create(object)
-#         new(*object['a'])
-#       end
-#     end
-#
-# Demonstration:
-#     require 'json'
-#     # This Foo object has no custom addition.
-#     foo0 = Foo.new(0, 1)
-#     json0 = JSON.generate(foo0)
-#     obj0 = JSON.parse(json0)
-#     # Lood the custom addition.
-#     require_relative 'foo_addition'
-#     # This foo has the custom addition.
-#     foo1 = Foo.new(0, 1)
-#     json1 = JSON.generate(foo1)
-#     obj1 = JSON.parse(json1, create_additions: true)
-#     #   Make a nice display.
-#     display = <<~EOT
-#       Generated JSON:
-#         Without custom addition:  #{json0} (#{json0.class})
-#         With custom addition:     #{json1} (#{json1.class})
-#       Parsed JSON:
-#         Without custom addition:  #{obj0.inspect} (#{obj0.class})
-#         With custom addition:     #{obj1.inspect} (#{obj1.class})
-#     EOT
-#     puts display
-#
-# Output:
-#
-#     Generated JSON:
-#       Without custom addition:  "#<Foo:0x0000000006534e80>" (String)
-#       With custom addition:     {"json_class":"Foo","a":[0,1]} (String)
-#     Parsed JSON:
-#       Without custom addition:  "#<Foo:0x0000000006534e80>" (String)
-#       With custom addition:     #<Foo:0x0000000006473bb8 @bar=0, @baz=1> (Foo)
 #
 module JSON
   type options = Hash[Symbol, untyped]
@@ -874,19 +677,16 @@ module JSON
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
-  #   - JSON.dump(obj, io = nil, limit = nil)
+  #   - JSON.dump(obj, io = nil, _deprecated_limit = nil, options = nil)
   # -->
   # Dumps `obj` as a JSON string, i.e. calls generate on the object and returns
   # the result.
   #
-  # The default options can be changed via method JSON.dump_default_options.
-  #
   # *   Argument `io`, if given, should respond to method `write`; the JSON String
   #     is written to `io`, and `io` is returned. If `io` is not given, the JSON
   #     String is returned.
-  # *   Argument `limit`, if given, is passed to JSON.generate as option
-  #     `max_nesting`.
-  #
+  # *   Argument `_deprecated_limit` is deprecated, pass the
+  #     <code>:max_nesting</code> option instead.
   # ---
   #
   # When argument `io` is not given, returns the JSON String generated from `obj`:
@@ -976,7 +776,7 @@ module JSON
   #
   # Raises an exception if `obj` contains circular references:
   #     a = []; b = []; a.push(b); b.push(a)
-  #     # Raises JSON::NestingError (nesting of 100 is too deep):
+  #     # Raises JSON::NestingError (nesting of 100 is too deep. Did you try to serialize objects with circular references?):
   #     JSON.generate(a)
   #
   def self?.generate: (_ToJson obj, ?options opts) -> String
@@ -995,15 +795,6 @@ module JSON
   # -->
   # Returns the Ruby objects created by parsing the given `source`.
   #
-  # BEWARE: This method is meant to serialise data from trusted user input, like
-  # from your own database server or clients under your control, it could be
-  # dangerous to allow untrusted users to pass JSON sources into it. If you must
-  # use it, use JSON.unsafe_load instead to make it clear.
-  #
-  # Since JSON version 2.8.0, `load` emits a deprecation warning when a non native
-  # type is deserialized, without `create_additions` being explicitly enabled, and
-  # in JSON version 3.0, `load` will have `create_additions` disabled by default.
-  #
   # *   Argument `source` must be, or be convertible to, a String:
   #     *   If `source` responds to instance method `to_str`,
   #         <code>source.to_str</code> becomes the source.
@@ -1021,8 +812,7 @@ module JSON
   #     will be called recursively with each result (depth-first order). See
   #     details below.
   # *   Argument `opts`, if given, contains a Hash of options for the parsing. See
-  #     [Parsing Options](#module-JSON-label-Parsing+Options). The default options
-  #     can be changed via method JSON.load_default_options=.
+  #     [Parsing Options](#module-JSON-label-Parsing+Options).
   #
   # ---
   #
@@ -1133,10 +923,10 @@ module JSON
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
-  #   - JSON.load_file(path, opts={}) -> object
+  #   - JSON.load_file(path, **) -> object
   # -->
   # Calls:
-  #     parse(File.read(path), opts)
+  #     parse(File.read(path), **)
   #
   # See method #parse.
   #
@@ -1144,10 +934,10 @@ module JSON
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
-  #   - JSON.load_file!(path, opts = {})
+  #   - JSON.load_file!(path, **)
   # -->
   # Calls:
-  #     JSON.parse!(File.read(path, opts))
+  #     JSON.parse!(File.read(path), **)
   #
   # See method #parse!
   #
@@ -1215,8 +1005,8 @@ module JSON
   # ---
   #
   # Raises an exception if `source` is not valid JSON:
-  #     # Raises JSON::ParserError (783: unexpected token at ''):
-  #     JSON.parse('')
+  #     # Raises JSON::ParserError (unexpected character: 'invalid' at line 1 column 1):
+  #     JSON.parse('invalid')
   #
   def self?.parse: (string source, ?options opts) -> untyped
 
@@ -1294,7 +1084,7 @@ module JSON
   # -->
   # Returns the Ruby objects created by parsing the given `source`.
   #
-  # BEWARE: This method is meant to serialise data from trusted user input, like
+  # BEWARE: This method is meant to deserialise data from trusted user input, like
   # from your own database server or clients under your control, it could be
   # dangerous to allow untrusted users to pass JSON sources into it.
   #
@@ -1315,8 +1105,7 @@ module JSON
   #     will be called recursively with each result (depth-first order). See
   #     details below.
   # *   Argument `opts`, if given, contains a Hash of options for the parsing. See
-  #     [Parsing Options](#module-JSON-label-Parsing+Options). The default options
-  #     can be changed via method JSON.unsafe_load_default_options=.
+  #     [Parsing Options](#module-JSON-label-Parsing+Options).
   #
   # ---
   #

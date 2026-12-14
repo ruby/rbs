@@ -94,7 +94,7 @@ class Fiber < Object
   #   - Fiber[key] = value
   # -->
   # Assign `value` to the fiber storage variable identified by `key`. The variable
-  # is created if it doesn't exist.
+  # is created if it doesn't exist. Assigning `nil` deletes the variable.
   #
   # `key` must be a Symbol, otherwise a TypeError is raised.
   #

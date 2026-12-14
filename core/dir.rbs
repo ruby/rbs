@@ -30,7 +30,7 @@
 # A Dir object is in some ways array-like:
 #
 # *   It has instance methods #children, #each, and #each_child.
-# *   It includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here).
+# *   It includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here).
 #
 # ## Dir As Stream-Like
 #
@@ -82,8 +82,8 @@
 #
 # First, what's elsewhere. Class Dir:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here), which
 #     provides dozens of additional methods.
 #
 # Here, class Dir provides methods that are useful for:
@@ -182,8 +182,10 @@ class Dir
   #   rdoc-file=dir.rb
   #   - Dir[*patterns, base: nil, sort: true] -> array
   # -->
-  # Calls Dir.glob with argument `patterns` and the values of keyword arguments
-  # `base` and `sort`; returns the array of selected entry names.
+  # Like Dir.glob, but does not accept keyword argument `flags`, and may take
+  # multiple patterns as arguments:
+  #
+  #     Dir['*.rb', '*.h'].take(3) # => ["KNOWNBUGS.rb", "array.rb", "ast.rb"]
   #
   def self.[]: (*path patterns, ?base: path?, ?sort: bool) -> Array[String]
 
@@ -480,179 +482,16 @@ class Dir
 
   # <!--
   #   rdoc-file=dir.rb
-  #   - Dir.glob(patterns, flags: 0, base: nil, sort: true) -> array
-  #   - Dir.glob(patterns, flags: 0, base: nil, sort: true) {|entry_name| ... } -> nil
+  #   - Dir.glob(patterns, flags: 0, base: '.', sort: true) -> array_of_entries
+  #   - Dir.glob(patterns, flags: 0, base: '.', sort: true) {|entry_name| ... } -> nil
   # -->
-  # Forms an array *entry_names* of the entry names selected by the arguments.
+  # Returns an array of filesystem entries; see [Filename
+  # Globbing](rdoc-ref:file/filename_globbing.md).
   #
-  # Argument `patterns` is a string pattern or an array of string patterns; note
-  # that these are not regexps; see below.
+  # With a block given, calls the block with each of the selected entry names and
+  # returns `nil`:
   #
-  # Notes for the following examples:
-  #
-  # *   <code>'*'</code> is the pattern that matches any entry name except those
-  #     that begin with <code>'.'</code>.
-  # *   We use method Array#take to shorten returned arrays that otherwise would
-  #     be very large.
-  #
-  # With no block, returns array *entry_names*; example (using the [simple file
-  # tree](rdoc-ref:Dir@About+the+Examples)):
-  #
-  #     Dir.glob('*') # => ["config.h", "lib", "main.rb"]
-  #
-  # With a block, calls the block with each of the *entry_names* and returns
-  # `nil`:
-  #
-  #     Dir.glob('*') {|entry_name| puts entry_name } # => nil
-  #
-  # Output:
-  #
-  #     config.h
-  #     lib
-  #     main.rb
-  #
-  # If optional keyword argument `flags` is given, the value modifies the
-  # matching; see below.
-  #
-  # If optional keyword argument `base` is given, its value specifies the base
-  # directory. Each pattern string specifies entries relative to the base
-  # directory; the default is <code>'.'</code>. The base directory is not
-  # prepended to the entry names in the result:
-  #
-  #     Dir.glob(pattern, base: 'lib').take(5)
-  #     # => ["abbrev.gemspec", "abbrev.rb", "base64.gemspec", "base64.rb", "benchmark.gemspec"]
-  #     Dir.glob(pattern, base: 'lib/irb').take(5)
-  #     # => ["cmd", "color.rb", "color_printer.rb", "completion.rb", "context.rb"]
-  #
-  # If optional keyword `sort` is given, its value specifies whether the array is
-  # to be sorted; the default is `true`. Passing value `false` with that keyword
-  # disables sorting (though the underlying file system may already have sorted
-  # the array).
-  #
-  # **Patterns**
-  #
-  # Each pattern string is expanded according to certain metacharacters; examples
-  # below use the [Ruby file tree](rdoc-ref:Dir@About+the+Examples):
-  #
-  # *   <code>'*'</code>: Matches any substring in an entry name, similar in
-  #     meaning to regexp <code>/.*/mx</code>; may be restricted by other values
-  #     in the pattern strings:
-  #
-  #     *   <code>'*'</code> matches all entry names:
-  #
-  #             Dir.glob('*').take(3)  # => ["BSDL", "CONTRIBUTING.md", "COPYING"]
-  #
-  #     *   <code>'c*'</code> matches entry names beginning with <code>'c'</code>:
-  #
-  #             Dir.glob('c*').take(3) # => ["CONTRIBUTING.md", "COPYING", "COPYING.ja"]
-  #
-  #     *   <code>'*c'</code> matches entry names ending with <code>'c'</code>:
-  #
-  #             Dir.glob('*c').take(3) # => ["addr2line.c", "array.c", "ast.c"]
-  #
-  #     *   <code>'*c*'</code> matches entry names that contain <code>'c'</code>,
-  #         even at the beginning or end:
-  #
-  #             Dir.glob('*c*').take(3) # => ["CONTRIBUTING.md", "COPYING", "COPYING.ja"]
-  #
-  #     Does not match Unix-like hidden entry names ("dot files"). To include
-  #     those in the matched entry names, use flag IO::FNM_DOTMATCH or something
-  #     like <code>'{*,.*}'</code>.
-  #
-  # *   <code>'**'</code>: Matches entry names recursively if followed by  the
-  #     slash character <code>'/'</code>:
-  #
-  #         Dir.glob('**/').take(3) # => ["basictest/", "benchmark/", "benchmark/gc/"]
-  #
-  #     If the string pattern contains other characters or is not followed by a
-  #     slash character, it is equivalent to <code>'*'</code>.
-  #
-  # *   <code>'?'</code> Matches any single character; similar in meaning to
-  #     regexp <code>/./</code>:
-  #
-  #         Dir.glob('io.?') # => ["io.c"]
-  #
-  # *   <code>'[_set_]'</code>: Matches any one character in the string *set*;
-  #     behaves like a [Regexp character
-  #     class](rdoc-ref:Regexp@Character+Classes), including set negation
-  #     (<code>'[^a-z]'</code>):
-  #
-  #         Dir.glob('*.[a-z][a-z]').take(3)
-  #         # => ["CONTRIBUTING.md", "COPYING.ja", "KNOWNBUGS.rb"]
-  #
-  # *   <code>'{_abc_,_xyz_}'</code>: Matches either string *abc* or string *xyz*;
-  #     behaves like [Regexp alternation](rdoc-ref:Regexp@Alternation):
-  #
-  #         Dir.glob('{LEGAL,BSDL}') # => ["LEGAL", "BSDL"]
-  #
-  #     More than two alternatives may be given.
-  #
-  # *   <code>\</code>: Escapes the following metacharacter.
-  #
-  #     Note that on Windows, the backslash character may not be used in a string
-  #     pattern: <code>Dir['c:\foo*']</code> will not work, use
-  #     <code>Dir['c:/foo*']</code> instead.
-  #
-  # More examples (using the [simple file tree](rdoc-ref:Dir@About+the+Examples)):
-  #
-  #     # We're in the example directory.
-  #     File.basename(Dir.pwd) # => "example"
-  #     Dir.glob('config.?')              # => ["config.h"]
-  #     Dir.glob('*.[a-z][a-z]')          # => ["main.rb"]
-  #     Dir.glob('*.[^r]*')               # => ["config.h"]
-  #     Dir.glob('*.{rb,h}')              # => ["main.rb", "config.h"]
-  #     Dir.glob('*')                     # => ["config.h", "lib", "main.rb"]
-  #     Dir.glob('*', File::FNM_DOTMATCH) # => [".", "config.h", "lib", "main.rb"]
-  #     Dir.glob(["*.rb", "*.h"])         # => ["main.rb", "config.h"]
-  #
-  #     Dir.glob('**/*.rb')
-  #     => ["lib/song/karaoke.rb", "lib/song.rb", "main.rb"]
-  #
-  #     Dir.glob('**/*.rb', base: 'lib')  #   => ["song/karaoke.rb", "song.rb"]
-  #
-  #     Dir.glob('**/lib')                # => ["lib"]
-  #
-  #     Dir.glob('**/lib/**/*.rb')        # => ["lib/song/karaoke.rb", "lib/song.rb"]
-  #
-  #     Dir.glob('**/lib/*.rb')           # => ["lib/song.rb"]
-  #
-  # **Flags**
-  #
-  # If optional keyword argument `flags` is given (the default is zero -- no
-  # flags), its value should be the bitwise OR of one or more of the constants
-  # defined in module File::Constants.
-  #
-  # Example:
-  #
-  #     flags = File::FNM_EXTGLOB | File::FNM_DOTMATCH
-  #
-  # Specifying flags can extend, restrict, or otherwise modify the matching.
-  #
-  # The flags for this method (other constants in File::Constants do not apply):
-  #
-  # *   File::FNM_DOTMATCH: specifies that entry names beginning with
-  #     <code>'.'</code> should be considered for matching:
-  #
-  #         Dir.glob('*').take(5)
-  #         # => ["BSDL", "CONTRIBUTING.md", "COPYING", "COPYING.ja", "GPL"]
-  #         Dir.glob('*', flags: File::FNM_DOTMATCH).take(5)
-  #         # => [".", ".appveyor.yml", ".cirrus.yml", ".dir-locals.el", ".document"]
-  #
-  # *   File::FNM_EXTGLOB: enables the pattern extension <code>'{_a_,_b_}'</code>,
-  #     which matches pattern *a* and pattern *b*; behaves like a [regexp
-  #     union](rdoc-ref:Regexp.union) (e.g., <code>'(?:_a_|_b_)'</code>):
-  #
-  #         pattern = '{LEGAL,BSDL}'
-  #         Dir.glob(pattern)      # => ["LEGAL", "BSDL"]
-  #
-  # *   File::FNM_NOESCAPE: specifies that escaping with the backslash character
-  #     <code>'\'</code> is disabled; the character is not an escape character.
-  #
-  # *   File::FNM_PATHNAME: specifies that metacharacters <code>'*'</code> and
-  #     <code>'?'</code> do not match directory separators.
-  #
-  # *   File::FNM_SHORTNAME: specifies that patterns may match short names if they
-  #     exist; Windows only.
+  #     Dir.glob('*.rb') {|entry_name| puts entry_name } # => nil
   #
   def self.glob: (array[path] | path pattern, ?int flags, ?flags: int, ?base: path?, ?sort: bool) -> Array[String]
                | (array[path] | path pattern, ?int flags, ?flags: int, ?base: path?, ?sort: bool) { (String pathname) -> void } -> nil
@@ -672,19 +511,38 @@ class Dir
   def self.home: (?string? user) -> String
 
   # <!--
-  #   rdoc-file=dir.c
-  #   - Dir.mkdir(dirpath, permissions = 0775) -> 0
+  #   rdoc-file=dir.rb
+  #   - Dir.mkdir(dirpath, permissions = 0777, perm: permissions, parents: false) -> 0
   # -->
   # Creates a directory in the underlying file system at `dirpath` with the given
-  # `permissions`; returns zero:
+  # `permissions` or `perm`; see [File
+  # Permissions](rdoc-ref:File@File+Permissions):
   #
   #     Dir.mkdir('foo')
-  #     File.stat(Dir.new('foo')).mode.to_s(8)[1..4] # => "0755"
+  #     File.stat(Dir.new('foo')).mode.to_s(8) # => "40775"
   #     Dir.mkdir('bar', 0644)
-  #     File.stat(Dir.new('bar')).mode.to_s(8)[1..4] # => "0644"
+  #     File.stat(Dir.new('bar')).mode.to_s(8) # => "40644"
+  #     Dir.mkdir('baz', perm: 0700)
+  #     File.stat(Dir.new('baz')).mode.to_s(8) # => "40700"
+  #     Dir.rmdir('foo')
+  #     Dir.rmdir('bar')
+  #     Dir.rmdir('baz')
   #
-  # See [File Permissions](rdoc-ref:File@File+Permissions). Note that argument
-  # `permissions` is ignored on Windows.
+  # If `parents` is `true`, creates missing parent directories and returns 0 if
+  # `dirpath` is already a directory. An existing file raises an error. The
+  # `permissions` argument applies only to the final directory; parent directories
+  # are created with permissions 0777, modified by the process umask. Existing
+  # directories keep their permissions.
+  #
+  #     Dir.mkdir('zot')
+  #     Dir.mkdir('zot')                          # Raises Errno::EEXIST
+  #     Dir.mkdir('zot', parents: true)            # => 0
+  #     Dir.mkdir('zot/foo/bar')                  # Raises Errno::ENOENT
+  #     Dir.mkdir('zot/foo/bar', parents: true)    # => 0
+  #     Dir.exist?('zot/foo/bar')                 # => true
+  #
+  # See [File Permissions](rdoc-ref:File@File+Permissions). Argument `permissions`
+  # is ignored on Windows.
   #
   def self.mkdir: (path dirname, ?int permissions) -> 0
 
@@ -725,14 +583,35 @@ class Dir
   alias self.pwd self.getwd
 
   # <!--
-  #   rdoc-file=dir.c
-  #   - Dir.rmdir(dirpath) -> 0
+  #   rdoc-file=dir.rb
+  #   - Dir.delete(dirpath, parents: false, ignore_non_empty: false) -> 0
+  #   - Dir.rmdir(dirpath, parents: false, ignore_non_empty: false) -> 0
+  #   - Dir.unlink(dirpath, parents: false, ignore_non_empty: false) -> 0
   # -->
-  # Removes the directory at `dirpath` from the underlying file system:
-  #
-  #     Dir.rmdir('foo') # => 0
+  # Removes the directory entry ([hard link](rdoc-ref:file/hard_links.md)) at
+  # `dirpath`,
+  # along with its associated inode:
+  #     dirpath = '/tmp/tmpdir'
+  # Dir.mkdir(dirpath)
+  # Dir.rmdir(dirpath) # => 0
   #
   # Raises an exception if the directory is not empty.
+  # If +parents+ is +true+, also removes successive empty parent directories:
+  # Dir.mkdir('foo/bar/baz', parents: true)
+  #  Dir.rmdir('foo/bar/baz', parents: true) # => 0
+  #  Dir.exist?('foo') # => false
+  # Raises an exception if a parent directory cannot be removed.
+  # A filesystem root and the relative parent path <code>.</code> are not removed.
+  # Directories already removed stay removed if an exception is raised.
+  # If +ignore_non_empty+ is +true+, returns 0 and stops when +dirpath+
+  # or a parent directory is not empty. Other errors still raise exceptions:
+  # Dir.mkdir('foo/bar', parents: true)
+  #  Dir.rmdir('foo', ignore_non_empty: true) # => 0
+  #  Dir.exist?('foo/bar') # => true
+  # If +ignore_non_empty+ is +:parents+, +dirpath+ must be removed successfully,
+  # but parent directories that are not empty or no longer exist are ignored,
+  # as with FileUtils.rmdir. This value has no effect unless +parents+ is +true+:
+  # Dir.rmdir('foo/bar', parents: true, ignore_non_empty: :parents) # => 0
   #
   alias self.rmdir self.delete
 
@@ -870,10 +749,21 @@ class Dir
   #   rdoc-file=dir.c
   #   - path -> string or nil
   # -->
-  # Returns the `dirpath` string that was used to create `self` (or `nil` if
-  # created by method Dir.for_fd):
+  # If `self` was created with a string path, returns that path:
+  #     dirpath = 'doc/tmp'
+  # Dir.mkdir(dirpath)
+  # dir = Dir.new(dirpath)
+  # dir.path # => "../ruby/doc/syntax"
   #
-  #     Dir.new('example').path # => "example"
+  # The path remains even when the directory is removed:
+  #     Dir.rmdir(dirpath)
+  # dir.path # => "../ruby/doc/syntax"
+  #
+  # If `self` was created with a file descriptor, returns `nil`:
+  #     dir0 = Dir.new('.')
+  # fd = dir0.fileno # => 8
+  # dir1 = Dir.for_fd(fd)
+  # dir1.path        # => nil
   #
   def path: () -> String?
 
@@ -975,10 +865,21 @@ class Dir
   alias tell pos
 
   # <!-- rdoc-file=dir.c -->
-  # Returns the `dirpath` string that was used to create `self` (or `nil` if
-  # created by method Dir.for_fd):
+  # If `self` was created with a string path, returns that path:
+  #     dirpath = 'doc/tmp'
+  # Dir.mkdir(dirpath)
+  # dir = Dir.new(dirpath)
+  # dir.path # => "../ruby/doc/syntax"
   #
-  #     Dir.new('example').path # => "example"
+  # The path remains even when the directory is removed:
+  #     Dir.rmdir(dirpath)
+  # dir.path # => "../ruby/doc/syntax"
+  #
+  # If `self` was created with a file descriptor, returns `nil`:
+  #     dir0 = Dir.new('.')
+  # fd = dir0.fileno # => 8
+  # dir1 = Dir.for_fd(fd)
+  # dir1.path        # => nil
   #
   alias to_path path
 end

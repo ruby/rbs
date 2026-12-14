@@ -60,10 +60,9 @@
 # First, what's elsewhere:
 #
 # *   Class Complex inherits (directly or indirectly) from classes
-#     [Numeric](rdoc-ref:Numeric@What-27s+Here) and
-#     [Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes (indirectly) module
-#     [Comparable](rdoc-ref:Comparable@What-27s+Here).
+#     [Numeric](rdoc-ref:Numeric@Whats-Here) and
+#     [Object](rdoc-ref:Object@Whats-Here).
+# *   Includes (indirectly) module [Comparable](rdoc-ref:Comparable@Whats-Here).
 #
 # Here, class Complex has methods for:
 #
@@ -310,10 +309,10 @@ class Complex < Numeric
 
   # <!--
   #   rdoc-file=complex.c
-  #   - complex == object -> true or false
+  #   - self == other -> true or false
   # -->
-  # Returns `true` if <code>self.real == object.real</code> and <code>self.imag ==
-  # object.imag</code>:
+  # Returns whether both <code>self.real == other.real</code> and <code>self.imag
+  # == other.imag</code>:
   #
   #     Complex.rect(2, 3)  == Complex.rect(2.0, 3.0) # => true
   #
@@ -495,7 +494,7 @@ class Complex < Numeric
   # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
   # computed, and may be inexact:
   #
-  #     Complex.polar(1, Math::PI/4).imag # => 0.7071067811865476 # Square root of 2.
+  #     Complex.polar(1, Math::PI/4).imag # => 0.7071067811865475
   #
   def imag: () -> Numeric
 
@@ -512,7 +511,7 @@ class Complex < Numeric
   # coordinates](rdoc-ref:Complex@Polar+Coordinates), the returned value is
   # computed, and may be inexact:
   #
-  #     Complex.polar(1, Math::PI/4).imag # => 0.7071067811865476 # Square root of 2.
+  #     Complex.polar(1, Math::PI/4).imag # => 0.7071067811865475
   #
   def imaginary: () -> Numeric
 
@@ -751,7 +750,7 @@ class Complex < Numeric
   #     Complex.rect(1, Rational(0, 1)).to_f # => 1.0
   #
   # Raises RangeError if <code>self.imag</code> is not exactly zero (either
-  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>).
+  # <code>Integer(0)</code> or <code>Rational(0, n)</code>).
   #
   def to_f: () -> Float
 
@@ -765,7 +764,7 @@ class Complex < Numeric
   #     Complex.rect(1, Rational(0, 1)).to_i # => 1
   #
   # Raises RangeError if <code>self.imag</code> is not exactly zero (either
-  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>).
+  # <code>Integer(0)</code> or <code>Rational(0, n)</code>).
   #
   def to_i: () -> Integer
 
@@ -780,7 +779,7 @@ class Complex < Numeric
   #     Complex.rect(1, 0.0).to_r            # => (1/1)
   #
   # Raises RangeError if <code>self.imag</code> is not exactly zero (either
-  # <code>Integer(0)</code> or <code>Rational(0, _n_)</code>) and
+  # <code>Integer(0)</code> or <code>Rational(0, n)</code>) and
   # <code>self.imag.to_r</code> is not exactly zero.
   #
   # Related: Complex#rationalize.

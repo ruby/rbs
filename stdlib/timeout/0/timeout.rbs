@@ -37,11 +37,11 @@ module Timeout
   #
   # `klass`
   # :   Exception Class to raise if the block fails to terminate in `sec` seconds.
-  #      Omitting will use the default, Timeout::Error
+  #      Omitting will use the default, Timeout::Error.
   #
   # `message`
   # :   Error message to raise with Exception Class. Omitting will use the
-  #     default, "execution expired"
+  #     default, <code>"execution expired"</code>.
   #
   #
   # Returns the result of the block **if** the block completed before `sec`
@@ -61,7 +61,7 @@ module Timeout
   # on to enforce timeouts for untrusted blocks.
   #
   # If a scheduler is defined, it will be used to handle the timeout by invoking
-  # Scheduler#timeout_after.
+  # Fiber::Scheduler#timeout_after.
   #
   # Note that this is both a method of module Timeout, so you can `include
   # Timeout` into your classes so they have a #timeout method, as well as a module
@@ -69,14 +69,15 @@ module Timeout
   #
   # #### Ensuring the exception does not fire inside ensure blocks
   #
-  # When using Timeout.timeout it can be desirable to ensure the timeout exception
-  # does not fire inside an `ensure` block. The simplest and best way to do so it
-  # to put the Timeout.timeout call inside the body of the begin/ensure/end:
+  # When using Timeout.timeout, it can be desirable to ensure the timeout
+  # exception does not fire inside an `ensure` block. The simplest and best way to
+  # do so is to put the Timeout.timeout call inside the body of the
+  # `begin`/`ensure`/`end`:
   #
   #     begin
   #       Timeout.timeout(sec) { some_long_operation }
   #     ensure
-  #       cleanup # safe, cannot be interrupt by timeout
+  #       cleanup # safe, cannot be interrupted by timeout
   #     end
   #
   # If that is not feasible, e.g. if there are `ensure` blocks inside
@@ -95,20 +96,28 @@ module Timeout
   #       end
   #     }
   #
-  # An important thing to note is the need to pass an exception klass to
+  # An important thing to note is the need to pass an exception `klass` to
   # Timeout.timeout, otherwise it does not work. Specifically, using
-  # +Thread.handle_interrupt(Timeout::ExitException => ...)+ is unsupported and
-  # causes subtle errors like raising the wrong exception outside the block, do
-  # not use that.
+  # <code>Thread.handle_interrupt(Timeout::ExitException => ...)</code> is
+  # unsupported and causes subtle errors like raising the wrong exception outside
+  # the block, do not use that.
   #
   # Note that Thread.handle_interrupt is somewhat dangerous because if setup or
   # cleanup hangs then the current thread will hang too and the timeout will never
   # fire. Also note the block might run for longer than `sec` seconds: e.g.
-  # some_long_operation executes for `sec` seconds + whatever time cleanup takes.
+  # `some_long_operation` executes for `sec` seconds + whatever time cleanup
+  # takes.
   #
-  # If you want the timeout to only happen on blocking operations one can use
-  # :on_blocking instead of :immediate. However, that means if the block uses no
-  # blocking operations after `sec` seconds, the block will not be interrupted.
+  # If you want the timeout to only happen on blocking operations, one can use
+  # <code>:on_blocking</code> instead of <code>:immediate</code>. However, that
+  # means if the block uses no blocking operations after `sec` seconds, the block
+  # will not be interrupted.
+  # ----
+  # <!--
+  #   rdoc-file=lib/timeout.rb
+  #   - timeout(*args, &block)
+  # -->
+  # See Timeout.timeout
   #
   def self?.timeout: [T, S < Numeric?] (S sec, ?singleton(Exception)? klass, ?String? message) { (S sec) -> T } -> T
 end

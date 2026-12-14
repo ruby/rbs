@@ -1,49 +1,127 @@
 # <!-- rdoc-file=re.c -->
-# MatchData encapsulates the result of matching a Regexp against string. It is
-# returned by Regexp#match and String#match, and also stored in a global
-# variable returned by Regexp.last_match.
+# Ruby [matcher methods](rdoc-ref:MatchData@Matcher+Methods) create MatchData
+# objects.
+# A MatchData object contains the detailed result of a match, including:
+# *   The target string used for the match.
+# *   The Regexp used for the match.
+# *   The matched substring.
+# *   The substring preceding the matched substring.
+# *   The substring following the matched substring.
+# *   Captured substrings.
+# ## In Brief
+#     # Basics.
+# s = 'https://docs.ruby-lang.org/en/2.5.0/MatchData.html'
+# m = s.match(/(\d\.?)+/) # => #<MatchData "2.5.0" 1:"0">
+# m.string                # => "https://docs.ruby-lang.org/en/2.5.0/MatchData.html"
+# m.regexp                # => /(\d\.?)+/
+# m[0]                    # => "2.5.0"  # Matched substring.
+# m.pre_match             # => "https://docs.ruby-lang.org/en/"
+# m.post_match            # => "/MatchData.html"
 #
-# Usage:
+# # Unnamed (numbered) captures.
+# m = "2025-12-25".match(/(\d{4})-(\d{2})-(\d{2})/)
+# # => #<MatchData "2025-12-25" 1:"2025" 2:"12" 3:"25">
+# m[0] # => "2025-12-25"  # Entire matched substring.
+# m[1] # => "2025"        # First captured substring.
+# m[2] # => "12"          # Second captured substring.
+# m[3] # => "25"          # Third captured substring.
+# m[4] # => nil           # No more captured substrings.
 #
-#     url = 'https://docs.ruby-lang.org/en/2.5.0/MatchData.html'
-#     m = url.match(/(\d\.?)+/)   # => #<MatchData "2.5.0" 1:"0">
-#     m.string                    # => "https://docs.ruby-lang.org/en/2.5.0/MatchData.html"
-#     m.regexp                    # => /(\d\.?)+/
-#     # entire matched substring:
-#     m[0]                        # => "2.5.0"
+# # Named captures.
+# m = "2025-12-25".match(/(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/)
+# m[:year]   # "2025"
+# m[:month]  # "12"
+# m[:day]    # "25"
+# # Also available by numbers.
+# m[0]       # => "2025-12-25"
+# m[1]       # => "2025"
+# m[:nosuch] # Raises IndexError: undefined group name reference: nosuch.
 #
-#     # Working with unnamed captures
-#     m = url.match(%r{([^/]+)/([^/]+)\.html$})
-#     m.captures                  # => ["2.5.0", "MatchData"]
-#     m[1]                        # => "2.5.0"
-#     m.values_at(1, 2)           # => ["2.5.0", "MatchData"]
-#
-#     # Working with named captures
-#     m = url.match(%r{(?<version>[^/]+)/(?<module>[^/]+)\.html$})
-#     m.captures                  # => ["2.5.0", "MatchData"]
-#     m.named_captures            # => {"version"=>"2.5.0", "module"=>"MatchData"}
-#     m[:version]                 # => "2.5.0"
-#     m.values_at(:version, :module)
-#                                 # => ["2.5.0", "MatchData"]
-#     # Numerical indexes are working, too
-#     m[1]                        # => "2.5.0"
-#     m.values_at(1, 2)           # => ["2.5.0", "MatchData"]
-#
-# ## Global variables equivalence
-#
-# Parts of last MatchData (returned by Regexp.last_match) are also aliased as
-# global variables:
-#
-# *   <code>$~</code> is Regexp.last_match;
-# *   <code>$&</code> is Regexp.last_match<code>[ 0 ]</code>;
-# *   <code>$1</code>, <code>$2</code>, and so on are Regexp.last_match<code>[ i
-#     ]</code> (captures by number);
-# *   <code>$`</code> is Regexp.last_match<code>.pre_match</code>;
-# *   <code>$'</code> is Regexp.last_match<code>.post_match</code>;
-# *   <code>$+</code> is Regexp.last_match<code>[ -1 ]</code> (the last
-#     capture).
-#
-# See also Regexp@Global+Variables.
+# ## Matcher Methods
+# Each of these methods creates a MatchData object,
+# updates the [matcher global variables](rdoc-ref:Regexp@Global+Variables),
+# and returns the MatchData object:
+# *   Regexp#match.
+# *   String#match.
+# *   Symbol#match.
+# Each of these methods creates a MatchData object,
+# updates the [matcher global variables](rdoc-ref:Regexp@Global+Variables),
+# but *does not* return the MatchData object;
+# the MatchData object is available in global variable <code>$~</code>:
+# *   Regexp#=~
+# *   String#=~
+# *   String#gsub
+# *   String#gsub!
+# *   String#scan
+# *   String#sub
+# *   String#sub!
+# *   Symbol#=~
+# Each of these methods, when called with a Regexp argument,
+# creates a MatchData object,
+# updates the [matcher global variables](rdoc-ref:Regexp@Global+Variables),
+# but *does not* return the MatchData object;
+# the MatchData object is available in global variable <code>$~</code>:
+# *   String#index
+# *   String#partition
+# *   String#rindex
+# *   String#rpartition
+# *   String#slice
+# *   String#slice!
+# *   String#split
+# ## Match-Related Methods
+# Each of these predicate methods performs a "fast match,"
+# returning whether a match was found,
+# but *not* creating a MatchData object,
+# and *not* setting [matcher global
+# variables](rdoc-ref:Regexp@Global+Variables):
+# *   Regexp#match?
+# *   String#match?
+# *   Symbol#match?
+# This method return the MatchData object resulting from the most recent match:
+# *   Regexp::last_match.
+# ## What's Here
+# First, what's elsewhere. Class MatchData:
+# *   Inherits from [class Object](rdoc-ref:Object@Whats-Here).
+# Here, class MatchData provides methods that are useful for:
+# ### General Methods
+# *   #== (aliased as #eql?): returns whether `self` and another object are
+#     equal.
+# *   #hash: returns the integer hash value for `self`.
+# *   #inspect: returns a string representation of `self`.
+# *   #post_match: returns the substring that follows the matched string.
+# *   #pre_match: returns the substring that precedes the matched string.
+# *   #regexp: returns the Regexp used to produce `self`.
+# *   #size (aliased as #length): returns the size of the array of matched
+#     substrings.
+# *   #string: returns the string used to produce `self`.
+# *   #to_a: returns the array of matched substrings.
+# *   #to_s: returns a string representation of `self`.
+# ### Capture Methods
+# Each of these methods returns information about all captures:
+# *   #captures (aliased as #deconstruct): returns an array of the captured
+#     substrings.
+# *   #named_captures: returns a hash of the named captures.
+# *   #names: returns an array of the capture names.
+# Each of these methods returns information about one capture,
+# which may be specified by its integer index or by its name (if it is a named
+# capture):
+# *   #[]: returns a matched substring or an array of matched substrings
+#      for the given arguments.
+# *   #begin: returns the character offset of the beginning of the capture.
+# *   #bytebegin: returns the byte offset of the beginning of the capture.
+# *   #byteend: returns the byte offset of the end of the capture.
+# *   #byteoffset: returns the byte offsets of the beginning and end of the
+#     capture.
+# *   #deconstruct_keys: returns a hash of the names and values for the given
+#     names.
+# *   #end: returns the character offset of the end of the capture.
+# *   #integer_at: returns the value of the capture, converted to an integer.
+# *   #match: returns the matched substring for the capture.
+# *   #match_length: returns the length (in characters) of the matched substring
+#     for the capture.
+# *   #offset: returns the begin and end offsets for the capture.
+# *   #values_at: returns a matched substring or an array of matched substrings
+#      for the given arguments.
 #
 class MatchData
   type capture = String | Symbol | int
@@ -51,46 +129,90 @@ class MatchData
   def initialize_copy: (MatchData instance) -> self
 
   # <!-- rdoc-file=re.c -->
-  # Returns `true` if `object` is another MatchData object whose target string,
-  # regexp, match, and captures are the same as `self`, `false` otherwise.
+  # Returns whether `object` is a MatchData object
+  # whose #string, #regexp, and #begin values are the same as those of `self`:
+  #     regexp = /a/
+  # s = 'aba'
+  # match0 = regexp.match(s)
+  # match1 = regexp.match(s, 2)
+  # match0[0]        # => "a"
+  # match1[0]        # => "a"
+  # match0.begin(0)  # => 0
+  # match1.begin(0)  # => 2
+  # match0 == match0 # => true
+  # match0 == match1 # => false
   #
   def ==: (MatchData other) -> bool
         | (untyped) -> false
 
   # <!--
   #   rdoc-file=re.c
-  #   - matchdata[index] -> string or nil
-  #   - matchdata[start, length] -> array
-  #   - matchdata[range] -> array
-  #   - matchdata[name] -> string or nil
+  #   - self[n] -> string or nil
+  #   - self[n, size] -> string or array
+  #   - self[name] -> string or nil
+  #   - self[range] -> array or nil
   # -->
-  # When arguments `index`, +start and `length`, or `range` are given, returns
-  # match and captures in the style of Array#[]:
+  # With only integer argument `n` given,
+  # returns the matched substring at offset `n`:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0]  # => "2026-12-25"  # Entire matched string.
+  # match[1]  # => "2026"        # First matched substring.
+  # match[2]  # => "12"          # Second matched substring.
+  # match[3]  # => "25"          # Third matched substring.
+  # match[4]  # => nil           # No more matches.
+  # match[-1] # => "25"          # For negative offset, counts backwards.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0] # => "HX1138"
-  #     m[1, 2]  # => ["H", "X"]
-  #     m[1..3]  # => ["H", "X", "113"]
-  #     m[-3, 2] # => ["X", "113"]
+  # With integer arguments `n` and `size` given,
+  # returns `size` matched substrings beginning at offset `n`:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0, 1]  # => ["2026-12-25"]
+  # match[0, 4]  # => ["2026-12-25", "2026", "12", "25"]
+  # match[0, 10] # => ["2026-12-25", "2026", "12", "25"]
+  # match[-3, 2] # => ["2026", "12"]
+  # match[0, 0]  # => []
   #
-  # When string or symbol argument `name` is given, returns the matched substring
-  # for the given name:
+  # With string or symbol argument `name` given,
+  # returns the named matched substring:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = regexp.match('2026-10-27')
+  # # => #<MatchData "2026-10-27" year:"2026" month:"10" day:"27">
+  # match[:year]    # => "2026"
+  # match['day']    # => "27"
+  # match[:nosuch]  # Raises IndexError : undefined group name reference: nosuch.
   #
-  #     m = /(?<foo>.)(.)(?<bar>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" bar:"ge">
-  #     m['foo'] # => "h"
-  #     m[:bar]  # => "ge"
+  # If multiple captures have the same name, returns matched substring for the
+  # last one.
+  # With [bounded range](rdoc-ref:Range@Bounded+Ranges) argument `range` given,
+  # returns an array of matched substrings:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0..2]  # => ["2026-12-25", "2026", "12"]
+  # match[0..10] # => ["2026-12-25", "2026", "12", "25"]
+  # match[0..-3] # => ["2026-12-25", "2026"]
+  # match[-3..2] # => ["2026", "12"]
   #
-  # If multiple captures have the same name, returns the last matched substring.
+  # With [beginless range](rdoc-ref:Range@Beginless+Ranges) argument `range`
+  # given,
+  # returns an array of matched substrings:
+  #     match[..0]  # => ["2026-12-25"]
+  # match[..1]  # => ["2026-12-25", "2026"]
+  # match[..10] # => ["2026-12-25", "2026", "12", "25"]
   #
-  #     m = /(?<foo>.)(?<foo>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" foo:"oge">
-  #     m[:foo] #=> "oge"
+  # With [endless range](rdoc-ref:Range@Endless+Ranges) argument `range` given,
+  # returns an array of matched substrings:
+  #     match[0..]  # => ["2026-12-25", "2026", "12", "25"]
+  # match[2..]  # => ["12", "25"]
+  # match[10..] # => nil
   #
-  #     m = /\W(?<foo>.+)|\w(?<foo>.+)|(?<foo>.+)/.match("hoge")
-  #     #<MatchData "hoge" foo:nil foo:"oge" foo:nil>
-  #     m[:foo] #=> "oge"
+  # With [unbounded range](rdoc-ref:Range@Unbounded+Ranges) argument `range`
+  # given,
+  # returns an array of all matched substrings:
+  #     match[nil..nil] # => ["2026-12-25", "2026", "12", "25"]
   #
   def []: %a{implicitly-returns-nil} (capture backref, ?nil) -> String
         | (int start, int length) -> Array[String?]?
@@ -102,35 +224,33 @@ class MatchData
   #   - begin(name) -> integer
   # -->
   # Returns the offset (in characters) of the beginning of the specified match.
+  # With non-negative integer argument `n` given,
+  # returns the character offset of the beginning of the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0]         # => "2026-12-25"
+  # match.begin(0)   # => 0
+  # match[3]         # => "25"
+  # match.begin(3)   # => 8
+  # match.begin(10)  # Raises IndexError: index 10 out of matches.
   #
-  # When non-negative integer argument `n` is given, returns the offset of the
-  # beginning of the `n`th match:
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[2]           # => "に"
+  # match.begin(2)     # => 2  # Character offset.
+  # match.bytebegin(2) # => 6  # Byte offset.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]       # => "HX1138"
-  #     m.begin(0) # => 1
-  #     m[3]       # => "113"
-  #     m.begin(3) # => 3
+  # With string or symbol argument `name` given,
+  # returns the offset of the beginning for the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:year]         # => "2026"
+  # match.begin(:year)   # => 0
+  # match.begin('month') # => 5
   #
-  #     m = /(т)(е)(с)/.match('тест')
-  #     # => #<MatchData "тес" 1:"т" 2:"е" 3:"с">
-  #     m[0]       # => "тес"
-  #     m.begin(0) # => 0
-  #     m[3]       # => "с"
-  #     m.begin(3) # => 2
-  #
-  # When string or symbol argument `name` is given, returns the offset of the
-  # beginning for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"g">
-  #     m[:foo]        # => "h"
-  #     m.begin('foo') # => 0
-  #     m[:bar]        # => "g"
-  #     m.begin(:bar)  # => 2
-  #
-  # Related: MatchData#end, MatchData#offset, MatchData#byteoffset.
+  # Related: MatchData#bytebegin.
   #
   def begin: (capture backref) -> Integer?
 
@@ -140,35 +260,33 @@ class MatchData
   #   - bytebegin(name) -> integer
   # -->
   # Returns the offset (in bytes) of the beginning of the specified match.
+  # With non-negative integer argument `n` given,
+  # returns the offset of the beginning of the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0]            # => "2026-12-25"
+  # match.bytebegin(0)  # => 0
+  # match[2]            # => "12"
+  # match.bytebegin(2)  # => 5
+  # match.bytebegin(20) # Raises IndexError: index 20 out of matches.
   #
-  # When non-negative integer argument `n` is given, returns the offset of the
-  # beginning of the `n`th match:
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[2]           # => "に"
+  # match.bytebegin(2) # => 6  # Byte offset.
+  # match.begin(2)     # => 2  # Character offset.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]       # => "HX1138"
-  #     m.bytebegin(0) # => 1
-  #     m[3]       # => "113"
-  #     m.bytebegin(3) # => 3
+  # With string or symbol argument `name` given,
+  # returns the offset of the beginning for the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:month]           # => "12"
+  # match.bytebegin(:month) # => 5
+  # match.bytebegin('day')  # => 8
   #
-  #     m = /(т)(е)(с)/.match('тест')
-  #     # => #<MatchData "тес" 1:"т" 2:"е" 3:"с">
-  #     m[0]       # => "тес"
-  #     m.bytebegin(0) # => 0
-  #     m[3]       # => "с"
-  #     m.bytebegin(3) # => 4
-  #
-  # When string or symbol argument `name` is given, returns the offset of the
-  # beginning for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"g">
-  #     m[:foo]        # => "h"
-  #     m.bytebegin('foo') # => 0
-  #     m[:bar]        # => "g"
-  #     m.bytebegin(:bar)  # => 2
-  #
-  # Related: MatchData#byteend, MatchData#byteoffset.
+  # Related: MatchData#begin.
   #
   def bytebegin: (capture backref) -> Integer?
 
@@ -178,53 +296,70 @@ class MatchData
   #   - byteend(name) -> integer
   # -->
   # Returns the offset (in bytes) of the end of the specified match.
+  # When non-negative integer argument `n` is given,
+  # returns the offset of the end of the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[1]         # => "2026"
+  # match.byteend(1) # => 4
+  # match[3]         # => "25"
+  # match.byteend(3) # => 10
+  # match.byteend(4) # Raises IndexError: index 4 out of matches.
   #
-  # When non-negative integer argument `n` is given, returns the offset of the end
-  # of the `n`th match:
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[1]         # => "ん"
+  # match.byteend(1) # => 6  # Byte offset.
+  # match.end(1)     # => 2  # Character offset.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]     # => "HX1138"
-  #     m.byteend(0) # => 7
-  #     m[3]     # => "113"
-  #     m.byteend(3) # => 6
+  # When string or symbol argument `name` is given,
+  # returns the offset of the end for the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:year]         # => "2026"
+  # match.byteend(:year) # => 4
+  # match['day']         # => "25"
+  # match.byteend('day') # => 10
   #
-  #     m = /(т)(е)(с)/.match('тест')
-  #     # => #<MatchData "тес" 1:"т" 2:"е" 3:"с">
-  #     m[0]     # => "тес"
-  #     m.byteend(0) # => 6
-  #     m[3]     # => "с"
-  #     m.byteend(3) # => 6
-  #
-  # When string or symbol argument `name` is given, returns the offset of the end
-  # for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"g">
-  #     m[:foo]      # => "h"
-  #     m.byteend('foo') # => 1
-  #     m[:bar]      # => "g"
-  #     m.byteend(:bar)  # => 3
-  #
-  # Related: MatchData#bytebegin, MatchData#byteoffset.
+  # Related: MatchData#bytebegin.
   #
   def byteend: (capture backref) -> Integer?
 
   # <!--
   #   rdoc-file=re.c
-  #   - mtch.byteoffset(n)   -> array
+  #   - byteoffset(object) -> [bytebegin, byteend]
   # -->
-  # Returns a two-element array containing the beginning and ending byte-based
-  # offsets of the *n*th match. *n* can be a string or symbol to reference a named
-  # capture.
+  # Returns the offsets (in bytes) of the beginning and end of the specified
+  # match.
+  # With argument `object` given as a non-negative integer argument `n` given,
+  # returns the offsets of the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[1]             # => "2026"
+  # match.byteoffset(1)  # => [0, 4]
+  # match[3]             # => "25"
+  # match.byteoffset(3)  # => [8, 10]
+  # match.byteoffset(10) # Raises IndexError: index 10 out of matches.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     m.byteoffset(0)      #=> [1, 7]
-  #     m.byteoffset(4)      #=> [6, 7]
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[1]            # => "ん"
+  # match.byteoffset(1) # => [3, 6] # Byte offsets.
+  # match.offset(1)     # => [1, 2] # Character offsets.
   #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     p m.byteoffset(:foo) #=> [0, 1]
-  #     p m.byteoffset(:bar) #=> [2, 3]
+  # With argument `object` given as a string or symbol argument `name`,
+  # returns the offsets of the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:year]            # => "2026"
+  # match.byteoffset(:year) # => [0, 4]
+  # match.byteoffset('day') # => [8, 10]
+  #
+  # Related: MatchData#offset.
   #
   def byteoffset: (capture backref) -> ([Integer, Integer] | [nil, nil])
 
@@ -232,24 +367,28 @@ class MatchData
   #   rdoc-file=re.c
   #   - captures -> array
   # -->
-  # Returns the array of captures, which are all matches except <code>m[0]</code>:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]       # => "HX1138"
-  #     m.captures # => ["H", "X", "113", "8"]
+  # Returns an array of the captured substrings,
+  # including all except the entire matched substring:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.captures # => ["2026", "12", "25"]
+  # match[1..]     # => ["2026", "12", "25"]  # Included in array.
+  # match[0]       # => "2026-12-25"          # Not included in array.
   #
   # Related: MatchData.to_a.
   #
   def captures: () -> Array[String?]
 
   # <!-- rdoc-file=re.c -->
-  # Returns the array of captures, which are all matches except <code>m[0]</code>:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]       # => "HX1138"
-  #     m.captures # => ["H", "X", "113", "8"]
+  # Returns an array of the captured substrings,
+  # including all except the entire matched substring:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.captures # => ["2026", "12", "25"]
+  # match[1..]     # => ["2026", "12", "25"]  # Included in array.
+  # match[0]       # => "2026-12-25"          # Not included in array.
   #
   # Related: MatchData.to_a.
   #
@@ -257,18 +396,28 @@ class MatchData
 
   # <!--
   #   rdoc-file=re.c
-  #   - deconstruct_keys(array_of_names) -> hash
+  #   - deconstruct_keys(object) -> hash
   # -->
-  # Returns a hash of the named captures for the given names.
+  # With an array of symbol capture names given,
+  # returns a hash of the names and values for the given names:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.deconstruct_keys([:day, :month]) # => {day: "25", month: "12"}
+  # match.deconstruct_keys(['foo'])        # Raises TypeError: wrong argument type String (expected Symbol).
   #
-  #     m = /(?<hours>\d{2}):(?<minutes>\d{2}):(?<seconds>\d{2})/.match("18:37:22")
-  #     m.deconstruct_keys([:hours, :minutes]) # => {:hours => "18", :minutes => "37"}
-  #     m.deconstruct_keys(nil) # => {:hours => "18", :minutes => "37", :seconds => "22"}
+  # Ignores symbols that are not capture names:
+  #     match.deconstruct_keys([:foo]) # => {}
+  #
+  # With `nil` given,
+  # returns a hash of all capture names and values:
+  #     match.deconstruct_keys(nil) # => {year: "2026", month: "12", day: "25"}
   #
   # Returns an empty hash if no named captures were defined:
-  #
-  #     m = /(\d{2}):(\d{2}):(\d{2})/.match("18:37:22")
-  #     m.deconstruct_keys(nil) # => {}
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match.deconstruct_keys(nil) # => {}
   #
   def deconstruct_keys: (Array[Symbol]? array_of_names) -> Hash[Symbol, String?]
 
@@ -278,44 +427,52 @@ class MatchData
   #   - end(name) -> integer
   # -->
   # Returns the offset (in characters) of the end of the specified match.
+  # With non-negative integer argument `n` given,
+  # returns the character offset of the end of the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0]       # => "2026-12-25"
+  # match.end(0)   # => 10
+  # match[3]       # => "25"
+  # match.end(3)   # => 10
+  # match.end(10)  # Raises IndexError: index 10 out of matches.
   #
-  # When non-negative integer argument `n` is given, returns the offset of the end
-  # of the `n`th match:
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[2]         # => "に"
+  # match.end(2)     # => 3  # Character offset.
+  # match.byteend(2) # => 9  # Byte offset.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]     # => "HX1138"
-  #     m.end(0) # => 7
-  #     m[3]     # => "113"
-  #     m.end(3) # => 6
+  # With string or symbol argument `name` given, returns the offset of the end for
+  # the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:year]       # => "2026"
+  # match.end(:year)   # => 4
+  # match.end('month') # => 7
   #
-  #     m = /(т)(е)(с)/.match('тест')
-  #     # => #<MatchData "тес" 1:"т" 2:"е" 3:"с">
-  #     m[0]     # => "тес"
-  #     m.end(0) # => 3
-  #     m[3]     # => "с"
-  #     m.end(3) # => 3
-  #
-  # When string or symbol argument `name` is given, returns the offset of the end
-  # for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"g">
-  #     m[:foo]      # => "h"
-  #     m.end('foo') # => 1
-  #     m[:bar]      # => "g"
-  #     m.end(:bar)  # => 3
-  #
-  # Related: MatchData#begin, MatchData#offset, MatchData#byteoffset.
+  # Related: MatchData#byteend.
   #
   def end: (capture backref) -> Integer?
 
   # <!--
   #   rdoc-file=re.c
-  #   - matchdata == object -> true or false
+  #   - self == object -> true or false
   # -->
-  # Returns `true` if `object` is another MatchData object whose target string,
-  # regexp, match, and captures are the same as `self`, `false` otherwise.
+  # Returns whether `object` is a MatchData object
+  # whose #string, #regexp, and #begin values are the same as those of `self`:
+  #     regexp = /a/
+  # s = 'aba'
+  # match0 = regexp.match(s)
+  # match1 = regexp.match(s, 2)
+  # match0[0]        # => "a"
+  # match1[0]        # => "a"
+  # match0.begin(0)  # => 0
+  # match1.begin(0)  # => 2
+  # match0 == match0 # => true
+  # match0 == match1 # => false
   #
   alias eql? ==
 
@@ -323,9 +480,8 @@ class MatchData
   #   rdoc-file=re.c
   #   - hash -> integer
   # -->
-  # Returns the integer hash value for `self`, based on the target string, regexp,
-  # match, and captures.
-  #
+  # Returns the integer hash value for `self`,
+  # based on its target string, regexp, match, and captures.
   # See also Object#hash.
   #
   def hash: () -> Integer
@@ -335,18 +491,16 @@ class MatchData
   #   - inspect -> string
   # -->
   # Returns a string representation of `self`:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # match.inspect # => "#<MatchData \"2026-12-25\" 1:\"2026\" 2:\"12\" 3:\"25\">"
   #
-  #     m = /.$/.match("foo")
-  #     # => #<MatchData "o">
-  #     m.inspect # => "#<MatchData \"o\">"
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # match.inspect # => "#<MatchData \"んにち\" 1:\"ん\" 2:\"に\" 3:\"ち\">"
   #
-  #     m = /(.)(.)(.)/.match("foo")
-  #     # => #<MatchData "foo" 1:"f" 2:"o" 3:"o">
-  #     m.inspect # => "#<MatchData \"foo\" 1:\"f\" 2:\"o\
-  #
-  #     m = /(.)(.)?(.)/.match("fo")
-  #     # => #<MatchData "fo" 1:"f" 2:nil 3:"o">
-  #     m.inspect # => "#<MatchData \"fo\" 1:\"f\" 2:nil 3:\"o\">"
+  # regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # match.inspect # => "#<MatchData \"2026-12-25\" year:\"2026\" month:\"12\" day:\"25\">"
   #
   # Related: MatchData#to_s.
   #
@@ -354,10 +508,10 @@ class MatchData
 
   # <!-- rdoc-file=re.c -->
   # Returns size of the match array:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.size # => 5
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.size # => 4
   #
   alias length size
 
@@ -365,31 +519,23 @@ class MatchData
   #   rdoc-file=re.c
   #   - named_captures(symbolize_names: false) -> hash
   # -->
-  # Returns a hash of the named captures; each key is a capture name; each value
-  # is its captured string or `nil`:
+  # Returns a hash of capture names and values:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.named_captures # => {"year" => "2026", "month" => "12", "day" => "25"}
   #
-  #     m = /(?<foo>.)(.)(?<bar>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" bar:"ge">
-  #     m.named_captures # => {"foo"=>"h", "bar"=>"ge"}
+  # With keyword argument `symbolize_names` given as `true`,
+  # returns hash keys as symbols:
+  #     match.named_captures(symbolize_names: true)
+  # # => {year: "2026", month: "12", day: "25"}
   #
-  #     m = /(?<a>.)(?<b>.)/.match("01")
-  #     # => #<MatchData "01" a:"0" b:"1">
-  #     m.named_captures #=> {"a" => "0", "b" => "1"}
-  #
-  #     m = /(?<a>.)(?<b>.)?/.match("0")
-  #     # => #<MatchData "0" a:"0" b:nil>
-  #     m.named_captures #=> {"a" => "0", "b" => nil}
-  #
-  #     m = /(?<a>.)(?<a>.)/.match("01")
-  #     # => #<MatchData "01" a:"0" a:"1">
-  #     m.named_captures #=> {"a" => "1"}
-  #
-  # If keyword argument `symbolize_names` is given a true value, the keys in the
-  # resulting hash are Symbols:
-  #
-  #     m = /(?<a>.)(?<a>.)/.match("01")
-  #     # => #<MatchData "01" a:"0" a:"1">
-  #     m.named_captures(symbolize_names: true) #=> {:a => "1"}
+  # Returns a `nil` hash value for a name that captured nothing:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})?/
+  # # => /(?<year>\d{4})-(?<month>\d{2})?/
+  # match = '2026-'.match(regexp)
+  # # => #<MatchData "2026-" year:"2026" month:nil>
+  # match.named_captures # => {"year" => "2026", "month" => nil}
   #
   def named_captures: () -> Hash[String, String?]
                     | (symbolize_names: true) -> Hash[Symbol, String?]
@@ -397,22 +543,13 @@ class MatchData
 
   # <!--
   #   rdoc-file=re.c
-  #   - names -> array_of_names
+  #   - names -> array_of_strings
   # -->
-  # Returns an array of the capture names (see [Named
-  # Captures](rdoc-ref:Regexp@Named+Captures)):
-  #
-  #     m = /(?<foo>.)(?<bar>.)(?<baz>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"o" baz:"g">
-  #     m.names # => ["foo", "bar", "baz"]
-  #
-  #     m = /foo/.match('foo') # => #<MatchData "foo">
-  #     m.names # => [] # No named captures.
-  #
-  # Equivalent to:
-  #
-  #     m = /(?<foo>.)(?<bar>.)(?<baz>.)/.match("hoge")
-  #     m.regexp.names # => ["foo", "bar", "baz"]
+  # Returns an array containing the capture names:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.names # => ["year", "month", "day"]
   #
   def names: () -> Array[String]
 
@@ -422,106 +559,136 @@ class MatchData
   #   - match(name) -> string or nil
   # -->
   # Returns the matched substring corresponding to the given argument.
+  # With non-negative integer argument `n` given,
+  # returns the matched substring for the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match.match(0) # => "2026-12-25"
+  # match.match(1) # => "2026"
+  # match.match(2) # => "12"
+  # match.match(3) # => "25"
+  # match.match(4) # Raises IndexError: index 4 out of matches.
   #
-  # When non-negative argument `n` is given, returns the matched substring for the
-  # `n`th match:
+  # Except for <code>n == 0</code>, these same values are available
+  # in [Regexp global variables](rdoc-ref:Regexp@Global+Variables):
+  #     $0 # Returns the name of the current program.
+  # $1 # => "2026"
+  # $2 # => "12"
+  # $3 # => "25"
+  # $4 # => nil
   #
-  #     m = /(.)(.)(\d+)(\d)(\w)?/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8" 5:nil>
-  #     m.match(0) # => "HX1138"
-  #     m.match(4) # => "8"
-  #     m.match(5) # => nil
+  # Returns `nil` for an optional capture that had no match:
+  #     match = /(\d+)(?:-(\d+))?/.match('123')
+  # # => #<MatchData "123" 1:"123" 2:nil>
+  # match.match(0) # => "123"
+  # match.match(1) # => "123"
+  # match.match(2) # => nil
   #
-  # When string or symbol argument `name` is given, returns the matched substring
-  # for the given name:
+  # With string or symbol argument `name` given,
+  # returns the matched substring for the given name:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.match(:year)   # => "2026"
+  # match.match('day')   # => "25"
+  # match.match(:nosuch) # Raises IndexError: undefined group name reference: nosuch.
   #
-  #     m = /(?<foo>.)(.)(?<bar>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" bar:"ge">
-  #     m.match('foo') # => "h"
-  #     m.match(:bar)  # => "ge"
+  # Returns `nil` for a named capture that had no match:
+  #     match = /(?<year>\d{4})(?:-(?<month>\d{2}))?/.match('2026')
+  # # => #<MatchData "2026" year:"2026" month:nil>
+  # match.match(:year)  # => "2026"
+  # match.match(:month) # => nil
   #
   def match: (capture backref) -> String?
 
   # <!--
   #   rdoc-file=re.c
-  #   - match_length(n) -> integer or nil
-  #   - match_length(name) -> integer or nil
+  #   - match_length(n) -> integer
+  #   - match_length(name) -> integer
   # -->
-  # Returns the length (in characters) of the matched substring corresponding to
-  # the given argument.
+  # Returns the length (in characters) of the matched substring
+  # corresponding to the given argument.
+  # With non-negative integer argument `n` given,
+  # returns the length of the matched substring
+  # for the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match.match_length(0) # => 10
+  # match.match_length(3) # => 2
+  # match.match_length(4) # Raises IndexError: index 4 out of matches.
   #
-  # When non-negative argument `n` is given, returns the length of the matched
-  # substring for the `n`th match:
+  # s = 'こんにちは'        # Four 3-byte characters.
+  # match = /(こん)(に)(ち)/.match(s)
+  # # => #<MatchData "こんにち" 1:"こん" 2:"に" 3:"ち">
+  # match.match_length(0) # => 4
+  # match.match_length(1) # => 2
+  # match.match_length(3) # => 1
+  # match.match_length(4) # Raises IndexError: index 4 out of matches.
   #
-  #     m = /(.)(.)(\d+)(\d)(\w)?/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8" 5:nil>
-  #     m.match_length(0) # => 6
-  #     m.match_length(4) # => 1
-  #     m.match_length(5) # => nil
-  #
-  # When string or symbol argument `name` is given, returns the length of the
-  # matched substring for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" bar:"ge">
-  #     m.match_length('foo') # => 1
-  #     m.match_length(:bar)  # => 2
+  # With string or symbol argument `name` given,
+  # returns the length of the matched substring
+  # for the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.match_length(:year)   # => 4
+  # match.match_length('day')   # => 2
+  # match.match_length(:nosuch) # Raises IndexError: undefined group name reference: nosuch.
   #
   def match_length: (capture backref) -> Integer?
 
   # <!--
   #   rdoc-file=re.c
-  #   - offset(n) -> [start_offset, end_offset]
-  #   - offset(name) -> [start_offset, end_offset]
+  #   - offset(n) -> [begin_offset, end_offset]
+  #   - offset(name) -> [begin_offset, end_offset]
   # -->
-  # Returns a 2-element array containing the beginning and ending offsets (in
-  # characters) of the specified match.
+  # Returns the offsets (in characters) of the beginning (#begin value)
+  # and end (#end value) of the specified match.
+  # With non-negative integer argument `n` given,
+  # returns the character offsets for the `n`th match:
+  #     regexp = /(\d{4})-(\d{2})-(\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" 1:"2026" 2:"12" 3:"25">
+  # match[0]        # => "2026-12-25"
+  # match.offset(0) # => [0, 10]
+  # match[2]        # => "12"
+  # match.offset(2) # => [5, 7]
+  # match.offset(4) # Raises IndexError: index 4 out of matches.
   #
-  # When non-negative integer argument `n` is given, returns the starting and
-  # ending offsets of the `n`th match:
+  # match = /(ん)(に)(ち)/.match('こんにちは')
+  # # => #<MatchData "んにち" 1:"ん" 2:"に" 3:"ち">
+  # match[0]        # => "んにち"
+  # match.offset(0) # => [1, 4]
+  # match[2]        # => "に"
+  # match.offset(2) # => [2, 3]
+  # match.offset(4) # Raises IndexError: index 4 out of matches.
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]        # => "HX1138"
-  #     m.offset(0) # => [1, 7]
-  #     m[3]        # => "113"
-  #     m.offset(3) # => [3, 6]
-  #
-  #     m = /(т)(е)(с)/.match('тест')
-  #     # => #<MatchData "тес" 1:"т" 2:"е" 3:"с">
-  #     m[0]        # => "тес"
-  #     m.offset(0) # => [0, 3]
-  #     m[3]        # => "с"
-  #     m.offset(3) # => [2, 3]
-  #
-  # When string or symbol argument `name` is given, returns the starting and
-  # ending offsets for the named match:
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.)/.match("hoge")
-  #     # => #<MatchData "hog" foo:"h" bar:"g">
-  #     m[:foo]         # => "h"
-  #     m.offset('foo') # => [0, 1]
-  #     m[:bar]         # => "g"
-  #     m.offset(:bar)  # => [2, 3]
-  #
-  # Related: MatchData#byteoffset, MatchData#begin, MatchData#end.
+  # With string or symbol argument `name` given,
+  # returns the offsets for the named match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match[:year]          # => "2026"
+  # match.offset(:year)   # => [0, 4]
+  # match['day']          # => "25"
+  # match.offset('day')   # => [8, 10]
+  # match.offset(:nosuch) # Raises IndexError: undefined group name reference: nosuch.
   #
   def offset: (capture backref) -> ([Integer, Integer] | [nil, nil])
 
   # <!--
   #   rdoc-file=re.c
-  #   - post_match   -> str
+  #   - post_match -> string
   # -->
-  # Returns the substring of the target string from the end of the first match in
-  # `self` (that is, <code>self[0]</code>) to the end of the string; equivalent to
-  # regexp global variable <code>$'</code>:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138: The Movie")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]         # => "HX1138"
-  #     m.post_match # => ": The Movie"\
-  #
-  # Related: MatchData.pre_match.
+  # Returns the substring of the target string that follows the matched substring;
+  # equivalent to [Regexp global variable](rdoc-ref:Regexp@Global+Variables)
+  # <code>$'</code>:
+  #     match = /\d+/.match('foo 123 bar 456')
+  # # => #<MatchData "123">
+  # match.match(0)   # => "123"
+  # match.post_match # => " bar 456"
   #
   def post_match: () -> String
 
@@ -529,16 +696,14 @@ class MatchData
   #   rdoc-file=re.c
   #   - pre_match -> string
   # -->
-  # Returns the substring of the target string from its beginning up to the first
-  # match in `self` (that is, <code>self[0]</code>); equivalent to regexp global
-  # variable <code>$`</code>:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m[0]        # => "HX1138"
-  #     m.pre_match # => "T"
-  #
-  # Related: MatchData#post_match.
+  # Returns the substring of the target string that precedes the matched
+  # substring;
+  # equivalent to [Regexp global variable](rdoc-ref:Regexp@Global+Variables)
+  # <code>$`</code>:
+  #     match = /\d+/.match('foo 123 bar 456')
+  # # => #<MatchData "123">
+  # match.match(0)  # => "123"
+  # match.pre_match # => "foo "
   #
   def pre_match: () -> String
 
@@ -546,10 +711,12 @@ class MatchData
   #   rdoc-file=re.c
   #   - regexp -> regexp
   # -->
-  # Returns the regexp that produced the match:
-  #
-  #     m = /a.*b/.match("abc") # => #<MatchData "ab">
-  #     m.regexp                # => /a.*b/
+  # Returns the Regexp that produced the match:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.regexp
+  # # => /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
   #
   def regexp: () -> Regexp
 
@@ -558,10 +725,10 @@ class MatchData
   #   - size -> integer
   # -->
   # Returns size of the match array:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.size # => 5
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.size # => 4
   #
   def size: () -> Integer
 
@@ -569,12 +736,12 @@ class MatchData
   #   rdoc-file=re.c
   #   - string -> string
   # -->
-  # Returns the target string if it was frozen; otherwise, returns a frozen copy
-  # of the target string:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.string # => "THX1138."
+  # Returns the target string if it was frozen;
+  # otherwise, returns a frozen copy of the target string:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.string # => "2026-12-25"
   #
   def string: () -> String
 
@@ -582,13 +749,11 @@ class MatchData
   #   rdoc-file=re.c
   #   - to_a -> array
   # -->
-  # Returns the array of matches:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.to_a # => ["HX1138", "H", "X", "113", "8"]
-  #
-  # Related: MatchData#captures.
+  # Returns the array of matched substrings:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.to_a # => ["2026-12-25", "2026", "12", "25"]
   #
   def to_a: () -> Array[String?]
 
@@ -596,17 +761,12 @@ class MatchData
   #   rdoc-file=re.c
   #   - to_s -> string
   # -->
-  # Returns the matched string:
-  #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138.")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.to_s # => "HX1138"
-  #
-  #     m = /(?<foo>.)(.)(?<bar>.+)/.match("hoge")
-  #     # => #<MatchData "hoge" foo:"h" bar:"ge">
-  #     m.to_s # => "hoge"
-  #
-  # Related: MatchData.inspect.
+  # Returns the matched substring;
+  # equivalent to #match(0):
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.to_s # => "2026-12-25"
   #
   def to_s: () -> String
 
@@ -614,24 +774,47 @@ class MatchData
   #   rdoc-file=re.c
   #   - values_at(*indexes) -> array
   # -->
-  # Returns match and captures at the given `indexes`, which may include any
-  # mixture of:
+  # Returns an array of matched substrings as specified by the given `indexes`,
+  # which may be any mixture of integers, names, and ranges.
+  # For each integer index `n`,
+  # includes the `n`th matched substring:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.values_at(3, 1, 2, 0) # => ["25", "2026", "12", "2026-12-25"]
   #
-  # *   Integers.
-  # *   Ranges.
-  # *   Names (strings and symbols).
+  # For negative `n`, counts backwards in the array of matched substrings:
+  #     match.values_at(3, -1) # => ["25", "25"]
   #
-  # Examples:
+  # For `n` out of range, returns `nil`:
+  #     match.values_at(4, -4) # => [nil, nil]
   #
-  #     m = /(.)(.)(\d+)(\d)/.match("THX1138: The Movie")
-  #     # => #<MatchData "HX1138" 1:"H" 2:"X" 3:"113" 4:"8">
-  #     m.values_at(0, 2, -2) # => ["HX1138", "X", "113"]
-  #     m.values_at(1..2, -1) # => ["H", "X", "8"]
+  # For each string or symbol index `name`,
+  # includes the matched substring for that `name`:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.values_at(:day, 'year') # => ["25", "2026"]
+  # match.values_at(:nosuch)      # Raises IndexError: undefined group name reference: nosuch.
   #
-  #     m = /(?<a>\d+) *(?<op>[+\-*\/]) *(?<b>\d+)/.match("1 + 2")
-  #     # => #<MatchData "1 + 2" a:"1" op:"+" b:"2">
-  #     m.values_at(0, 1..2, :a, :b, :op)
-  #     # => ["1 + 2", "1", "+", "1", "2", "+"]
+  # For a Range index `range`,
+  # returns the matched substrings for the indexes covered by that `range`:
+  #     regexp = /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/
+  # match = '2026-12-25'.match(regexp)
+  # # => #<MatchData "2026-12-25" year:"2026" month:"12" day:"25">
+  # match.values_at(1..2)  # => ["2026", "12"]
+  # match.values_at(1...3) # => ["2026", "12"]
+  #
+  # For positive range value out-of-range, fills with `nil`:
+  #     match.values_at(1..5) # => ["2026", "12", "25", nil, nil]
+  #
+  # For negative range value, counts backwards in the array of matched substrings:
+  #     match.values_at(-3..-1) # => ["2026", "12", "25"]
+  # match.values_at(-5..-1) # Raises RangeError: -5..-1 out of range.
+  #
+  # Mixed-type indexes:
+  #     match.values_at(:year, 1, :month, 2, :day, 3, 0..3)
+  # # => ["2026", "2026", "12", "12", "25", "25", "2026-12-25", "2026", "12", "25"]
   #
   def values_at: (*capture | range[int?] backrefs) -> Array[String?]
 end

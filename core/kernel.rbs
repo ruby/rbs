@@ -278,19 +278,35 @@ module Kernel : BasicObject
 
   # <!--
   #   rdoc-file=vm_eval.c
-  #   - eval(string [, binding [, filename [,lineno]]])  -> obj
+  #   - eval(string, binding = nil, filename = default_filename, lineno = 1) -> obj
   # -->
-  # Evaluates the Ruby expression(s) in *string*. If *binding* is given, which
-  # must be a Binding object, the evaluation is performed in its context. If the
-  # optional *filename* and *lineno* parameters are present, they will be used
-  # when reporting syntax errors.
+  # Evaluates the Ruby expression(s) in `string`. Returns the result of the last
+  # expression.
   #
-  #     def get_binding(str)
-  #       return binding
-  #     end
-  #     str = "hello"
-  #     eval "str + ' Fred'"                      #=> "hello Fred"
-  #     eval "str + ' Fred'", get_binding("bye")  #=> "bye Fred"
+  #     str = "Hello"
+  #     eval("str + ' World'") # => "Hello World"
+  #
+  # If `binding` is given, which must be a Binding object, the evaluation is
+  # performed in its context. Otherwise, the evaluation is performed in the
+  # context of the caller.
+  #
+  #     def get_binding(str) = binding
+  #     str = "Hello"
+  #     eval("str + ' World'", get_binding("Bye")) # => "Bye World"
+  #
+  # If the optional `filename` is given, it will be used as the filename of the
+  # evaluation (for `__FILE__` and errors). Otherwise, it will default to
+  # <code>(eval at __FILE__:__LINE__)</code> where `__FILE__` and `__LINE__` are
+  # the filename and line number of the caller, respectively.
+  #
+  #     eval("puts __FILE__") # => "(eval at test.rb:1)"
+  #     eval("puts __FILE__", nil, "foobar.rb") # => "foobar.rb"
+  #
+  # If the optional `lineno` is given, it will be used as the line number of the
+  # evaluation (for `__LINE__` and errors). Otherwise, it will default to 1.
+  #
+  #     eval("puts __LINE__") # => 1
+  #     eval("puts __LINE__", nil, "foobar.rb", 10) # => 10
   #
   def self?.eval: (string src, ?Binding? scope, ?string filename, ?int lineno) -> untyped
 
@@ -375,7 +391,7 @@ module Kernel : BasicObject
   #     puts "Before the fork: #{Process.pid}"
   #     fork do
   #       puts "In the child process: #{Process.pid}"
-  #     end                   # => 382141
+  #     end                   # => 420520
   #     puts "After the fork: #{Process.pid}"
   #
   # Output:
@@ -538,7 +554,7 @@ module Kernel : BasicObject
   #
   # Examples:
   #
-  #     Hash({foo: 0, bar: 1}) # => {:foo=>0, :bar=>1}
+  #     Hash({foo: 0, bar: 1}) # => {foo: 0, bar: 1}
   #     Hash(nil)              # => {}
   #     Hash([])               # => {}
   #
@@ -848,7 +864,7 @@ module Kernel : BasicObject
   #
   #     # evaluate template in context of the object
   #     eval(template, user.get_binding)
-  #     #=> {:name=>"Joan", :position=>"manager"}
+  #     #=> {name: "Joan", position: "manager"}
   #
   # Binding#local_variable_get can be used to access the variables whose names are
   # reserved Ruby keywords:
@@ -1348,14 +1364,14 @@ module Kernel : BasicObject
   #
   # Writes the given objects to <code>$stdout</code>; returns `nil`. Appends the
   # output record separator <code>$OUTPUT_RECORD_SEPARATOR</code>
-  # <code>$\</code>), if it is not `nil`.
+  # (<code>$\</code>), if it is not `nil`.
   #
   # With argument `objects` given, for each object:
   #
   # *   Converts via its method `to_s` if not a string.
   # *   Writes to `stdout`.
   # *   If not the last object, writes the output field separator
-  #     <code>$OUTPUT_FIELD_SEPARATOR</code> (<code>$,</code> if it is not `nil`.
+  #     <code>$OUTPUT_FIELD_SEPARATOR</code> (<code>$,</code>) if it is not `nil`.
   #
   # With default separators:
   #
@@ -1654,7 +1670,8 @@ module Kernel : BasicObject
   #   rdoc-file=io.c
   #   - IO.select(read_ios, write_ios = [], error_ios = [], timeout = nil) -> array or nil
   # -->
-  # Invokes system call [select(2)](https://linux.die.net/man/2/select), which
+  # Invokes system call
+  # [select(2)](https://man7.org/linux/man-pages/man2/select.2.html), which
   # monitors multiple file descriptors, waiting until one or more of the file
   # descriptors becomes ready for some class of I/O operation.
   #
@@ -1734,7 +1751,7 @@ module Kernel : BasicObject
   #
   # Finally, Linux kernel developers don't guarantee that readability of select(2)
   # means readability of following read(2) even for a single process; see
-  # [select(2)](https://linux.die.net/man/2/select)
+  # [select(2)](https://man7.org/linux/man-pages/man2/select.2.html)
   #
   # Invoking IO.select before IO#readpartial works well as usual. However it is
   # not the best way to use IO.select.
@@ -1814,8 +1831,9 @@ module Kernel : BasicObject
   #   rdoc-file=io.c
   #   - syscall(integer_callno, *arguments)   -> integer
   # -->
-  # Invokes Posix system call [syscall(2)](https://linux.die.net/man/2/syscall),
-  # which calls a specified function.
+  # Invokes Posix system call
+  # [syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html), which
+  # calls a specified function.
   #
   # Calls the operating system function identified by `integer_callno`; returns
   # the result of the function or raises SystemCallError if it failed. The effect
@@ -1873,10 +1891,10 @@ module Kernel : BasicObject
   # <code>'X'</code>|Like <code>'x'</code>, but uses the real uid/gid (not the effective uid/git).
   # <code>'z'</code>|Whether the entity exists and is of length zero.
   # *   This test operates only on the entity at `path0`,
-  #      and returns an integer size or +nil+:
+  #      and returns an integer size or `nil`:
   #    Character    |Test
   # ----------------|--------------------------------------------------------------------------------------------
-  # <code>'s'</code>|Returns positive integer size if the entity exists and has non-zero length, +nil+ otherwise.
+  # <code>'s'</code>|Returns positive integer size if the entity exists and has non-zero length, `nil` otherwise.
   # *   Each of these tests operates only on the entity at `path0`,
   #      and returns a Time object;
   #      raises an exception if the entity does not exist:
@@ -2238,8 +2256,6 @@ module Kernel : BasicObject
   # See [Execution Shell](rdoc-ref:Process@Execution+Shell) for details about the
   # shell.
   #
-  # Raises an exception if the new process could not execute.
-  #
   # <strong>Argument `exe_path`</strong>
   #
   # Argument `exe_path` is one of the following:
@@ -2279,8 +2295,6 @@ module Kernel : BasicObject
   #
   #     C*
   #     hello world
-  #
-  # Raises an exception if the new process could not execute.
   #
   def self?.system: (String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: redirect_fd, ?out: redirect_fd, ?err: redirect_fd, ?close_others: bool, ?chdir: String, ?exception: bool) -> (NilClass | FalseClass | TrueClass)
                   | (Hash[string, string?] env, String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: redirect_fd, ?out: redirect_fd, ?err: redirect_fd, ?close_others: bool, ?chdir: String, ?exception: bool) -> (NilClass | FalseClass | TrueClass)
@@ -2748,11 +2762,8 @@ module Kernel : BasicObject
   #   rdoc-file=kernel.rb
   #   - obj.frozen?    -> true or false
   # -->
-  # Returns the freeze status of *obj*.
-  #
-  #     a = [ "a", "b", "c" ]
-  #     a.freeze    #=> ["a", "b", "c"]
-  #     a.frozen?   #=> true
+  # Returns whether `self` is frozen; see [Frozen
+  # Objects](rdoc-ref:frozen_objects.md).
   #
   def frozen?: () -> bool
 

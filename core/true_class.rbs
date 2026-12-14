@@ -21,8 +21,9 @@ class TrueClass
   # -->
   # Returns `false` if `object` is `false` or `nil`, `true` otherwise:
   #
-  # true & Object.new # => true true & false      # => false true & nil        #
-  # => false
+  #     true & Object.new # => true
+  #     true & false      # => false
+  #     true & nil        # => false
   #
   def &: (false | nil) -> false
        | (untyped obj) -> bool
@@ -35,7 +36,7 @@ class TrueClass
   # -->
   # Returns `true` or `false`.
   #
-  # Like Object#==, if `object` is an instance of Object (and not an instance of
+  # Like Object#==, if `other` is an instance of Object (and not an instance of
   # one of its many subclasses).
   #
   # This method is commonly overridden by those subclasses, to provide meaningful

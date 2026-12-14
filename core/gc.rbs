@@ -7,7 +7,7 @@
 # You may obtain information about the operation of the GC through GC::Profiler.
 #
 module GC
-  # <!-- rdoc-file=gc.c -->
+  # <!-- rdoc-file=gc/default/default.c -->
   # The GC profiler provides access to information on GC runs including time,
   # length and object space size.
   #
@@ -19,13 +19,23 @@ module GC
   #
   #     GC::Profiler.report
   #
+  #     pp GC::Profiler.raw_data
+  #
   #     GC::Profiler.disable
+  #
+  # GC::Profiler.raw_data returns one Hash per GC run, including CPU time fields
+  # such as <code>:GC_TIME</code> and wall-clock fields such as
+  # <code>:GC_WALL_TIME</code>, <code>:GC_PAUSE_TIME</code>,
+  # <code>:GC_STOP_TIME</code>, and <code>:GC_STW_TIME</code>.
+  # <code>:GC_WALL_TIME</code> is the wall-clock counterpart to
+  # <code>:GC_TIME</code>, while <code>:GC_PAUSE_TIME</code> measures how long
+  # user execution was blocked by the GC entry.
   #
   # See also GC.count, GC.malloc_allocated_size and GC.malloc_allocations
   #
   module Profiler
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.clear          -> nil
     # -->
     # Clears the GC profiler data.
@@ -33,7 +43,7 @@ module GC
     def self.clear: () -> nil
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.disable      -> nil
     # -->
     # Stops the GC profiler.
@@ -41,7 +51,7 @@ module GC
     def self.disable: () -> nil
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.enable       -> nil
     # -->
     # Starts the GC profiler.
@@ -49,7 +59,7 @@ module GC
     def self.enable: () -> nil
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.enabled?     -> true or false
     # -->
     # The current status of GC profile mode.
@@ -57,11 +67,13 @@ module GC
     def self.enabled?: () -> bool
 
     # <!--
-    #   rdoc-file=gc.c
-    #   - GC::Profiler.raw_data    -> [Hash, ...]
+    #   rdoc-file=gc/default/default.c
+    #   - GC::Profiler.raw_data(limit: nil, since: nil) -> [Hash, ...]
     # -->
-    # Returns an Array of individual raw profile data Hashes ordered from earliest
-    # to latest by `:GC_INVOKE_TIME`.
+    # Returns an Array of retained raw profile data Hashes ordered from earliest to
+    # latest by <code>:GC_INVOKE_TIME</code>.  <code>limit:</code> returns at most
+    # the newest retained records.  <code>since:</code> returns records with
+    # <code>:GC_SEQUENCE</code> greater than the given sequence.
     #
     # For example:
     #
@@ -69,6 +81,14 @@ module GC
     #       {
     #          :GC_TIME=>1.3000000000000858e-05,
     #          :GC_INVOKE_TIME=>0.010634999999999999,
+    #          :GC_WALL_TIME=>1.4000000000000001e-05,
+    #          :GC_INVOKE_WALL_TIME=>0.010640000000000000,
+    #          :GC_PAUSE_TIME=>1.5000000000000000e-05,
+    #          :GC_STOP_TIME=>1.0000000000000000e-06,
+    #          :GC_STW_TIME=>1.4000000000000001e-05,
+    #          :GC_MARK_WALL_TIME=>9.0000000000000002e-06,
+    #          :GC_SWEEP_WALL_TIME=>5.0000000000000004e-06,
+    #          :GC_COMPACT_WALL_TIME=>0.0000000000000000e+00,
     #          :HEAP_USE_SIZE=>289640,
     #          :HEAP_TOTAL_SIZE=>588960,
     #          :HEAP_TOTAL_OBJECTS=>14724,
@@ -79,46 +99,101 @@ module GC
     #
     # The keys mean:
     #
-    # `:GC_TIME`
-    # :   Time elapsed in seconds for this GC run
+    # <code>:GC_SEQUENCE</code>
+    # :   Monotonically increasing sequence number for this profiler record.
     #
-    # `:GC_INVOKE_TIME`
-    # :   Time elapsed in seconds from startup to when the GC was invoked
+    # <code>:GC_TIME</code>
+    # :   CPU time elapsed in seconds for this GC run.  This is process CPU time,
+    #     not elapsed wall-clock time.
     #
-    # `:HEAP_USE_SIZE`
+    # <code>:GC_INVOKE_TIME</code>
+    # :   CPU time elapsed in seconds from startup to when the GC was invoked.
+    #
+    # <code>:GC_WALL_TIME</code>
+    # :   Monotonic wall-clock counterpart to <code>:GC_TIME</code> for this GC
+    #     record. This does not include time spent stopping other ractors before the
+    #     VM enters GC.  Use the phase wall-clock fields below for mark, sweep, and
+    #     compaction attribution.
+    #
+    # <code>:GC_INVOKE_WALL_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds from startup to when the GC
+    #     was invoked.
+    #
+    # <code>:GC_PAUSE_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds while user execution was
+    #     blocked by this GC entry, including time to stop other ractors.  This may
+    #     include time from incremental marking or lazy sweeping continuation
+    #     charged to this record.
+    #
+    # <code>:GC_STOP_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds stopping other ractors.
+    #
+    # <code>:GC_STW_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds after other ractors have
+    #     stopped and before the VM exits GC.
+    #
+    # <code>:GC_MARK_WALL_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds spent marking for this GC
+    #     record, accumulated across incremental marking continuations.
+    #
+    # <code>:GC_SWEEP_WALL_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds spent sweeping for this GC
+    #     record, accumulated across lazy sweeping continuations.  This does not
+    #     include compaction time, which is reported separately as
+    #     <code>:GC_COMPACT_WALL_TIME</code>.
+    #
+    # <code>:GC_COMPACT_WALL_TIME</code>
+    # :   Monotonic wall-clock time elapsed in seconds spent compacting for this GC
+    #     record, or <code>0.0</code> if this GC did not compact.
+    #
+    # <code>:HEAP_USE_SIZE</code>
     # :   Total bytes of heap used
     #
-    # `:HEAP_TOTAL_SIZE`
+    # <code>:HEAP_TOTAL_SIZE</code>
     # :   Total size of heap in bytes
     #
-    # `:HEAP_TOTAL_OBJECTS`
+    # <code>:HEAP_TOTAL_OBJECTS</code>
     # :   Total number of objects
     #
-    # `:GC_IS_MARKED`
+    # <code>:GC_IS_MARKED</code>
     # :   Returns `true` if the GC is in mark phase
     #
+    #
+    # The wall-clock timing fields relate to each other as follows:
+    #
+    #     GC_PAUSE_TIME == GC_STOP_TIME + GC_STW_TIME
+    #
+    # <code>:GC_MARK_WALL_TIME</code>, <code>:GC_SWEEP_WALL_TIME</code>, and
+    # <code>:GC_COMPACT_WALL_TIME</code> report separate phase timings and must not
+    # be added to <code>:GC_WALL_TIME</code>.
+    #
+    # <code>:GC_WALL_TIME</code> is the wall-clock counterpart to
+    # <code>:GC_TIME</code> and is nested inside <code>:GC_STW_TIME</code>, so it
+    # must not be added to <code>:GC_STW_TIME</code>.  The difference +GC_STW_TIME -
+    # GC_WALL_TIME+ is VM overhead inside the stopped interval (GC event hooks,
+    # bookkeeping, consistency checks, and continuation work).
     #
     # If ruby was built with `GC_PROFILE_MORE_DETAIL`, you will also have access to
     # the following hash keys:
     #
-    # `:GC_MARK_TIME`
-    # `:GC_SWEEP_TIME`
-    # `:ALLOCATE_INCREASE`
-    # `:ALLOCATE_LIMIT`
-    # `:HEAP_USE_PAGES`
-    # `:HEAP_LIVE_OBJECTS`
-    # `:HEAP_FREE_OBJECTS`
-    # `:HAVE_FINALIZE`
+    # <code>:GC_MARK_TIME</code>
+    # <code>:GC_SWEEP_TIME</code>
+    # <code>:ALLOCATE_INCREASE</code>
+    # <code>:ALLOCATE_LIMIT</code>
+    # <code>:HEAP_USE_PAGES</code>
+    # <code>:HEAP_LIVE_OBJECTS</code>
+    # <code>:HEAP_FREE_OBJECTS</code>
+    # <code>:HAVE_FINALIZE</code>
     # :
     #
     def self.raw_data: () -> Array[Hash[Symbol, untyped]]?
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.report
     #   - GC::Profiler.report(io)
     # -->
-    # Writes the GC::Profiler.result to `$stdout` or the given IO object.
+    # Writes the GC::Profiler.result to <code>$stdout</code> or the given IO object.
     #
     def self.report: (?_Reporter io) -> nil
 
@@ -127,7 +202,7 @@ module GC
     end
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.result  -> String
     # -->
     # Returns a profile data report such as:
@@ -139,7 +214,7 @@ module GC
     def self.result: () -> String
 
     # <!--
-    #   rdoc-file=gc.c
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.total_time  -> float
     # -->
     # The total time used for garbage collection in seconds
@@ -147,12 +222,12 @@ module GC
     def self.total_time: () -> Float
   end
 
-  # <!-- rdoc-file=gc.c -->
+  # <!-- rdoc-file=gc/default/default.c -->
   # Internal constants in the garbage collector.
   #
   INTERNAL_CONSTANTS: Hash[Symbol, untyped]
 
-  # <!-- rdoc-file=gc.c -->
+  # <!-- rdoc-file=gc/default/default.c -->
   # GC build options
   #
   OPTS: Array[String]
@@ -216,6 +291,9 @@ module GC
   # -->
   # Returns the total number of times garbage collection has occurred:
   #
+  # With the default GC, counts the collections of the current Ractor's heap,
+  # including global collections that other Ractors started.
+  #
   #     GC.count # => 385
   #     GC.start
   #     GC.count # => 386
@@ -249,37 +327,60 @@ module GC
 
   # <!--
   #   rdoc-file=gc.rb
-  #   - start(full_mark: true, immediate_mark: true, immediate_sweep: true)
+  #   - start(full_mark: true, immediate_mark: true, immediate_sweep: true, global: true)
   # -->
   # Initiates garbage collection, even if explicitly disabled by GC.disable.
   #
   # Keyword arguments:
   #
-  # *   `full_mark`: its boolean value determines whether to perform a major
-  #     garbage collection cycle:
+  # *   `full_mark`: a boolean value specifying whether to perform a major garbage
+  #     collection cycle:
   #
   #     *   `true`: initiates a major garbage collection cycle, meaning all
-  #         objects (old and new) are marked.
+  #         objects (old and new) are marked. When another Ractor's object space
+  #         exists (a live Ractor, or a terminated one not yet absorbed), or one
+  #         was absorbed since the last global collection, and `global` is `true`
+  #         (the default), the cycle is a global collection instead; see `global`.
   #     *   `false`: initiates a minor garbage collection cycle, meaning only
   #         young objects are marked.
   #
-  # *   `immediate_mark`: its boolean value determines whether to perform
-  #     incremental marking:
+  # *   `immediate_mark`: a boolean value specifying whether marking is performed
+  #     incrementally:
   #
   #     *   `true`: marking is completed before the method returns.
-  #     *   `false`: marking is performed by parts, interleaved with program
+  #     *   `false`: marking is performed in parts, interleaved with program
   #         execution both before the method returns and afterward; therefore
   #         marking may not be completed before the return. Note that if
-  #         `full_mark` is `false`, marking will always be immediate, regardless
-  #         of the value of `immediate_mark`.
+  #         `full_mark` is `false`, marking is always immediate, regardless of the
+  #         value of `immediate_mark`.
   #
-  # *   `immediate_sweep`: its boolean value determines whether to defer sweeping
-  #     (using lazy sweep):
+  # *   `immediate_sweep`: a boolean value specifying whether sweeping is deferred
+  #     (lazy sweep):
   #
   #     *   `true`: sweeping is completed before the method returns.
-  #     *   `false`: sweeping is performed by parts, interleaved with program
+  #     *   `false`: sweeping is performed in parts, interleaved with program
   #         execution both before the method returns and afterward; therefore
   #         sweeping may not be completed before the return.
+  #
+  # *   `global`: a boolean value specifying, when another Ractor's object space
+  #     exists, whether to collect every Ractor's heap together in a single
+  #     stop-the-world mark/sweep cycle:
+  #
+  #     *   `true`: with another Ractor's object space present (see `full_mark`)
+  #         it runs a stop-the-world cycle and reclaims shareable and cross-Ractor
+  #         garbage. This option, although it defaults to `true`, is ignored
+  #         unless `full_mark`, `immediate_mark` and `immediate_sweep` are all
+  #         `true`. With a single object space it has no effect and the other
+  #         options apply as usual. This option is also ignored unless you're
+  #         using the default GC.
+  #     *   `false`: collect only the calling Ractor's own objects. Shareable
+  #         objects and cross-ractor garbage are not swept.
+  #
+  #     GC.stat counts a local major collection under <code>:major_gc_count</code>
+  #     and a local minor collection under <code>:minor_gc_count</code>. A global
+  #     collection counts under <code>:global_gc_count</code> in every Ractor
+  #     whose heap it collects, and under <code>:global_gc_invocation_count</code>
+  #     in the calling Ractor.
   #
   # Note that these keyword arguments are implementation- and version-dependent,
   # are not guaranteed to be future-compatible, and may be ignored in some
@@ -289,50 +390,59 @@ module GC
 
   # <!--
   #   rdoc-file=gc.rb
-  #   - GC.stat -> new_hash
-  #   - GC.stat(key) -> value
-  #   - GC.stat(hash) -> hash
+  #   - GC.stat(process: false) -> new_hash
+  #   - GC.stat(key, process: false) -> value
+  #   - GC.stat(hash, process: false) -> hash
   # -->
   # This method is implementation-specific to CRuby.
   #
   # Returns GC statistics. The particular statistics are implementation-specific
   # and may change in the future without notice.
   #
-  # With no argument given, returns information about the most recent garbage
-  # collection:
+  # With <code>process: false</code> (the default) or `nil`, returns statistics
+  # for the current Ractor's object space. With any other value of `process`,
+  # returns process-wide statistics; see "Process statistics" below.
+  #
+  # With no positional argument or `nil` given, returns a hash containing the GC
+  # statistics:
   #
   #     GC.stat
   #     # =>
-  #     {count: 28,
-  #      time: 1,
-  #      marking_time: 1,
+  #     {count: 1,
+  #      time: 0,
+  #      marking_time: 0,
   #      sweeping_time: 0,
-  #      heap_allocated_pages: 521,
+  #      total_malloc_bytes: 10432791,
+  #      total_free_bytes: 6989873,
+  #      heap_allocated_pages: 41,
   #      heap_empty_pages: 0,
-  #      heap_allocatable_slots: 0,
-  #      heap_available_slots: 539590,
-  #      heap_live_slots: 422243,
-  #      heap_free_slots: 117347,
-  #      heap_final_slots: 0,
-  #      heap_marked_slots: 264877,
-  #      heap_eden_pages: 521,
-  #      total_allocated_pages: 521,
+  #      heap_allocatable_bytes: 228656,
+  #      heap_eden_pages: 41,
+  #      total_allocated_pages: 41,
   #      total_freed_pages: 0,
-  #      total_allocated_objects: 2246376,
-  #      total_freed_objects: 1824133,
-  #      malloc_increase_bytes: 50982,
-  #      malloc_increase_bytes_limit: 18535172,
-  #      minor_gc_count: 18,
-  #      major_gc_count: 10,
+  #      malloc_increase_bytes: 0,
+  #      malloc_increase_bytes_limit: 16777216,
+  #      minor_gc_count: 0,
+  #      major_gc_count: 1,
+  #      global_gc_count: 0,
+  #      global_gc_invocation_count: 0,
   #      compact_count: 0,
   #      read_barrier_faults: 0,
   #      total_moved_objects: 0,
   #      remembered_wb_unprotected_objects: 0,
-  #      remembered_wb_unprotected_objects_limit: 2162,
-  #      old_objects: 216365,
-  #      old_objects_limit: 432540,
-  #      oldmalloc_increase_bytes: 1654232,
-  #      oldmalloc_increase_bytes_limit: 16846103}
+  #      remembered_wb_unprotected_objects_limit: 7,
+  #      collectible_wb_unprotected_objects: 312,
+  #      old_objects: 721,
+  #      old_objects_limit: 1442,
+  #      oldmalloc_increase_bytes: 0,
+  #      oldmalloc_increase_bytes_limit: 16777216,
+  #      total_allocated_objects: 36735,
+  #      total_freed_objects: 19527,
+  #      heap_available_slots: 40591,
+  #      heap_live_slots: 17208,
+  #      heap_free_slots: 23383,
+  #      heap_final_slots: 0,
+  #      heap_marked_slots: 17175}
   #
   # With symbol argument `key` given, returns the value for that key:
   #
@@ -348,57 +458,64 @@ module GC
   #
   # The hash includes entries such as:
   #
-  # *   <code>:count</code>: The total number of garbage collections run since
-  #     application start (count includes both minor and major garbage
-  #     collections).
+  # *   <code>:count</code>: The total number of garbage collections of this
+  #     Ractor's heap since the object space was created. It includes minor,
+  #     major, and global garbage collections, and equals
+  #     <code>:minor_gc_count</code> plus <code>:major_gc_count</code> plus
+  #     <code>:global_gc_count</code>.
   # *   <code>:time</code>: The total time spent in garbage collections (in
   #     milliseconds).
+  # *   <code>:marking_time</code>: The total time spent marking objects (in
+  #     milliseconds).
+  # *   <code>:sweeping_time</code>: The total time spent sweeping objects (in
+  #     milliseconds).
+  # *   <code>:total_malloc_bytes</code>: The total number of bytes allocated by
+  #     malloc since application start.
+  # *   <code>:total_free_bytes</code>: The total number of bytes freed since
+  #     application start.
   # *   <code>:heap_allocated_pages</code>: The total number of allocated pages.
   # *   <code>:heap_empty_pages</code>: The number of pages with no live objects,
   #     and that could be released to the system.
-  # *   <code>:heap_sorted_length</code>: The number of pages that can fit into
-  #     the buffer that holds references to  all pages.
-  # *   <code>:heap_allocatable_pages</code>: The total number of pages the
-  #     application could allocate without additional GC.
-  # *   <code>:heap_available_slots</code>: The total number of slots in all
-  #     <code>:heap_allocated_pages</code>.
-  # *   <code>:heap_live_slots</code>: The total number of slots which contain
-  #     live objects.
-  # *   <code>:heap_free_slots</code>: The total number of slots which do not
-  #     contain live objects.
-  # *   <code>:heap_final_slots</code>: The total number of slots with pending
-  #     finalizers to be run.
-  # *   <code>:heap_marked_slots</code>: The total number of objects marked in the
-  #     last GC.
+  # *   <code>:heap_allocatable_bytes</code>: The number of bytes that can be
+  #     allocated without triggering a new garbage collection cycle.
   # *   <code>:heap_eden_pages</code>: The total number of pages which contain at
   #     least one live slot.
   # *   <code>:total_allocated_pages</code>: The cumulative number of pages
   #     allocated since application start.
   # *   <code>:total_freed_pages</code>: The cumulative number of pages freed
   #     since application start.
-  # *   <code>:total_allocated_objects</code>: The cumulative number of objects
-  #     allocated since application start.
-  # *   <code>:total_freed_objects</code>: The cumulative number of objects freed
-  #     since application start.
   # *   <code>:malloc_increase_bytes</code>: Amount of memory allocated on the
   #     heap for objects. Decreased by any GC.
   # *   <code>:malloc_increase_bytes_limit</code>: When
   #     <code>:malloc_increase_bytes</code> crosses this limit, GC is triggered.
-  # *   <code>:minor_gc_count</code>: The total number of minor garbage
-  #     collections run since process start.
-  # *   <code>:major_gc_count</code>: The total number of major garbage
-  #     collections run since process start.
+  # *   <code>:minor_gc_count</code>: The total number of local minor garbage
+  #     collections of this Ractor's heap.
+  # *   <code>:major_gc_count</code>: The total number of local major garbage
+  #     collections of this Ractor's heap. Global garbage collections are counted
+  #     separately.
+  # *   <code>:global_gc_count</code>: The number of global (stop-the-world)
+  #     garbage collections that collected this Ractor's heap. Any Ractor can
+  #     start them.
+  # *   <code>:global_gc_invocation_count</code>: The number of global garbage
+  #     collections that this Ractor started. Each global garbage collection has
+  #     exactly one starter.
   # *   <code>:compact_count</code>: The total number of compactions run since
   #     process start.
   # *   <code>:read_barrier_faults</code>: The total number of times the read
   #     barrier was triggered during compaction.
   # *   <code>:total_moved_objects</code>: The total number of objects compaction
   #     has moved.
-  # *   <code>:remembered_wb_unprotected_objects</code>: The total number of
-  #     objects without write barriers.
+  # *   <code>:remembered_wb_unprotected_objects</code>: Number of objects that
+  #     lost their write barriers while old since the last major GC. These stay
+  #     uncollectible until the next major GC, and every minor GC traverses them
+  #     through the remembered set.
   # *   <code>:remembered_wb_unprotected_objects_limit</code>: When
   #     <code>:remembered_wb_unprotected_objects</code> crosses this limit, major
   #     GC is triggered.
+  # *   <code>:collectible_wb_unprotected_objects</code>: Number of objects
+  #     without write barriers marked by the last GC that are not included in
+  #     <code>:remembered_wb_unprotected_objects</code>. These never age, so a
+  #     minor GC must traverse each live one again.
   # *   <code>:old_objects</code>: Number of live, old objects which have survived
   #     at least 3 garbage collections.
   # *   <code>:old_objects_limit</code>: When <code>:old_objects</code> crosses
@@ -408,6 +525,65 @@ module GC
   # *   <code>:oldmalloc_increase_bytes_limit</code>: When
   #     <code>:oldmalloc_increase_bytes</code> crosses this limit, major GC is
   #     triggered.
+  # *   <code>:total_allocated_objects</code>: The cumulative number of objects
+  #     allocated since application start.
+  # *   <code>:total_freed_objects</code>: The cumulative number of objects freed
+  #     since application start.
+  # *   <code>:heap_available_slots</code>: The total number of slots in all
+  #     <code>:heap_allocated_pages</code>.
+  # *   <code>:heap_live_slots</code>: The total number of slots which contain
+  #     live objects.
+  # *   <code>:heap_free_slots</code>: The total number of slots which do not
+  #     contain live objects.
+  # *   <code>:heap_final_slots</code>: The total number of slots with pending
+  #     finalizers to be run.
+  # *   <code>:heap_marked_slots</code>: The number of objects in this Ractor's
+  #     heap marked in the last GC of that heap.
+  #
+  # ### Process statistics
+  #
+  # With <code>process: true</code>, the default collector reports cumulative
+  # collection counts and measured CPU time across all Ractors, retaining history
+  # from destroyed object spaces, and the state of the page pool that all object
+  # spaces share:
+  #
+  #     GC.stat(process: true)
+  #     # => {count: 42, time: 3, marking_time: 2, sweeping_time: 1,
+  #     #     minor_gc_count: 32, major_gc_count: 8, global_gc_count: 2,
+  #     #     page_pool_arenas: 2, page_pool_arenas_freed: 0,
+  #     #     page_pool_total_pages: 64, page_pool_discarded_pages: 0}
+  #
+  # <code>:count</code> is the number of garbage collections in the process. Each
+  # local and each global collection counts once, so <code>:count</code> equals
+  # <code>:minor_gc_count</code> plus <code>:major_gc_count</code> plus
+  # <code>:global_gc_count</code>. It is not the sum of the Ractor
+  # <code>:count</code> values, because one global collection collects every heap.
+  #
+  # <code>:global_gc_count</code> is the number of global collections in the
+  # process, however many Ractors each one stops.
+  #
+  # The page pool keys are:
+  #
+  # *   <code>:page_pool_arenas</code>: The number of page-pool arenas that are
+  #     mapped now.
+  # *   <code>:page_pool_arenas_freed</code>: The number of arenas that the page
+  #     pool has unmapped.
+  # *   <code>:page_pool_total_pages</code>: The number of page bodies in the
+  #     mapped arenas.
+  # *   <code>:page_pool_discarded_pages</code>: The number of free page bodies
+  #     whose memory the page pool has returned to the operating system.
+  #
+  # <code>:time</code> may exceed <code>:marking_time</code> plus
+  # <code>:sweeping_time</code> by one millisecond because raw nanoseconds are
+  # summed before conversion. Times measure collector CPU work, not wall-clock
+  # pauses.
+  #
+  # Reads combine object-space publications without requesting a stop-the-world
+  # barrier. GC.measure_total_time controls future timing accumulation. Profiler
+  # controls do not affect these totals. A forked child inherits its parent's
+  # totals. MMTk and wbcheck raise NotImplementedError for process statistics.
+  #
+  # Unavailable keys raise ArgumentError.
   #
   def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]
                | (Symbol key) -> Integer
@@ -437,19 +613,24 @@ module GC
   #
   # Note that when enabled, total time measurement affects performance.
   #
+  # The setting is per-Ractor: it affects only the Ractor that sets it. With the
+  # default GC, a Ractor created by Ractor.new inherits the setting of the Ractor
+  # that creates it; the main Ractor starts with measurement enabled.
+  #
   def self.measure_total_time=: [T] (T enable) -> T
 
   # <!--
   #   rdoc-file=gc.rb
   #   - GC.measure_total_time -> true or false
   # -->
-  # Returns the setting for GC total time measurement; the initial setting is
-  # `true`. See GC.total_time.
+  # Returns the setting for GC total time measurement in the current Ractor; the
+  # main Ractor's initial setting is `true` and, with the default GC, other
+  # Ractors inherit their creator's setting. See GC.total_time.
   #
   def self.measure_total_time: () -> bool
 
   # <!--
-  #   rdoc-file=gc.c
+  #   rdoc-file=gc/default/default.c
   #   - GC.auto_compact = flag
   # -->
   # Updates automatic compaction mode.
@@ -461,7 +642,7 @@ module GC
   def self.auto_compact=: [T] (T enable) -> T
 
   # <!--
-  #   rdoc-file=gc.c
+  #   rdoc-file=gc/default/default.c
   #   - GC.auto_compact    -> true or false
   # -->
   # Returns whether or not automatic compaction has been enabled.
@@ -486,7 +667,16 @@ module GC
   #     GC.stat_heap
   #     # =>
   #     {0 =>
-  #       {slot_size: 40,
+  #       {slot_size: 32,
+  #        heap_eden_pages: 24,
+  #        heap_eden_slots: 12288,
+  #        total_allocated_pages: 24,
+  #        force_major_gc_count: 0,
+  #        force_incremental_marking_finish_count: 0,
+  #        total_allocated_objects: 8450,
+  #        total_freed_objects: 3120},
+  #      1 =>
+  #       {slot_size: 64,
   #        heap_eden_pages: 246,
   #        heap_eden_slots: 402802,
   #        total_allocated_pages: 246,
@@ -494,8 +684,8 @@ module GC
   #        force_incremental_marking_finish_count: 1,
   #        total_allocated_objects: 33867152,
   #        total_freed_objects: 33520523},
-  #      1 =>
-  #       {slot_size: 80,
+  #      2 =>
+  #       {slot_size: 128,
   #        heap_eden_pages: 84,
   #        heap_eden_slots: 68746,
   #        total_allocated_pages: 84,
@@ -503,8 +693,8 @@ module GC
   #        force_incremental_marking_finish_count: 4,
   #        total_allocated_objects: 147491,
   #        total_freed_objects: 90699},
-  #      2 =>
-  #       {slot_size: 160,
+  #      3 =>
+  #       {slot_size: 256,
   #        heap_eden_pages: 157,
   #        heap_eden_slots: 64182,
   #        total_allocated_pages: 157,
@@ -512,8 +702,8 @@ module GC
   #        force_incremental_marking_finish_count: 0,
   #        total_allocated_objects: 211460,
   #        total_freed_objects: 190075},
-  #      3 =>
-  #       {slot_size: 320,
+  #      4 =>
+  #       {slot_size: 512,
   #        heap_eden_pages: 8,
   #        heap_eden_slots: 1631,
   #        total_allocated_pages: 8,
@@ -521,8 +711,8 @@ module GC
   #        force_incremental_marking_finish_count: 0,
   #        total_allocated_objects: 1422,
   #        total_freed_objects: 700},
-  #      4 =>
-  #       {slot_size: 640,
+  #      5 =>
+  #       {slot_size: 1024,
   #        heap_eden_pages: 16,
   #        heap_eden_slots: 1628,
   #        total_allocated_pages: 16,
@@ -533,7 +723,7 @@ module GC
   #
   # In the example above, the keys in the outer hash are the heap identifiers:
   #
-  #     GC.stat_heap.keys # => [0, 1, 2, 3, 4]
+  #     GC.stat_heap.keys # => [0, 1, 2, 3, 4, 5]
   #
   # On CRuby, each heap identifier is an integer; on other implementations, a heap
   # identifier may be a string.
@@ -541,9 +731,9 @@ module GC
   # With only argument `heap_id` given, returns statistics for the given heap
   # identifier:
   #
-  #     GC.stat_heap(2)
+  #     GC.stat_heap(3)
   #     # =>
-  #     {slot_size: 160,
+  #     {slot_size: 256,
   #      heap_eden_pages: 157,
   #      heap_eden_slots: 64182,
   #      total_allocated_pages: 157,
@@ -555,7 +745,7 @@ module GC
   # With arguments `heap_id` and `key` given, returns the value for the given key
   # in the given heap:
   #
-  #     GC.stat_heap(2, :slot_size) # => 160
+  #     GC.stat_heap(3, :slot_size) # => 256
   #
   # With arguments `nil` and `hash` given, merges the statistics for all heaps
   # into the given hash:
@@ -603,16 +793,32 @@ module GC
                     | (Integer heap_name, Symbol key) -> Integer
 
   # <!--
-  #   rdoc-file=gc.c
+  #   rdoc-file=gc/default/default.c
   #   - GC.latest_compact_info -> hash
   # -->
   # Returns information about object moved in the most recent GC compaction.
   #
-  # The returned hash has two keys :considered and :moved.  The hash for
-  # :considered lists the number of objects that were considered for movement by
-  # the compactor, and the :moved hash lists the number of objects that were
-  # actually moved.  Some objects can't be moved (maybe they were pinned) so these
-  # numbers can be used to calculate compaction efficiency.
+  # The returned `hash` contains the following keys:
+  #
+  # considered
+  # :   Hash containing the type of the object as the key and the number of
+  #     objects of that type that were considered for movement.
+  #
+  # moved
+  # :   Hash containing the type of the object as the key and the number of
+  #     objects of that type that were actually moved.
+  #
+  # moved_up
+  # :   Hash containing the type of the object as the key and the number of
+  #     objects of that type that were increased in size.
+  #
+  # moved_down
+  # :   Hash containing the type of the object as the key and the number of
+  #     objects of that type that were decreased in size.
+  #
+  #
+  # Some objects can't be moved (due to pinning) so these numbers can be used to
+  # calculate compaction efficiency.
   #
   def self.latest_compact_info: () -> compact_info
 
@@ -630,22 +836,22 @@ module GC
   #   rdoc-file=gc.rb
   #   - GC.stress = value -> value
   # -->
-  # Enables or disables stress mode; enabling stress mode will degrade
-  # performance; it is only for debugging.
+  # Enables or disables stress mode. Stress mode causes GC to be invoked at every
+  # GC opportunity (all memory and object allocations); it is intended only for
+  # debugging and severely degrades performance.
   #
   # Sets the current GC stress mode to the given value:
   #
   # *   If the value is `nil` or `false`, disables stress mode.
   # *   If the value is an integer, enables stress mode with certain flags; see
   #     below.
-  # *   Otherwise, enables stress mode; GC is invoked at every GC opportunity: all
-  #     memory and object allocations.
+  # *   Otherwise, enables stress mode without any flags.
   #
   # The flags are bits in the given integer:
   #
-  # *   `0x01`: No major GC.
-  # *   `0x02`: No immediate sweep.
-  # *   `0x04`: Full mark after malloc/calloc/realloc.
+  # *   `0x01`: no major GC.
+  # *   `0x02`: no immediate sweep.
+  # *   `0x04`: full mark after malloc/calloc/realloc.
   #
   def self.stress=: (Integer flag) -> Integer
                   | (bool flag) -> bool
@@ -655,6 +861,9 @@ module GC
   #   - GC.total_time -> integer
   # -->
   # Returns the GC total time in nanoseconds:
+  #
+  # With the default collector, this is the current Ractor's measured GC CPU work,
+  # not wall-clock pause time.
   #
   #     GC.total_time # => 156250
   #
@@ -683,17 +892,18 @@ module GC
   def self.total_time: () -> Integer
 
   # <!--
-  #   rdoc-file=gc.c
-  #   - GC.compact
+  #   rdoc-file=gc/default/default.c
+  #   - GC.compact -> hash
   # -->
-  # This function compacts objects together in Ruby's heap.  It eliminates unused
+  # This function compacts objects together in Ruby's heap. It eliminates unused
   # space (or fragmentation) in the heap by moving objects in to that unused
-  # space.  This function returns a hash which contains statistics about which
-  # objects were moved.  See `GC.latest_gc_info` for details about compaction
-  # statistics.
+  # space. If there is more than 1 running Ractor, it runs a global GC compaction
+  # (all object spaces).
   #
-  # This method is implementation specific and not expected to be implemented in
-  # any implementation besides MRI.
+  # The returned `hash` contains statistics about the objects that were moved; see
+  # GC.latest_compact_info.
+  #
+  # This method is only expected to work on CRuby.
   #
   # To test whether GC compaction is supported, use the idiom:
   #
@@ -706,7 +916,7 @@ module GC
   type compact_info = Hash[:considered | :moved | :moved_up | :moved_down, Hash[Symbol, Integer]]
 
   # <!--
-  #   rdoc-file=gc.rb
+  #   rdoc-file=gc/default/default.c
   #   - GC.verify_compaction_references(toward: nil, double_heap: false) -> hash
   # -->
   # Verify compaction reference consistency.
@@ -723,13 +933,13 @@ module GC
   def self.verify_compaction_references: (?toward: :empty | untyped, ?double_heap: boolish, ?expand_heap: boolish) -> compact_info
 
   # <!--
-  #   rdoc-file=gc.c
-  #   - GC.verify_internal_consistency                  -> nil
+  #   rdoc-file=gc/default/default.c
+  #   - GC.verify_internal_consistency -> nil
   # -->
-  # Verify internal consistency.
+  # Verifies internal consistency of the GC. This method should only be used for
+  # debugging.
   #
-  # This method is implementation specific. Now this method checks generational
-  # consistency if RGenGC is supported.
+  # This method is only expected to work on CRuby.
   #
   def self.verify_internal_consistency: () -> nil
 
@@ -780,7 +990,7 @@ module GC
 
   # <!--
   #   rdoc-file=gc.rb
-  #   - garbage_collect(full_mark: true, immediate_mark: true, immediate_sweep: true)
+  #   - garbage_collect(full_mark: true, immediate_mark: true, immediate_sweep: true, global: true)
   # -->
   # Alias of GC.start
   #

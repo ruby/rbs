@@ -16,9 +16,9 @@
 #
 # First, what's elsewhere. Class Integer:
 #
-# *   Inherits from [class Numeric](rdoc-ref:Numeric@What-27s+Here) and [class
-#     Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
+# *   Inherits from [class Numeric](rdoc-ref:Numeric@Whats+Here) and [class
+#     Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Comparable](rdoc-ref:Comparable@Whats+Here).
 #
 # Here, class Integer provides methods for:
 #
@@ -319,7 +319,8 @@ class Integer < Numeric
   # -->
   # Returns the quotient of `self` and `other`.
   #
-  # For integer `other`, truncates the result to an integer:
+  # For integer `other`, returns the largest integer less than or equal to the
+  # mathematical quotient:
   #
   #     4 / 3              # => 1
   #     4 / -3             # => -2
@@ -416,7 +417,7 @@ class Integer < Numeric
          | (untyped) -> Integer?
 
   # <!-- rdoc-file=numeric.c -->
-  # Returns `true` if `self` is numerically equal to `other`; `false` otherwise.
+  # Returns whether `self` is numerically equal to `other`:
   #
   #     1 == 2     #=> false
   #     1 == 1.0   #=> true
@@ -429,7 +430,7 @@ class Integer < Numeric
   #   rdoc-file=numeric.c
   #   - self == other -> true or false
   # -->
-  # Returns `true` if `self` is numerically equal to `other`; `false` otherwise.
+  # Returns whether `self` is numerically equal to `other`:
   #
   #     1 == 2     #=> false
   #     1 == 1.0   #=> true
@@ -442,7 +443,8 @@ class Integer < Numeric
   #   rdoc-file=numeric.c
   #   - self > other -> true or false
   # -->
-  # Returns `true` if the value of `self` is greater than that of `other`:
+  # Returns whether the value of `self` is greater than the value of `other`;
+  # `other` must be numeric, but may not be Complex:
   #
   #       1 > 0              # => true
   #       1 > 1              # => false
@@ -456,10 +458,10 @@ class Integer < Numeric
 
   # <!--
   #   rdoc-file=numeric.c
-  #   - self >= real -> true or false
+  #   - self >= other -> true or false
   # -->
-  # Returns `true` if the value of `self` is greater than or equal to that of
-  # `other`:
+  # Returns whether the value of `self` is greater than or equal to the value of
+  # `other`; `other` must be numeric, but may not be Complex:
   #
   #     1 >= 0              # => true
   #     1 >= 1              # => true
@@ -1315,9 +1317,9 @@ class Integer < Numeric
   def truncate: (?int ndigits) -> Integer
 
   # <!--
-  #   rdoc-file=numeric.c
+  #   rdoc-file=numeric.rb
   #   - upto(limit) {|i| ... } -> self
-  #   - upto(limit)            ->  enumerator
+  #   - upto(limit)            -> enumerator
   # -->
   # Calls the given block with each integer value from `self` up to `limit`;
   # returns `self`:

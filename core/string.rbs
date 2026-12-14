@@ -162,13 +162,13 @@
 #
 # First, what's elsewhere. Class `String`:
 #
-# *   Inherits from the [Object class](rdoc-ref:Object@What-27s+Here).
-# *   Includes the [Comparable module](rdoc-ref:Comparable@What-27s+Here).
+# *   Inherits from the [Object class](rdoc-ref:Object@Whats+Here).
+# *   Includes the [Comparable module](rdoc-ref:Comparable@Whats+Here).
 #
 # Here, class `String` provides methods that are useful for:
 #
 # *   [Creating a String](rdoc-ref:String@Creating+a+String).
-# *   [Freezing/Unfreezing a String](rdoc-ref:String@Freezing-2FUnfreezing).
+# *   [Freezing/Unfreezing a String](rdoc-ref:String@FreezingUnfreezing).
 # *   [Querying a String](rdoc-ref:String@Querying).
 # *   [Comparing Strings](rdoc-ref:String@Comparing).
 # *   [Modifying a String](rdoc-ref:String@Modifying).
@@ -186,7 +186,7 @@
 # *   #+@: Returns a string that is not frozen: `self` if not frozen;
 #     <code>self.dup</code> otherwise.
 # *   #-@ (aliased as #dedup): Returns a string that is frozen: `self` if
-#     already frozen; <code>self.freeze</code> otherwise.
+#     already frozen; a frozen copy of `self` otherwise.
 # *   #freeze: Freezes `self` if not already frozen; returns `self`.
 #
 # ### Querying
@@ -503,7 +503,7 @@ class String
                       | (untyped object) -> String?
 
   # <!--
-  #   rdoc-file=string.c
+  #   rdoc-file=string.rb
   #   - String.new(string = ''.encode(Encoding::ASCII_8BIT) , **options) -> new_string
   # -->
   # Returns a new String object containing the given `string`.
@@ -630,7 +630,7 @@ class String
   #
   # Otherwise returns <code>self.dup</code>, which is not frozen.
   #
-  # Related: see [Freezing/Unfreezing](rdoc-ref:String@Freezing-2FUnfreezing).
+  # Related: see [Freezing/Unfreezing](rdoc-ref:String@FreezingUnfreezing).
   #
   def +@: () -> self
 
@@ -664,9 +664,9 @@ class String
   #
   # While its alias #dedup is better suited for chaining:
   #
-  #     'foo'.dedup.gsub!('o')
+  #     'foo'.dedup.count('o')
   #
-  # Related: see [Freezing/Unfreezing](rdoc-ref:String@Freezing-2FUnfreezing).
+  # Related: see [Freezing/Unfreezing](rdoc-ref:String@FreezingUnfreezing).
   #
   def -@: () -> self
 
@@ -701,7 +701,7 @@ class String
   # `self`:
   #
   #     s = 'foo'
-  #     s.encoding              # => <Encoding:UTF-8>
+  #     s.encoding              # => #<Encoding:UTF-8>
   #     s << 0x00110000         # 1114112 out of char range (RangeError)
   #     s = 'foo'.encode(Encoding::EUC_JP)
   #     s << 0x00800080         # invalid codepoint 0x800080 in EUC-JP (RangeError)
@@ -742,11 +742,11 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - self == object -> true or false
+  #   - self == other -> true or false
   # -->
-  # Returns whether `object` is equal to `self`.
+  # Returns whether `other` is equal to `self`.
   #
-  # When `object` is a string, returns whether `object` has the same length and
+  # When `other` is a string, returns whether `other` has the same length and
   # content as `self`:
   #
   #     s = 'foo'
@@ -758,20 +758,20 @@ class String
   #
   #     "\u{e4 f6 fc}".encode(Encoding::ISO_8859_1) == ("\u{c4 d6 dc}") # => false
   #
-  # When `object` is not a string:
+  # When `other` is not a string:
   #
-  # *   If `object` responds to method `to_str`, <code>object == self</code> is
+  # *   If `other` responds to method `to_str`, <code>other == self</code> is
   #     called and its return value is returned.
-  # *   If `object` does not respond to `to_str`, `false` is returned.
+  # *   If `other` does not respond to `to_str`, `false` is returned.
   #
   # Related: [Comparing](rdoc-ref:String@Comparing).
   #
   def ==: (untyped other) -> bool
 
   # <!-- rdoc-file=string.c -->
-  # Returns whether `object` is equal to `self`.
+  # Returns whether `other` is equal to `self`.
   #
-  # When `object` is a string, returns whether `object` has the same length and
+  # When `other` is a string, returns whether `other` has the same length and
   # content as `self`:
   #
   #     s = 'foo'
@@ -783,11 +783,11 @@ class String
   #
   #     "\u{e4 f6 fc}".encode(Encoding::ISO_8859_1) == ("\u{c4 d6 dc}") # => false
   #
-  # When `object` is not a string:
+  # When `other` is not a string:
   #
-  # *   If `object` responds to method `to_str`, <code>object == self</code> is
+  # *   If `other` responds to method `to_str`, <code>other == self</code> is
   #     called and its return value is returned.
-  # *   If `object` does not respond to `to_str`, `false` is returned.
+  # *   If `other` does not respond to `to_str`, `false` is returned.
   #
   # Related: [Comparing](rdoc-ref:String@Comparing).
   #
@@ -795,11 +795,16 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - self =~ object -> integer or nil
+  #   - self =~ other -> integer or nil
   # -->
-  # When `object` is a Regexp, returns the index of the first substring in `self`
-  # matched by `object`, or `nil` if no match is found; updates [Regexp-related
-  # global variables](rdoc-ref:Regexp@Global+Variables):
+  # When `other` is a Regexp:
+  #
+  # *   Returns the integer index (in characters) of the first match for `self`
+  #     and `other`, or `nil` if none;
+  # *   Updates [Regexp-related global
+  #     variables](rdoc-ref:Regexp@Global+Variables).
+  #
+  # Examples:
   #
   #     'foo' =~ /f/ # => 0
   #     $~           # => #<MatchData "f">
@@ -817,7 +822,7 @@ class String
   #     /(?<number>\d+)/ =~ 'no. 9' # => 4
   #     number                      # => "9" # Assigned.
   #
-  # If `object` is not a Regexp, returns the value returned by <code>object =~
+  # When `other` is not a Regexp, returns the value returned by <code>other =~
   # self</code>.
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
@@ -831,39 +836,38 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - self[index] -> new_string or nil
-  #   - self[start, length] -> new_string or nil
+  #   - self[offset] -> new_string or nil
+  #   - self[offset, size] -> new_string or nil
   #   - self[range] -> new_string or nil
   #   - self[regexp, capture = 0] -> new_string or nil
   #   - self[substring] -> new_string or nil
   # -->
   # Returns the substring of `self` specified by the arguments.
   #
-  # <strong>Form <code>self[index]</code></strong>
+  # <strong>Form <code>self[offset]</code></strong>
   #
-  # With non-negative integer argument `index` given, returns the 1-character
-  # substring found in self at character offset index:
+  # With non-negative integer argument `offset` given, returns the 1-character
+  # substring found in self at character offset `offset`:
   #
   #     'hello'[0]    # => "h"
   #     'hello'[4]    # => "o"
   #     'hello'[5]    # => nil
-  #     'Привет'[2]   # => "и"
   #     'こんにちは'[4] # => "は"
   #
-  # With negative integer argument `index` given, counts backward from the end of
+  # With negative integer argument `offset` given, counts backward from the end of
   # `self`:
   #
   #     'hello'[-1] # => "o"
   #     'hello'[-5] # => "h"
   #     'hello'[-6] # => nil
   #
-  # <strong>Form <code>self[start, length]</code></strong>
+  # <strong>Form <code>self[offset, size]</code></strong>
   #
-  # With integer arguments `start` and `length` given, returns a substring of size
-  # `length` characters (as available) beginning at character offset specified by
-  # `start`.
+  # With integer arguments `offset` and `size` given, returns a substring of size
+  # `size` characters (as available) beginning at character offset specified by
+  # `offset`.
   #
-  # If argument `start` is non-negative, the offset is `start`:
+  # If argument `offset` is non-negative, the offset is `offset`:
   #
   #     'hello'[0, 1]  # => "h"
   #     'hello'[0, 5]  # => "hello"
@@ -872,14 +876,14 @@ class String
   #     'hello'[2, 0]  # => ""
   #     'hello'[2, -1] # => nil
   #
-  # If argument `start` is negative, counts backward from the end of `self`:
+  # If argument `offset` is negative, counts backward from the end of `self`:
   #
   #     'hello'[-1, 1] # => "o"
   #     'hello'[-5, 5] # => "hello"
   #     'hello'[-1, 0] # => ""
   #     'hello'[-6, 5] # => nil
   #
-  # Special case: if `start` equals the length of `self`, returns a new empty
+  # Special case: if `offset` equals the size of `self`, returns a new empty
   # string:
   #
   #     'hello'[5, 3]  # => ""
@@ -928,7 +932,6 @@ class String
   #     'hello'['ell']      # => "ell"
   #     'hello'['']         # => ""
   #     'hello'['nosuch']   # => nil
-  #     'Привет'['ив']      # => "ив"
   #     'こんにちは'['んにち'] # => "んにち"
   #
   # Related: see [Converting to New
@@ -1100,7 +1103,7 @@ class String
   #
   #     s = 'hello'
   #     # => "hello"
-  #     s[/(h)(e)(l+)(o)/, 5] = 'foo  # Raises IndexError: index 5 out of regexp.
+  #     s[/(h)(e)(l+)(o)/, 5] = 'foo' # Raises IndexError: index 5 out of regexp.
   #
   #     s = 'hello'
   #     s[/nosuch/] = 'foo'           # Raises IndexError: regexp not matched.
@@ -1116,10 +1119,6 @@ class String
   #     s = 'hello'
   #     s['ll'] = 'foo'  # => "foo"
   #     s  # => "hefooo"
-  #
-  #     s = 'Привет'
-  #     s['ив'] = 'foo'  # => "foo"
-  #     s  # => "Прfooет"
   #
   #     s = 'こんにちは'
   #     s['んにち'] = 'foo'  # => "foo"
@@ -1162,7 +1161,7 @@ class String
   def append_as_bytes: (*String | Integer) -> String
 
   # <!--
-  #   rdoc-file=string.c
+  #   rdoc-file=string.rb
   #   - ascii_only? -> true or false
   # -->
   # Returns whether `self` contains only ASCII characters:
@@ -1346,7 +1345,7 @@ class String
   #     s.byterindex("\uFFFF", 3) # => 3
   #     s.byterindex("\uFFFF", 4) # Raises IndexError
   #     s.byterindex("\uFFFF", 5) # Raises IndexError
-  #     s.byterindex("\uFFFF", 6) # => nil
+  #     s.byterindex("\uFFFF", 6) # => 3
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
   #
@@ -1359,12 +1358,11 @@ class String
   # Returns an array of the bytes in `self`:
   #
   #     'hello'.bytes  # => [104, 101, 108, 108, 111]
-  #     'Привет'.bytes # => [208, 159, 209, 128, 208, 184, 208, 178, 208, 181, 209, 130]
   #     'こんにちは'.bytes
   #     # => [227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175]
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def bytes: () -> Array[Integer]
            | () { (Integer byte) -> void } -> self
@@ -1381,9 +1379,6 @@ class String
   #     s = 'foo'
   #     s.bytesize # => 3
   #     s.size     # => 3
-  #     s = 'Привет'
-  #     s.bytesize # => 12
-  #     s.size     # => 6
   #     s = 'こんにちは'
   #     s.bytesize # => 15
   #     s.size     # => 5
@@ -1482,7 +1477,7 @@ class String
   #     '0123456789'.bytesplice(0, 3, '')    # => "3456789"       # Empty source.
   #     '0123456789'.bytesplice(0, 0, 'abc') # => "abc0123456789" # Empty target.
   #
-  # In the second form, just as in the first, arugments `offset` and `length`
+  # In the second form, just as in the first, arguments `offset` and `length`
   # determine the target bytes; argument `str` *contains* the source bytes, and
   # the additional arguments `str_offset` and `str_length` determine the actual
   # source bytes:
@@ -1503,7 +1498,7 @@ class String
   #     '0123456789'.bytesplice(0..2, '')     # => "3456789"       # Empty source.
   #     '0123456789'.bytesplice(0...0, 'abc') # => "abc0123456789" # Empty target.
   #
-  # In the fourth form, just as in the third, arugment `range` determines the
+  # In the fourth form, just as in the third, argument `range` determines the
   # target bytes; argument `str` *contains* the source bytes, and the additional
   # argument `str_range` determines the actual source bytes:
   #
@@ -1530,7 +1525,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - capitalize(mapping = :ascii) -> new_string
+  #   - capitalize(mapping) -> new_string
   # -->
   # Returns a string containing the characters in `self`, each with possibly
   # changed case:
@@ -1544,8 +1539,6 @@ class String
   #     'HELLO'.capitalize  # => "Hello"
   #     'straße'.capitalize # => "Straße"  # Lowercase 'ß' not changed.
   #     'STRAẞE'.capitalize # => "Straße"  # Uppercase 'ẞ' downcased to 'ß'.
-  #     'привет'.capitalize # => "Привет"
-  #     'ПРИВЕТ'.capitalize # => "Привет"
   #
   # Some characters (and some character sets) do not have upcase and downcase
   # versions; see [Case Mapping](rdoc-ref:case_mapping.rdoc):
@@ -1569,7 +1562,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - capitalize!(mapping = :ascii) -> self or nil
+  #   - capitalize!(mapping) -> self or nil
   # -->
   # Like String#capitalize, except that:
   #
@@ -1652,7 +1645,6 @@ class String
   #     'hello'.center(20, '-|')      # => "-|-|-|-hello-|-|-|-|" # Some padding repeated.
   #     'hello'.center(10, 'abcdefg') # => "abhelloabc"           # Some padding not used.
   #     '  hello  '.center(13)        # => "    hello    "
-  #     'Привет'.center(10)           # => "  Привет  "
   #     'こんにちは'.center(10)         # => "  こんにちは   "      # Multi-byte characters.
   #
   # If `size` is less than or equal to the size of `self`, returns an unpadded
@@ -1673,12 +1665,11 @@ class String
   # Returns an array of the characters in `self`:
   #
   #     'hello'.chars     # => ["h", "e", "l", "l", "o"]
-  #     'Привет'.chars    # => ["П", "р", "и", "в", "е", "т"]
   #     'こんにちは'.chars # => ["こ", "ん", "に", "ち", "は"]
   #     ''.chars          # => []
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def chars: () -> Array[String]
            | () { (String char) -> void } -> self
@@ -1699,7 +1690,6 @@ class String
   #     "abc\n".chomp         # => "abc"
   #     "abc\r\n".chomp       # => "abc"
   #     "abc\n\r".chomp       # => "abc\n"
-  #     "тест\r\n".chomp      # => "тест"
   #     "こんにちは\r\n".chomp  # => "こんにちは"
   #
   # When `line_sep` is <code>''</code> (an empty string), removes multiple
@@ -1749,13 +1739,11 @@ class String
   # Removes <code>"\r\n"</code> if those are the last two characters.
   #
   #     "abc\r\n".chop      # => "abc"
-  #     "тест\r\n".chop     # => "тест"
   #     "こんにちは\r\n".chop # => "こんにちは"
   #
   # Otherwise removes the last character if it exists.
   #
   #     'abcd'.chop     # => "abc"
-  #     'тест'.chop     # => "тес"
   #     'こんにちは'.chop # => "こんにち"
   #     ''.chop         # => ""
   #
@@ -1787,7 +1775,6 @@ class String
   # Returns a string containing the first character of `self`:
   #
   #     'hello'.chr     # => "h"
-  #     'тест'.chr      # => "т"
   #     'こんにちは'.chr # => "こ"
   #     ''.chr          # => ""
   #
@@ -1818,12 +1805,11 @@ class String
   # value for a character:
   #
   #     'hello'.codepoints     # => [104, 101, 108, 108, 111]
-  #     'тест'.codepoints      # => [1090, 1077, 1089, 1090]
   #     'こんにちは'.codepoints # => [12371, 12435, 12395, 12385, 12399]
   #     ''.codepoints          # => []
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def codepoints: () -> Array[Integer]
                 | () { (Integer codepoint) -> void } -> self
@@ -1840,7 +1826,6 @@ class String
   # codepoint and converted to a character before concatenation:
   #
   #     'foo'.concat(32, 'bar', 32, 'baz') # => "foo bar baz" # Embeds spaces.
-  #     'те'.concat(1089, 1090)            # => "тест"
   #     'こん'.concat(12395, 12385, 12399)  # => "こんにちは"
   #
   # Related: see [Converting to New
@@ -1863,10 +1848,6 @@ class String
   #     s.count('b') # => 2
   #     s.count('x') # => 0
   #     s.count('')  # => 0
-  #
-  #     s = 'тест'
-  #     s.count('т')  # => 2
-  #     s.count('е')  # => 1
   #
   #     s = 'よろしくお願いします'
   #     s.count('よ')  # => 1
@@ -2019,9 +2000,9 @@ class String
   #
   # While its alias #dedup is better suited for chaining:
   #
-  #     'foo'.dedup.gsub!('o')
+  #     'foo'.dedup.count('o')
   #
-  # Related: see [Freezing/Unfreezing](rdoc-ref:String@Freezing-2FUnfreezing).
+  # Related: see [Freezing/Unfreezing](rdoc-ref:String@FreezingUnfreezing).
   #
   alias dedup -@
 
@@ -2040,10 +2021,6 @@ class String
   #     s.delete('b') # => "aracadara"
   #     s.delete('x') # => "abracadabra"
   #     s.delete('')  # => "abracadabra"
-  #
-  #     s = 'тест'
-  #     s.delete('т') # => "ес"
-  #     s.delete('е') # => "тст"
   #
   #     s = 'よろしくお願いします'
   #     s.delete('よ') # => "ろしくお願いします"
@@ -2135,7 +2112,6 @@ class String
   #     'oof'.delete_prefix('oo')         # => "f"
   #     'oof'.delete_prefix('oof')        # => ""
   #     'oof'.delete_prefix('x')          # => "oof"
-  #     'тест'.delete_prefix('те')        # => "ст"
   #     'こんにちは'.delete_prefix('こん')  # => "にちは"
   #
   # Related: see [Converting to New
@@ -2165,7 +2141,6 @@ class String
   #     'foo'.delete_suffix('foo')         # => ""
   #     'foo'.delete_suffix('f')           # => "foo"
   #     'foo'.delete_suffix('x')           # => "foo"
-  #     'тест'.delete_suffix('ст')         # => "те"
   #     'こんにちは'.delete_suffix('ちは')  # => "こんに"
   #
   # Related: see [Converting to New
@@ -2186,7 +2161,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - downcase(mapping = :ascii) -> new_string
+  #   - downcase(mapping) -> new_string
   # -->
   # Returns a new string containing the downcased characters in `self`:
   #
@@ -2284,7 +2259,7 @@ class String
   #
   # In a dump, unprintable characters are replaced by printable ones; the
   # unprintable characters are the whitespace characters (other than space
-  # itself); here we see the ordinals for those characers, together with
+  # itself); here we see the ordinals for those characters, together with
   # explanatory text:
   #
   #     h = {
@@ -2308,10 +2283,6 @@ class String
   # If `self` is encoded in UTF-8 and contains Unicode characters, each Unicode
   # character is dumped as a Unicode escape sequence:
   #
-  #     String:    тест
-  #     Dumped:    "\u0442\u0435\u0441\u0442"
-  #     Undumped:  тест
-  #
   #     String:    こんにちは
   #     Dumped:    "\u3053\u3093\u306B\u3061\u306F"
   #     Undumped:  こんにちは
@@ -2326,10 +2297,6 @@ class String
   #     String:    hello
   #     Dumped:    "\xFE\xFF\x00h\x00e\x00l\x00l\x00o".dup.force_encoding("UTF-16")
   #     Undumped:  hello
-  #
-  #     String:    тест
-  #     Dumped:    "\xFE\xFF\x04B\x045\x04A\x04B".dup.force_encoding("UTF-16")
-  #     Undumped:  тест
   #
   #     String:    こんにちは
   #     Dumped:    "\xFE\xFF0S0\x930k0a0o".dup.force_encoding("UTF-16")
@@ -2348,9 +2315,6 @@ class String
   #     a = []
   #     'hello'.each_byte {|byte| a.push(byte) }     # Five 1-byte characters.
   #     a # => [104, 101, 108, 108, 111]
-  #     a = []
-  #     'тест'.each_byte {|byte| a.push(byte) }      # Four 2-byte characters.
-  #     a # => [209, 130, 208, 181, 209, 129, 209, 130]
   #     a = []
   #     'こんにちは'.each_byte {|byte| a.push(byte) }  # Five 3-byte characters.
   #     a # => [227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175]
@@ -2375,11 +2339,6 @@ class String
   #       a.push(char)
   #     end
   #     a # => ["h", "e", "l", "l", "o"]
-  #     a = []
-  #     'тест'.each_char do |char|
-  #       a.push(char)
-  #     end
-  #     a # => ["т", "е", "с", "т"]
   #     a = []
   #     'こんにちは'.each_char do |char|
   #       a.push(char)
@@ -2408,11 +2367,6 @@ class String
   #     end
   #     a # => [104, 101, 108, 108, 111]
   #     a = []
-  #     'тест'.each_codepoint do |codepoint|
-  #       a.push(codepoint)
-  #     end
-  #     a # => [1090, 1077, 1089, 1090]
-  #     a = []
   #     'こんにちは'.each_codepoint do |codepoint|
   #       a.push(codepoint)
   #     end
@@ -2440,12 +2394,6 @@ class String
   #       a.push(grapheme_cluster)
   #     end
   #     a  # => ["h", "e", "l", "l", "o"]
-  #
-  #     a = []
-  #     'тест'.each_grapheme_cluster do |grapheme_cluster|
-  #       a.push(grapheme_cluster)
-  #     end
-  #     a # => ["т", "е", "с", "т"]
   #
   #     a = []
   #     'こんにちは'.each_grapheme_cluster do |grapheme_cluster|
@@ -2570,7 +2518,7 @@ class String
   #         s.bytes                   # => [82, 117, 98, 121, 153]
   #         t = s.encode              # => "Ruby\x99"
   #         t.encoding                # => #<Encoding:Windows-1252>
-  #         t.bytes                   # => [82, 117, 98, 121, 226, 132, 162]
+  #         t.bytes                   # => [82, 117, 98, 121, 153]
   #
   # *   Otherwise, uses the encoding <code>Encoding.default_internal</code>:
   #
@@ -2668,7 +2616,6 @@ class String
   #     'foo'.end_with?('bar', 'oo')  # => true
   #     'foo'.end_with?('bar', 'baz') # => false
   #     'foo'.end_with?('')           # => true
-  #     'тест'.end_with?('т')         # => true
   #     'こんにちは'.end_with?('は')   # => true
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
@@ -2756,15 +2703,12 @@ class String
   #
   # More examples:
   #
-  #     s = 'тест'
-  #     s.bytes      # => [209, 130, 208, 181, 209, 129, 209, 130]
-  #     s.getbyte(2) # => 208
   #     s = 'こんにちは'
   #     s.bytes      # => [227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175]
   #     s.getbyte(2) # => 147
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def getbyte: (int index) -> Integer?
 
@@ -2793,7 +2737,7 @@ class String
   #     s.chars.map {|char| char.ord }  # => [97, 776]       # Their values.
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def grapheme_clusters: () -> Array[String]
                        | () { (String grapheme_cluter) -> void } -> self
@@ -2851,7 +2795,7 @@ class String
   # Like String#gsub, except that:
   #
   # *   Performs substitutions in `self` (not in a copy of `self`).
-  # *   Returns `self` if any characters are removed, `nil` otherwise.
+  # *   Returns `self` if any substitutions were performed, `nil` otherwise.
   #
   # Related: see [Modifying](rdoc-ref:String@Modifying).
   #
@@ -2932,7 +2876,7 @@ class String
   #     '0d999'.hex   # => 55705
   #
   # Related: See [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def hex: () -> Integer
 
@@ -2968,7 +2912,6 @@ class String
   #     'foo'.index('o')         # => 1
   #     'foo'.index('oo')        # => 1
   #     'foo'.index('ooo')       # => nil
-  #     'тест'.index('с')        # => 2  # Characters, not bytes.
   #     'こんにちは'.index('ち')  # => 3
   #
   # When `pattern` is a Regexp, returns the index of the first match in `self`:
@@ -2984,9 +2927,6 @@ class String
   #     'bar'.index('r', 2)        # => 2
   #     'bar'.index('r', 3)        # => nil
   #     'bar'.index(/[r-z]/, 0)    # => 2
-  #     'тест'.index('с', 1)       # => 2
-  #     'тест'.index('с', 2)       # => 2
-  #     'тест'.index('с', 3)       # => nil  # Offset in characters, not bytes.
   #     'こんにちは'.index('ち', 2) # => 3
   #
   # With negative integer argument `offset`, selects the search position by
@@ -3015,7 +2955,6 @@ class String
   #     'foo'.insert(0, 'bar')       # => "barfoo"
   #     'foo'.insert(1, 'bar')       # => "fbaroo"
   #     'foo'.insert(3, 'bar')       # => "foobar"
-  #     'тест'.insert(2, 'bar')      # => "теbarст"  # Characters, not bytes.
   #     'こんにちは'.insert(2, 'bar') # => "こんbarにちは"
   #
   # If the `index` is negative, counts backward from the end of `self` and inserts
@@ -3039,10 +2978,9 @@ class String
   #     '012'.inspect        # => "\"012\""
   #     ''.inspect           # => "\"\""
   #     "\u000012".inspect   # => "\"\\u000012\""
-  #     'тест'.inspect       # => "\"тест\""
   #     'こんにちは'.inspect  # => "\"こんにちは\""
   #
-  # But printable characters double-quote (<code>'"'</code>) and backslash and
+  # But printable characters double-quote (<code>'"'</code>) and backslash
   # (<code>'\'</code>) are escaped:
   #
   #     '"'.inspect  # => "\"\\\"\""
@@ -3071,7 +3009,7 @@ class String
   #     27.chr.inspect # => "\"\\e\""  # ESC
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def inspect: () -> String
 
@@ -3083,11 +3021,10 @@ class String
   # already exist:
   #
   #     'foo'.intern       # => :foo
-  #     'тест'.intern      # => :тест
   #     'こんにちは'.intern # => :こんにちは
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def intern: () -> Symbol
 
@@ -3098,13 +3035,11 @@ class String
   # Returns the count of characters (not bytes) in `self`:
   #
   #     'foo'.length        # => 3
-  #     'тест'.length       # => 4
   #     'こんにちは'.length  # => 5
   #
   # Contrast with String#bytesize:
   #
   #     'foo'.bytesize        # => 3
-  #     'тест'.bytesize       # => 8
   #     'こんにちは'.bytesize  # => 15
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
@@ -3159,7 +3094,7 @@ class String
   #      "This is line five."]
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def lines: (?string? separator, ?chomp: boolish) -> Array[String]
            | (?string? separator, ?chomp: boolish) { (String line) -> void } -> self
@@ -3174,7 +3109,6 @@ class String
   #     'hello'.ljust(10)       # => "hello     "
   #     '  hello'.ljust(10)     # => "  hello   "
   #     'hello'.ljust(10, 'ab') # => "helloababa"
-  #     'тест'.ljust(10)        # => "тест      "
   #     'こんにちは'.ljust(10)   # => "こんにちは     "
   #
   # If <code>width <= self.length</code>, returns a copy of `self`:
@@ -3243,10 +3177,11 @@ class String
   #
   #         regexp = Regexp.new(pattern)
   #
-  # *   Computes `matchdata`, which will be either a MatchData object or `nil`
-  #     (see Regexp#match):
+  #     Passing untrusted input as a string `pattern` is generally not
+  #     recommended; see [Untrusted Patterns](rdoc-ref:Regexp@Untrusted+Patterns).
   #
-  #         matchdata = regexp.match(self[offset..])
+  # *   Calls <code>regexp.match</code> with `self` to compute `matchdata`. If
+  #     `offset` is given, it is also passed (see Regexp#match).
   #
   # With no block given, returns the computed `matchdata` or `nil`:
   #
@@ -3281,8 +3216,11 @@ class String
   #
   #     regexp = Regexp.new(pattern)
   #
-  # Returns `true` if <code>self[offset..].match(regexp)</code> returns a
-  # MatchData object, `false` otherwise:
+  # Passing untrusted input as a string `pattern` is generally not recommended;
+  # see [Untrusted Patterns](rdoc-ref:Regexp@Untrusted+Patterns).
+  #
+  # The search for `regexp` in `self` begins at the given character `offset`.
+  # Returns `true` if a match is found, `false` otherwise:
   #
   #     'foo'.match?(/o/) # => true
   #     'foo'.match?('o') # => true
@@ -3304,7 +3242,6 @@ class String
   #     'THX1138'.succ   # => "THX1139"
   #     '<<koala>>'.succ # => "<<koalb>>"
   #     '***'.succ       # => '**+'
-  #     'тест'.succ      # => "тесу"
   #     'こんにちは'.succ  # => "こんにちば"
   #
   # The successor to a digit is another digit, "carrying" to the next-left
@@ -3384,7 +3321,7 @@ class String
   #     <code>'0'..'7'</code>); the string to be interpreted ends at the first
   #     character that does not represent an octal digit:
   #
-  #         '7'.oct      @ => 7
+  #         '7'.oct      # => 7
   #         '11'.oct     # => 9
   #         '777'.oct    # => 511
   #         '0777'.oct   # => 511
@@ -3438,7 +3375,7 @@ class String
   #     ''.oct         # => 0
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def oct: () -> Integer
 
@@ -3450,11 +3387,10 @@ class String
   #
   #     'h'.ord         # => 104
   #     'hello'.ord     # => 104
-  #     'тест'.ord      # => 1090
   #     'こんにちは'.ord  # => 12371
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def ord: () -> Integer
 
@@ -3504,11 +3440,10 @@ class String
   #     'hello'.partition('o')     # => ["hell", "o", ""]
   #     'hello'.partition('')      # => ["", "", "hello"]
   #     'hello'.partition('x')     # => ["hello", "", ""]
-  #     'тест'.partition('т')      # => ["", "т", "ест"]
   #     'こんにちは'.partition('に') # => ["こん", "に", "ちは"]
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def partition: (Regexp | string pattern) -> [String, String, String]
 
@@ -3584,7 +3519,6 @@ class String
   #     'foo'.rindex('o')       # => 2
   #     'foo'.rindex('oo'       # => 1
   #     'foo'.rindex('ooo')     # => nil
-  #     'тест'.rindex('т')      # => 3
   #     'こんにちは'.rindex('ち') # => 3
   #
   # When `pattern` is a Regexp, returns the index of the last match in self:
@@ -3643,7 +3577,6 @@ class String
   #     'hello'.rjust(10)       # => "     hello"
   #     'hello  '.rjust(10)     # => "   hello  "
   #     'hello'.rjust(10, 'ab') # => "ababahello"
-  #     'тест'.rjust(10)        # => "      тест"
   #     'こんにちは'.rjust(10)    # => "     こんにちは"
   #
   # If <code>width <= self.size</code>, returns a copy of `self`:
@@ -3695,7 +3628,6 @@ class String
   #     'hello'.rpartition(/o/)     # => ["hell", "o", ""]
   #     'hello'.rpartition(//)      # => ["hello", "", ""]
   #     'hello'.rpartition(/x/)     # => ["", "", "hello"]
-  #     'тест'.rpartition(/т/)      # => ["тес", "т", ""]
   #     'こんにちは'.rpartition(/に/) # => ["こん", "に", "ちは"]
   #
   # If `pattern` is not a Regexp, converts it to a string (if it is not already
@@ -3707,11 +3639,10 @@ class String
   #     'hello'.rpartition('h')     # => ["", "h", "ello"]
   #     'hello'.rpartition('o')     # => ["hell", "o", ""]
   #     'hello'.rpartition('')      # => ["hello", "", ""]
-  #     'тест'.rpartition('т')      # => ["тес", "т", ""]
   #     'こんにちは'.rpartition('に') # => ["こん", "に", "ちは"]
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def rpartition: (Regexp | string pattern) -> [String, String, String]
 
@@ -3782,7 +3713,6 @@ class String
   #     'cruel world'.scan(/.../)      # => ["cru", "el ", "wor"]
   #     'cruel world'.scan(/(...)/)    # => [["cru"], ["el "], ["wor"]]
   #     'cruel world'.scan(/(..)(..)/) # => [["cr", "ue"], ["l ", "wo"]]
-  #     'тест'.scan(/../)              # => ["те", "ст"]
   #     'こんにちは'.scan(/../)         # => ["こん", "にち"]
   #     'abracadabra'.scan('ab')       # => ["ab", "ab"]
   #     'abracadabra'.scan('nosuch')   # => []
@@ -3800,7 +3730,7 @@ class String
   #     # => ["r", "l"]
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def scan: (Regexp pattern) -> Array[String | Array[String?]]
           | (Regexp pattern) { (String | Array[String?] matches) -> void } -> self
@@ -3819,7 +3749,7 @@ class String
   # `default_replacement_string` (by default, <code>"�"</code> for a Unicode
   # encoding, <code>'?'</code> otherwise):
   #
-  #     "foo\x81\x81bar"scrub                             # => "foo��bar"
+  #     "foo\x81\x81bar".scrub                            # => "foo��bar"
   #     "foo\x81\x81bar".force_encoding('US-ASCII').scrub # => "foo??bar"
   #     "foo\x81\x81bar".scrub('xyzzy')                   # => "fooxyzzyxyzzybar"
   #
@@ -3873,13 +3803,11 @@ class String
   # Returns the count of characters (not bytes) in `self`:
   #
   #     'foo'.length        # => 3
-  #     'тест'.length       # => 4
   #     'こんにちは'.length  # => 5
   #
   # Contrast with String#bytesize:
   #
   #     'foo'.bytesize        # => 3
-  #     'тест'.bytesize       # => 8
   #     'こんにちは'.bytesize  # => 15
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
@@ -3889,31 +3817,30 @@ class String
   # <!-- rdoc-file=string.c -->
   # Returns the substring of `self` specified by the arguments.
   #
-  # <strong>Form <code>self[index]</code></strong>
+  # <strong>Form <code>self[offset]</code></strong>
   #
-  # With non-negative integer argument `index` given, returns the 1-character
-  # substring found in self at character offset index:
+  # With non-negative integer argument `offset` given, returns the 1-character
+  # substring found in self at character offset `offset`:
   #
   #     'hello'[0]    # => "h"
   #     'hello'[4]    # => "o"
   #     'hello'[5]    # => nil
-  #     'Привет'[2]   # => "и"
   #     'こんにちは'[4] # => "は"
   #
-  # With negative integer argument `index` given, counts backward from the end of
+  # With negative integer argument `offset` given, counts backward from the end of
   # `self`:
   #
   #     'hello'[-1] # => "o"
   #     'hello'[-5] # => "h"
   #     'hello'[-6] # => nil
   #
-  # <strong>Form <code>self[start, length]</code></strong>
+  # <strong>Form <code>self[offset, size]</code></strong>
   #
-  # With integer arguments `start` and `length` given, returns a substring of size
-  # `length` characters (as available) beginning at character offset specified by
-  # `start`.
+  # With integer arguments `offset` and `size` given, returns a substring of size
+  # `size` characters (as available) beginning at character offset specified by
+  # `offset`.
   #
-  # If argument `start` is non-negative, the offset is `start`:
+  # If argument `offset` is non-negative, the offset is `offset`:
   #
   #     'hello'[0, 1]  # => "h"
   #     'hello'[0, 5]  # => "hello"
@@ -3922,14 +3849,14 @@ class String
   #     'hello'[2, 0]  # => ""
   #     'hello'[2, -1] # => nil
   #
-  # If argument `start` is negative, counts backward from the end of `self`:
+  # If argument `offset` is negative, counts backward from the end of `self`:
   #
   #     'hello'[-1, 1] # => "o"
   #     'hello'[-5, 5] # => "hello"
   #     'hello'[-1, 0] # => ""
   #     'hello'[-6, 5] # => nil
   #
-  # Special case: if `start` equals the length of `self`, returns a new empty
+  # Special case: if `offset` equals the size of `self`, returns a new empty
   # string:
   #
   #     'hello'[5, 3]  # => ""
@@ -3978,7 +3905,6 @@ class String
   #     'hello'['ell']      # => "ell"
   #     'hello'['']         # => ""
   #     'hello'['nosuch']   # => nil
-  #     'Привет'['ив']      # => "ив"
   #     'こんにちは'['んにち'] # => "んにち"
   #
   # Related: see [Converting to New
@@ -4043,7 +3969,6 @@ class String
   #
   #     'abracadabra'.split('') # => ["a", "b", "r", "a", "c", "a", "d", "a", "b", "r", "a"]
   #     ''.split('')            # => []
-  #     'тест'.split('')        # => ["т", "е", "с", "т"]
   #     'こんにちは'.split('')   # => ["こ", "ん", "に", "ち", "は"]
   #
   # When `field_sep` is a non-empty string and different from <code>' '</code> (a
@@ -4052,7 +3977,6 @@ class String
   #     'abracadabra'.split('a')  # => ["", "br", "c", "d", "br"]
   #     'abracadabra'.split('ab') # => ["", "racad", "ra"]
   #     ''.split('a')             # => []
-  #     'тест'.split('т')         # => ["", "ес"]
   #     'こんにちは'.split('に')    # => ["こん", "ちは"]
   #
   # When `field_sep` is a Regexp, splits at each occurrence of a matching
@@ -4088,7 +4012,7 @@ class String
   #     'abracadabra'.split('a', 1)  # => ["abracadabra"]
   #
   # When `limit` is negative, there is no limit on the size of the array, and
-  # trailing empty strings are omitted:
+  # trailing empty strings are included:
   #
   #     'abracadabra'.split('', -1)  # => ["a", "b", "r", "a", "c", "a", "d", "a", "b", "r", "a", ""]
   #     'abracadabra'.split('a', -1) # => ["", "br", "c", "d", "br", ""]
@@ -4119,7 +4043,7 @@ class String
   # *   Returns an array (instead of `self`).
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def split: (?Regexp | string | nil pattern, ?int limit) -> Array[String]
            | (?Regexp | string | nil pattern, ?int limit) { (String substring) -> void } -> self
@@ -4195,7 +4119,6 @@ class String
   #     'hello'.start_with?(/H/i)                 # => true
   #     'hello'.start_with?('heaven', 'hell')     # => true
   #     'hello'.start_with?('heaven', 'paradise') # => false
-  #     'тест'.start_with?('т')                   # => true
   #     'こんにちは'.start_with?('こ')              # => true
   #
   # Related: see [Querying](rdoc-ref:String@Querying).
@@ -4317,7 +4240,6 @@ class String
   #     'THX1138'.succ   # => "THX1139"
   #     '<<koala>>'.succ # => "<<koalb>>"
   #     '***'.succ       # => '**+'
-  #     'тест'.succ      # => "тесу"
   #     'こんにちは'.succ  # => "こんにちば"
   #
   # The successor to a digit is another digit, "carrying" to the next-left
@@ -4385,7 +4307,6 @@ class String
   #     'hello'.sum     # => 532
   #     'hello'.sum(4)  # => 4
   #     'hello'.sum(64) # => 532
-  #     'тест'.sum      # => 1405
   #     'こんにちは'.sum  # => 2582
   #
   # This is not a particularly strong checksum.
@@ -4396,7 +4317,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - swapcase(mapping = :ascii) -> new_string
+  #   - swapcase(mapping) -> new_string
   # -->
   # Returns a string containing the characters in `self`, with cases reversed:
   #
@@ -4407,7 +4328,6 @@ class String
   #
   #     'Hello'.swapcase        # => "hELLO"
   #     'Straße'.swapcase       # => "sTRASSE"
-  #     'Привет'.swapcase       # => "пРИВЕТ"
   #     'RubyGems.org'.swapcase # => "rUBYgEMS.ORG"
   #
   # The sizes of `self` and the upcased result may differ:
@@ -4625,7 +4545,7 @@ class String
   #
   #       'abcdef'.to_f # => 0.0
   #
-  # See [Converting to Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # See [Converting to Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def to_f: () -> Float
 
@@ -4661,7 +4581,7 @@ class String
   #     '2'.to_i(2)   # => 0
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   def to_i: (?int radix) -> Integer
 
@@ -4724,21 +4644,37 @@ class String
   # already exist:
   #
   #     'foo'.intern       # => :foo
-  #     'тест'.intern      # => :тест
   #     'こんにちは'.intern # => :こんにちは
   #
   # Related: see [Converting to
-  # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
+  # Non-String](rdoc-ref:String@Converting+to+Non-String).
   #
   alias to_sym intern
 
   # <!--
   #   rdoc-file=string.c
+  #   - tr(pairs) -> new_string
   #   - tr(selector, replacements) -> new_string
   # -->
-  # Returns a copy of `self` with each character specified by string `selector`
-  # translated to the corresponding character in string `replacements`. The
-  # correspondence is *positional*:
+  # With hash argument `pairs` given, returns a copy of `self` with some
+  # codepoints replaced:
+  #
+  # *   Each key in `pairs` is a string contains a single codepoint.
+  # *   Each value in `pairs` is a string of any length (even length zero).
+  #
+  # Each codepoint in `self` is examined; when the codepoint in `self` matches a
+  # key codepoint in `pairs`, the string value for that key replaces the codepoint
+  # in `self`.
+  #
+  # Examples:
+  #
+  #     h = {'h' => 'H', 'e' => 'er', 'l' => '', 'o' => 'o!'}
+  #     'hello'.tr(h)           # => "Hero!"
+  #
+  # With string arguments `selector` and `replacements` given, returns a copy of
+  # `self` with each character specified by string `selector` translated to the
+  # corresponding character in string `replacements`. The correspondence is
+  # *positional*:
   #
   # *   Each occurrence of the first character specified by `selector` is
   #     translated to the first character in `replacements`.
@@ -4774,6 +4710,7 @@ class String
   # <!--
   #   rdoc-file=string.c
   #   - tr!(selector, replacements) -> self or nil
+  #   - tr!(pairs) -> self or nil
   # -->
   # Like String#tr, except:
   #
@@ -4911,7 +4848,7 @@ class String
   #   - unpack(template, offset: 0) -> array
   # -->
   # Extracts data from `self` to form new objects; see [Packed
-  # Data](rdoc-ref:language/packed_data.rdoc).
+  # Data](rdoc-ref:language/packed_data.md).
   #
   # With a block given, calls the block with each unpacked object.
   #
@@ -4928,7 +4865,7 @@ class String
   #   - unpack1(template, offset: 0) -> object
   # -->
   # Like String#unpack with no block, but unpacks and returns only the first
-  # extracted object. See [Packed Data](rdoc-ref:language/packed_data.rdoc).
+  # extracted object. See [Packed Data](rdoc-ref:language/packed_data.md).
   #
   # Related: see [Converting to
   # Non-String](rdoc-ref:String@Converting+to+Non--5CString).
@@ -4937,7 +4874,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - upcase(mapping = :ascii) -> new_string
+  #   - upcase(mapping) -> new_string
   # -->
   # Returns a new string containing the upcased characters in `self`:
   #
@@ -5037,7 +4974,7 @@ class String
           | (string other_string, ?boolish exclusive) { (String s) -> void } -> self
 
   # <!--
-  #   rdoc-file=string.c
+  #   rdoc-file=string.rb
   #   - valid_encoding? -> true or false
   # -->
   # Returns whether `self` is encoded correctly:

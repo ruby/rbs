@@ -12,16 +12,16 @@
 #
 # To achieve this, object sharing is limited across ractors. Unlike in threads,
 # ractors can't access all the objects available in other ractors. For example,
-# objects normally available through variables in the outer scope are prohibited
-# from being used across ractors.
+# unshareable objects available through variables in the outer scope are
+# prohibited from being used across ractors.
 #
-#     a = 1
+#     a = []
 #     r = Ractor.new {puts "I am in Ractor! a=#{a}"}
 #     # fails immediately with
-#     # ArgumentError (can not isolate a Proc because it accesses outer variables (a).)
+#     # Ractor::IsolationError (cannot make a shareable Proc because it can refer unshareable object [] from variable 'a')
 #
 # The object must be explicitly shared:
-#     a = 1
+#     a = []
 #     r = Ractor.new(a) { |a1| puts "I am in Ractor! a=#{a1}"}
 #
 # On CRuby (the default implementation), the Global Virtual Machine Lock (GVL)
@@ -315,8 +315,9 @@ class Ractor
   # -->
   # Creates a new Ractor with args and a block.
   #
-  # The given block (Proc) is isolated (can't access any outer variables). `self`
-  # inside the block will refer to the current Ractor.
+  # The given block (Proc) is isolated (can only read outer variables which are
+  # never reassigned and refer to shareable objects). `self` inside the block will
+  # refer to the current Ractor.
   #
   #     r = Ractor.new { puts "Hi, I am #{self.inspect}" }
   #     r.join
@@ -346,7 +347,7 @@ class Ractor
 
   # <!--
   #   rdoc-file=ractor.rb
-  #   - Ractor.receive -> obj
+  #   - Ractor.receive(timeout: nil) -> obj or nil
   # -->
   # Receives a message from the current ractor's default port.
   #
@@ -361,11 +362,12 @@ class Ractor
 
   # <!--
   #   rdoc-file=ractor.rb
-  #   - Ractor.select(*ractors_or_ports) -> [ractor or port, obj]
+  #   - Ractor.select(*ractors_or_ports, timeout: nil) -> [ractor or port, obj] or nil
   # -->
   # Blocks the current Thread until one of the given ports has received a message.
   # Returns an array of two elements where the first element is the Port and the
-  # second is the received object. This method can also accept Ractor objects
+  # second is the received object. With `timeout` (in seconds) it returns `nil`
+  # instead once the timeout passes. This method can also accept Ractor objects
   # themselves, and in that case will wait until one has terminated and return a
   # two-element array where the first element is the ractor and the second is its
   # termination value.
@@ -392,6 +394,14 @@ class Ractor
   #     # r1
   #     # r1 done
   #     # r0 done
+  #
+  # Closing one of the given ports raises Ractor::ClosedError, whether it was
+  # closed before the call or while it waits, and even if another port has a
+  # message. Nothing is lost: those messages stay queued for the next call. A
+  # closed port which still has messages is receivable until it is drained.
+  #
+  # Ractor::ClosedError is a StopIteration, so <code>loop { Ractor.select(*ports)
+  # }</code> exits silently when any of the ports is closed.
   #
   # The following example is almost equivalent to
   # <code>ractors.map(&:value)</code> except the thread is unblocked when any of
@@ -430,11 +440,12 @@ class Ractor
   # Proc will be replaced with the value passed via the <code>self:</code>
   # keyword, or `nil` if not given.
   #
-  # In a shareable Proc, access to any outer variables if prohibited.
+  # A shareable Proc may only read outer variables which are never reassigned and
+  # refer to shareable objects.
   #
-  #     a = 42
+  #     a = []
   #     Ractor.shareable_proc{ p a }
-  #     #=> can not isolate a Proc because it accesses outer variables (a). (ArgumentError)
+  #     #=> cannot make a shareable Proc because it can refer unshareable object [] from variable 'a' (Ractor::IsolationError)
   #
   # The value of `self` in the Proc must be a shareable object.
   #
@@ -531,23 +542,30 @@ class Ractor
 
   # <!--
   #   rdoc-file=ractor.rb
-  #   - ractor.monitor(port) -> self
+  #   - ractor.monitor(port) -> true or false
   # -->
   # Registers the port as a monitoring port for this ractor. When the ractor
-  # terminates, the port receives a Symbol object.
+  # terminates, the port receives an Array naming the ractor and what happened to
+  # it, so that several ractors can report to one port.
   #
-  # *   <code>:exited</code> is sent if the ractor terminates without an unhandled
-  #     exception.
-  # *   <code>:aborted</code> is sent if the ractor terminates by an unhandled
-  #     exception.
+  # *   <code>[ractor, :exited]</code> if the ractor terminated without an
+  #     unhandled exception.
+  # *   <code>[ractor, :aborted]</code> if it terminated by one.
   #
-  #         r = Ractor.new{ some_task() }
-  #         r.monitor(port = Ractor::Port.new)
-  #         port.receive #=> :exited and r is terminated
+  # The Array is built for the receiving ractor, so watching many ractors does not
+  # leave shareable objects behind.
   #
-  #         r = Ractor.new{ raise "foo" }
-  #         r.monitor(port = Ractor::Port.new)
-  #         port.receive #=> :aborted and r is terminated by the RuntimeError "foo"
+  # Returns `true` if the monitor was registered (the ractor is still running).
+  # Returns `false` if the ractor had already terminated; in that case the
+  # termination message is sent to the port immediately.
+  #
+  #     r = Ractor.new{ some_task() }
+  #     r.monitor(port = Ractor::Port.new)
+  #     port.receive #=> [r, :exited]
+  #
+  #     r = Ractor.new{ raise "foo" }
+  #     r.monitor(port = Ractor::Port.new)
+  #     port.receive #=> [r, :aborted]
   #
   def monitor: [T < Symbol] (Port[T]) -> untyped
 
@@ -581,10 +599,11 @@ class Ractor
   # Waits for `ractor` to complete and returns its value or raises the exception
   # which terminated the Ractor. The termination value will be moved to the
   # calling Ractor. Therefore, at most 1 Ractor can receive another ractor's
-  # termination value.
+  # termination value, and it can be received only once.
   #
   #     r = Ractor.new{ [1, 2] }
   #     r.value #=> [1, 2] (unshareable object)
+  #     r.value #=> Ractor::Error
   #
   #     Ractor.new(r){|r| r.value} #=> Ractor::Error
   #
@@ -594,7 +613,7 @@ class Ractor
 
   # <!--
   #   rdoc-file=ractor.rb
-  #   - receive()
+  #   - receive(timeout: nil)
   # -->
   # same as Ractor.receive
   #
@@ -750,6 +769,11 @@ class Ractor
     # Closes the port. Sending to a closed port is prohibited. Receiving is also
     # prohibited if there are no messages in its message queue.
     #
+    # Messages already in the queue are kept: a receiver takes them before the port
+    # reports itself closed. A Ractor::Port#receive waiting on the port when it
+    # closes stops there and raises Ractor::ClosedError, rather than waiting for a
+    # message that can no longer arrive.
+    #
     # Only the Ractor which created the port is allowed to close it.
     #
     #     port = Ractor::Port.new
@@ -776,7 +800,7 @@ class Ractor
 
     # <!--
     #   rdoc-file=ractor.rb
-    #   - port.receive -> msg
+    #   - port.receive(timeout: nil) -> msg or nil
     # -->
     # Receives a message from the port (which was sent there by Port#send). Only the
     # ractor that created the port can receive messages this way.
@@ -817,12 +841,29 @@ class Ractor
     #     Still received only one
     #     Received: message2
     #
+    # With `timeout` (in seconds) the method gives up waiting and returns `nil` once
+    # it passes. A message that arrives just as the timeout expires is still
+    # returned; the timeout bounds the wait, it does not cut delivery off.
+    #
+    #     port = Ractor::Port.new
+    #     port.receive(timeout: 0.1) #=> nil
+    #     port.receive(timeout: 0)   #=> nil
+    #
+    # A `timeout` of 0 never blocks and reads no clock: it takes a message if one is
+    # already there and returns `nil` otherwise.
+    #
     # If the port is closed and there are no more messages in the message queue, the
-    # method raises Ractor::ClosedError.
+    # method raises Ractor::ClosedError. Closing a port while this method waits on
+    # it ends the wait the same way; messages queued before the close are received
+    # first.
     #
     #     port = Ractor::Port.new
     #     port.close
     #     port.receive #=> raise Ractor::ClosedError
+    #
+    #     port = Ractor::Port.new
+    #     Thread.new { sleep 0.1; port.close }
+    #     port.receive #=> raise Ractor::ClosedError, after 0.1 seconds
     #
     def receive: () -> T
 

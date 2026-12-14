@@ -335,8 +335,8 @@
 #
 # First, what's elsewhere. Class `Hash`:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here), which
 #     provides dozens of additional methods.
 #
 # Here, class `Hash` provides methods that are useful for:
@@ -536,6 +536,10 @@ class Hash[unchecked out K, unchecked out V]
   #   rdoc-file=hash.c
   #   - Hash.ruby2_keywords_hash(hash) -> hash
   # -->
+  # Deprecated: will be removed in Ruby 4.5, one version after the removal of the
+  # ruby2_keywords mechanism.  See https://bugs.ruby-lang.org/issues/22205 for the
+  # schedule.
+  #
   # Duplicates a given hash and adds a ruby2_keywords flag. This method is not for
   # casual use; debugging, researching, and some truly necessary cases like
   # deserialization of arguments.
@@ -553,6 +557,10 @@ class Hash[unchecked out K, unchecked out V]
   #   rdoc-file=hash.c
   #   - Hash.ruby2_keywords_hash?(hash) -> true or false
   # -->
+  # Deprecated: will be removed in Ruby 4.5, one version after the removal of the
+  # ruby2_keywords mechanism.  See https://bugs.ruby-lang.org/issues/22205 for the
+  # schedule.
+  #
   # Checks if a given hash is flagged by Module#ruby2_keywords (or
   # Proc#ruby2_keywords). This method is not for casual use; debugging,
   # researching, and some truly necessary cases like serialization of arguments.
@@ -593,8 +601,8 @@ class Hash[unchecked out K, unchecked out V]
   #     h < {baz: 2, bar: 1, foo: 0} # => true   # Order may differ.
   #     h < h                        # => false  # Not a proper subset.
   #     h < {bar: 1, foo: 0}         # => false  # Not a proper subset.
-  #     h < {foo: 0, bar: 1, baz: 2} # => false  # Different key.
-  #     h < {foo: 0, bar: 1, baz: 2} # => false  # Different value.
+  #     h < {foo: 0, bat: 1, baz: 2} # => false  # Different key.
+  #     h < {foo: 0, bar: 3, baz: 2} # => false  # Different value.
   #
   # See [Hash Inclusion](rdoc-ref:language/hash_inclusion.rdoc).
   #
@@ -628,17 +636,13 @@ class Hash[unchecked out K, unchecked out V]
 
   # <!--
   #   rdoc-file=hash.c
-  #   - self == object -> true or false
+  #   - self == other -> true or false
   # -->
-  # Returns whether `self` and `object` are equal.
+  # Returns whether all of the following are true:
   #
-  # Returns `true` if all of the following are true:
-  #
-  # *   `object` is a `Hash` object (or can be converted to one).
-  # *   `self` and `object` have the same keys (regardless of order).
-  # *   For each key `key`, <code>self[key] == object[key]</code>.
-  #
-  # Otherwise, returns `false`.
+  # *   `other` is a `Hash` object (or can be converted to one).
+  # *   `self` and `other` have the same keys (regardless of order).
+  # *   For each key `key`, <code>self[key] == other[key]</code>.
   #
   # Examples:
   #
@@ -647,8 +651,8 @@ class Hash[unchecked out K, unchecked out V]
   #     h == {bar: 1, foo: 0} # => true   # Equal entries (different order).
   #     h == 1                            # => false  # Object not a hash.
   #     h == {}                           # => false  # Different number of entries.
-  #     h == {foo: 0, bar: 1} # => false  # Different key.
-  #     h == {foo: 0, bar: 1} # => false  # Different value.
+  #     h == {foo: 0, bat: 1} # => false  # Different key.
+  #     h == {foo: 0, bar: 2} # => false  # Different value.
   #
   # Related: see [Methods for Comparing](rdoc-ref:Hash@Methods+for+Comparing).
   #
@@ -656,18 +660,18 @@ class Hash[unchecked out K, unchecked out V]
 
   # <!--
   #   rdoc-file=hash.c
-  #   - self > other_hash -> true or false
+  #   - self > other -> true or false
   # -->
-  # Returns `true` if the entries of `self` are a proper superset of the entries
-  # of `other_hash`, `false` otherwise:
+  # Returns whether the entries of `self` are a proper superset of the entries of
+  # `other`:
   #
   #     h = {foo: 0, bar: 1, baz: 2}
   #     h > {foo: 0, bar: 1}         # => true   # Proper superset.
   #     h > {bar: 1, foo: 0}         # => true   # Order may differ.
   #     h > h                        # => false  # Not a proper superset.
   #     h > {baz: 2, bar: 1, foo: 0} # => false  # Not a proper superset.
-  #     h > {foo: 0, bar: 1}         # => false  # Different key.
-  #     h > {foo: 0, bar: 1}         # => false  # Different value.
+  #     h > {foo: 0, bat: 1}         # => false  # Different key.
+  #     h > {foo: 0, bar: 3}         # => false  # Different value.
   #
   # See [Hash Inclusion](rdoc-ref:language/hash_inclusion.rdoc).
   #
@@ -680,10 +684,10 @@ class Hash[unchecked out K, unchecked out V]
 
   # <!--
   #   rdoc-file=hash.c
-  #   - self >= other_hash -> true or false
+  #   - self >= other -> true or false
   # -->
-  # Returns `true` if the entries of `self` are a superset of the entries of
-  # `other_hash`, `false` otherwise:
+  # Returns whether the entries of `self` are a superset of the entries of
+  # `other`:
   #
   #     h0 = {foo: 0, bar: 1, baz: 2}
   #     h1 = {foo: 0, bar: 1}
@@ -709,7 +713,7 @@ class Hash[unchecked out K, unchecked out V]
   #
   # If the key is found, returns its value:
   #
-  #     {foo: 0, bar: 1, baz: 2}
+  #     h = {foo: 0, bar: 1, baz: 2}
   #     h[:bar] # => 1
   #
   # Otherwise, returns a default value (see [Hash
@@ -743,7 +747,7 @@ class Hash[unchecked out K, unchecked out V]
   #     h = {foo: 0, bar: 1}
   #     h[:baz] = 2 # => 2
   #     h[:baz]     # => 2
-  #     h           # => {:foo=>0, :bar=>1, :baz=>2}
+  #     h           # => {foo: 0, bar: 1, baz: 2}
   #
   # Related: #[]; see also [Methods for
   # Assigning](rdoc-ref:Hash@Methods+for+Assigning).
@@ -1042,7 +1046,7 @@ class Hash[unchecked out K, unchecked out V]
   #     h.dig(:hello) # => nil
   #     h.default_proc = -> (hash, _key) { hash }
   #     h.dig(:hello, :world)
-  #     # => {:foo=>{:bar=>[:a, :b, :c]}}
+  #     # => {foo: {bar: [:a, :b, :c]}}
   #
   # Related: [Methods for Fetching](rdoc-ref:Hash@Methods+for+Fetching).
   #
@@ -1175,9 +1179,9 @@ class Hash[unchecked out K, unchecked out V]
   # Returns a copy of `self` that excludes entries for the given `keys`; any
   # `keys` that are not found are ignored:
   #
-  #     h = {foo:0, bar: 1, baz: 2} # => {:foo=>0, :bar=>1, :baz=>2}
-  #     h.except(:baz, :foo)        # => {:bar=>1}
-  #     h.except(:bar, :nosuch)     # => {:foo=>0, :baz=>2}
+  #     h = {foo:0, bar: 1, baz: 2} # => {foo: 0, bar: 1, baz: 2}
+  #     h.except(:baz, :foo)        # => {bar: 1}
+  #     h.except(:bar, :nosuch)     # => {foo: 0, baz: 2}
   #
   # Related: see [Methods for Deleting](rdoc-ref:Hash@Methods+for+Deleting).
   #
@@ -1295,19 +1299,19 @@ class Hash[unchecked out K, unchecked out V]
   # flattened.
   #
   #     h = {foo: {bar: 1, baz: 2}, bat: [:bam, [:bap, [:bah]]]}
-  #     h.flatten(1) # => [:foo, {:bar=>1, :baz=>2}, :bat, [:bam, [:bap, [:bah]]]]
-  #     h.flatten(2) # => [:foo, {:bar=>1, :baz=>2}, :bat, :bam, [:bap, [:bah]]]
-  #     h.flatten(3) # => [:foo, {:bar=>1, :baz=>2}, :bat, :bam, :bap, [:bah]]
-  #     h.flatten(4) # => [:foo, {:bar=>1, :baz=>2}, :bat, :bam, :bap, :bah]
-  #     h.flatten(5) # => [:foo, {:bar=>1, :baz=>2}, :bat, :bam, :bap, :bah]
+  #     h.flatten(1) # => [:foo, {bar: 1, baz: 2}, :bat, [:bam, [:bap, [:bah]]]]
+  #     h.flatten(2) # => [:foo, {bar: 1, baz: 2}, :bat, :bam, [:bap, [:bah]]]
+  #     h.flatten(3) # => [:foo, {bar: 1, baz: 2}, :bat, :bam, :bap, [:bah]]
+  #     h.flatten(4) # => [:foo, {bar: 1, baz: 2}, :bat, :bam, :bap, :bah]
+  #     h.flatten(5) # => [:foo, {bar: 1, baz: 2}, :bat, :bam, :bap, :bah]
   #
   # With negative integer `depth`, flattens all levels:
   #
-  #     h.flatten(-1) # => [:foo, {:bar=>1, :baz=>2}, :bat, :bam, :bap, :bah]
+  #     h.flatten(-1) # => [:foo, {bar: 1, baz: 2}, :bat, :bam, :bap, :bah]
   #
   # With `depth` zero, returns the equivalent of #to_a:
   #
-  #     h.flatten(0) # => [[:foo, {:bar=>1, :baz=>2}], [:bat, [:bam, [:bap, [:bah]]]]]
+  #     h.flatten(0) # => [[:foo, {bar: 1, baz: 2}], [:bat, [:bam, [:bap, [:bah]]]]]
   #
   # Related: see [Methods for Converting](rdoc-ref:Hash@Methods+for+Converting).
   #
@@ -1555,7 +1559,8 @@ class Hash[unchecked out K, unchecked out V]
   #
   # *   If `key` is in `self`, fetches `old_value` from <code>self[key]</code>,
   #     calls the block with `key`, `old_value`, and `new_value`, and sets
-  #     <code>self[key] = new_value</code>, whose position is unchanged  :
+  #     <code>self[key]</code> to the return value of the block, whose position is
+  #     unchanged:
   #
   #         season = {AB: 75, H: 20, HR: 3, SO: 17, W: 11, HBP: 3}
   #         today = {AB: 3, H: 1, W: 1}
@@ -1755,7 +1760,7 @@ class Hash[unchecked out K, unchecked out V]
   #     h = {foo: 0, bar: 1}
   #     h[:baz] = 2 # => 2
   #     h[:baz]     # => 2
-  #     h           # => {:foo=>0, :bar=>1, :baz=>2}
+  #     h           # => {foo: 0, bar: 1, baz: 2}
   #
   # Related: #[]; see also [Methods for
   # Assigning](rdoc-ref:Hash@Methods+for+Assigning).
@@ -1821,6 +1826,8 @@ class Hash[unchecked out K, unchecked out V]
   #     proc.call(:foo) # => 0
   #     proc.call(:bar) # => 1
   #     proc.call(:nosuch) # => nil
+  #     h.default_proc = proc { |hash, key| "Missing key: #{key}" } # This affect the existing proc object
+  #     proc.call(:nosuch) # => "Missing key: #{nosuch}"
   #
   # Related: see [Methods for Converting](rdoc-ref:Hash@Methods+for+Converting).
   #
@@ -2092,7 +2099,8 @@ class Hash[unchecked out K, unchecked out V]
   #
   # *   If `key` is in `self`, fetches `old_value` from <code>self[key]</code>,
   #     calls the block with `key`, `old_value`, and `new_value`, and sets
-  #     <code>self[key] = new_value</code>, whose position is unchanged  :
+  #     <code>self[key]</code> to the return value of the block, whose position is
+  #     unchanged:
   #
   #         season = {AB: 75, H: 20, HR: 3, SO: 17, W: 11, HBP: 3}
   #         today = {AB: 3, H: 1, W: 1}
@@ -2159,7 +2167,7 @@ class Hash[unchecked out K, unchecked out V]
   #
   # Initializes the values of Hash#default and Hash#default_proc, which determine
   # the behavior when a given key is not found; see [Key Not
-  # Found?](rdoc-ref:Hash@Key+Not+Found-3F).
+  # Found?](rdoc-ref:Hash@Key+Not+Found).
   #
   # By default, a hash has `nil` values for both `default` and `default_proc`:
   #

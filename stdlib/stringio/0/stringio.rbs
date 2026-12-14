@@ -8,7 +8,7 @@
 # Like an IO stream, a StringIO stream has certain properties:
 # *   <strong>Read/write mode</strong>: whether the stream may be read, written,
 #     appended to, etc.;
-#      see [Read/Write Mode](rdoc-ref:StringIO@Read-2FWrite+Mode).
+#      see [Read/Write Mode](rdoc-ref:StringIO@ReadWrite+Mode).
 # *   **Data mode**: text-only or binary;
 #      see [Data Mode](rdoc-ref:StringIO@Data+Mode).
 # *   **Encodings**: internal and external encodings;
@@ -20,9 +20,9 @@
 #      see [Line Number](rdoc-ref:StringIO@Line+Number).
 # *   <strong>Open/closed</strong>: whether the stream is open or closed, for
 #     reading or writing.
-#      see [Open/Closed Streams](rdoc-ref:StringIO@Open-2FClosed+Streams).
+#      see [Open/Closed Streams](rdoc-ref:StringIO@OpenClosed+Streams).
 # *   **BOM**: byte mark order;
-#      see [Byte Order Mark](rdoc-ref:StringIO@BOM+-28Byte+Order+Mark-29).
+#      see [Byte Order Mark](rdoc-ref:StringIO@BOM+Byte+Order+Mark).
 # ## About the Examples
 # Examples on this page assume that StringIO has been required:
 #     require 'stringio'
@@ -120,7 +120,7 @@
 # #### <code>'r+'</code>: Read/Write
 # Mode specified as one of:
 # *   String: <code>'r+'</code>.
-# *   Constant: <code>File::RDRW</code>.
+# *   Constant: <code>File::RDWR</code>.
 # Initial state:
 #     strio = StringIO.new('foobar', 'r+')
 # strio.pos    # => 0         # Beginning-of-stream.
@@ -298,13 +298,15 @@
 # strio.gets   # => "Fourth line\n"
 # strio.pos    # => 36
 #
-# strio = StringIO.new('тест') # Four 2-byte characters.
-# strio.pos = 0 # At first byte of first character.
-# strio.read    # => "тест"
-# strio.pos = 1 # At second byte of first character.
-# strio.read    # => "\x82ест"
-# strio.pos = 2 # At first of second character.
-# strio.read    # => "ест"
+# strio = StringIO.new('こんにちは')  # Five 3-byte characters.
+# strio.pos = 0  # At first byte of first character.
+# strio.read     # => "こんにちは"
+# strio.pos = 1  # At second byte of first character.
+# strio.read     # => "\x81\x93んにちは"
+# strio.pos = 2  # At third byte of first character.
+# strio.read     # => "\x93んにちは"
+# strio.pos = 3  # At first byte of second character.
+# strio.read     # => "んにちは"
 #
 # strio = StringIO.new(TEXT)
 # strio.pos = 15
@@ -403,7 +405,7 @@
 #
 # ### Open/Closed Streams
 # A new stream is open for either reading or writing, and may be open for both;
-# see [Read/Write Mode](rdoc-ref:StringIO@Read-2FWrite+Mode).
+# see [Read/Write Mode](rdoc-ref:StringIO@ReadWrite+Mode).
 # Each of these methods initializes the read/write mode for a new or re-opened
 # stream:
 # *   ::new: returns a new stream.
@@ -818,9 +820,7 @@ class StringIO
   # **Special Record Separators**
   # Like some methods in class `IO`, StringIO.each honors two special record
   # separators;
-  # see [Special Line
-  # Separators](https://docs.ruby-lang.org/en/master/IO.html#class-IO-label-Specia
-  # l+Line+Separator+Values).
+  # see [Special Line Separators](rdoc-ref:IO@Special+Line+Separator+Values).
   #     strio = StringIO.new(TEXT)
   # strio.each_line('') {|line| p line } # Read as paragraphs (separated by blank lines).
   #
@@ -847,8 +847,7 @@ class StringIO
   # "Fourth line"
   # "Fifth line"
   #
-  # With no block given, returns a new
-  # [Enumerator](https://docs.ruby-lang.org/en/master/Enumerator.html).
+  # With no block given, returns a new [Enumerator](rdoc-ref:Enumerator).
   # Related: StringIO.each_byte, StringIO.each_char, StringIO.each_codepoint.
   #
   def each: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> untyped } -> self
@@ -868,10 +867,7 @@ class StringIO
   #     strio.each_byte {|byte| bytes.push(byte) }
   #     strio.eof? # => true
   #     bytes # => [104, 101, 108, 108, 111]
-  #     bytes = []
-  #     strio = StringIO.new('тест')      # Four 2-byte characters.
-  #     strio.each_byte {|byte| bytes.push(byte) }
-  #     bytes # => [209, 130, 208, 181, 209, 129, 209, 130]
+  #
   #     bytes = []
   #     strio = StringIO.new('こんにちは')  # Five 3-byte characters.
   #     strio.each_byte {|byte| bytes.push(byte) }
@@ -911,10 +907,7 @@ class StringIO
   #     strio.each_char {|char| chars.push(char) }
   #     strio.eof? # => true
   #     chars      # => ["h", "e", "l", "l", "o"]
-  #     chars = []
-  #     strio = StringIO.new('тест')
-  #     strio.each_char {|char| chars.push(char) }
-  #     chars      # => ["т", "е", "с", "т"]
+  #
   #     chars = []
   #     strio = StringIO.new('こんにちは')
   #     strio.each_char {|char| chars.push(char) }
@@ -956,10 +949,7 @@ class StringIO
   #     strio.each_codepoint {|codepoint| codepoints.push(codepoint) }
   #     strio.eof? # => true
   #     codepoints # => [104, 101, 108, 108, 111]
-  #     codepoints = []
-  #     strio = StringIO.new('тест')
-  #     strio.each_codepoint {|codepoint| codepoints.push(codepoint) }
-  #     codepoints # => [1090, 1077, 1089, 1090]
+  #
   #     codepoints = []
   #     strio = StringIO.new('こんにちは')
   #     strio.each_codepoint {|codepoint| codepoints.push(codepoint) }
@@ -1058,13 +1048,6 @@ class StringIO
   #
   # Returns a byte, not a character:
   #
-  #     s = 'Привет'
-  #     s.bytes
-  #     # => [208, 159, 209, 128, 208, 184, 208, 178, 208, 181, 209, 130]
-  #     strio = StringIO.new(s)
-  #     strio.getbyte # => 208
-  #     strio.getbyte # => 159
-  #
   #     s = 'こんにちは'
   #     s.bytes
   #     # => [227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175]
@@ -1093,10 +1076,6 @@ class StringIO
   #     strio.getc # => nil
   #
   # Returns characters, not bytes:
-  #
-  #     strio = StringIO.new('Привет')
-  #     strio.getc # => "П"
-  #     strio.getc # => "р"
   #
   #     strio = StringIO.new('こんにちは')
   #     strio.getc # => "こ"
@@ -1143,10 +1122,10 @@ class StringIO
   #     strio.eof? # => true
   #     strio.gets # => nil
   #
-  #     strio = StringIO.new('Привет')  # Six 2-byte characters
+  #     strio = StringIO.new('こんにちは')  # Five 3-byte characters.
   #     strio.pos  # => 0
-  #     strio.gets # => "Привет"
-  #     strio.pos  # => 12
+  #     strio.gets # => "こんにちは"
+  #     strio.pos  # => 15
   #
   # <strong>Argument `sep`</strong>
   #
@@ -1192,18 +1171,17 @@ class StringIO
   #
   # The position need not be at a character boundary:
   #
-  #     strio = StringIO.new('Привет') # Six 2-byte characters.
-  #     strio.pos = 2                  # At beginning of second character.
-  #     strio.gets # => "ривет"
-  #     strio.pos = 3                  # In middle of second character.
-  #     strio.gets # => "\x80ивет"
+  #     strio = StringIO.new('こんにちは')  # Five 3-byte characters.
+  #     strio.pos = 3                     # At beginning of second character.
+  #     strio.gets  # => "んにちは"
+  #     strio.pos = 4                     # Within second character.
+  #     strio.gets  # => "\x82\x93にちは"
   #
   # **Special Record Separators**
   #
   # Like some methods in class IO, method `gets` honors two special record
   # separators; see [Special Line
-  # Separators](https://docs.ruby-lang.org/en/master/IO.html#class-IO-label-Specia
-  # l+Line+Separator+Values):
+  # Separators](rdoc-ref:IO@Special+Line+Separator+Values):
   #
   #     strio = StringIO.new(TEXT)
   #     strio.gets('')  # Read "paragraph" (up to empty line).
@@ -1264,7 +1242,6 @@ class StringIO
   # Returns the number of bytes in the string in `self`:
   #
   #     StringIO.new('hello').size     # => 5  # Five 1-byte characters.
-  #     StringIO.new('тест').size      # => 8  # Four 2-byte characters.
   #     StringIO.new('こんにちは').size # => 15 # Five 3-byte characters.
   #
   alias length size
@@ -1319,9 +1296,89 @@ class StringIO
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
-  #   - strio.putc(obj)    -> obj
+  #   - putc(object) -> object
   # -->
-  # See IO#putc.
+  # Replaces one or more bytes at position `pos` with bytes of the given argument;
+  # advances the position by the count of bytes written; returns the argument.
+  #
+  # StringIO object for 1-byte characters.
+  #
+  #     strio = StringIO.new('foo')
+  #     strio.pos # => 0
+  #
+  # With 1-byte argument, replaces one byte:
+  #
+  #     strio.putc('b')
+  #     strio.string    # => "boo"
+  #     strio.pos       # => 1
+  #     strio.putc('a') # => "a"
+  #     strio.string    # => "bao"
+  #     strio.pos       # => 2
+  #     strio.putc('r') # => "r"
+  #     strio.string    # => "bar"
+  #     strio.pos       # => 3
+  #     strio.putc('n') # => "n"
+  #     strio.string    # => "barn"
+  #     strio.pos       # => 4
+  #
+  # Fills with null characters if necessary:
+  #
+  #     strio.pos = 6
+  #     strio.putc('x') # => "x"
+  #     strio.string    # => "barn\u0000\u0000x"
+  #     strio.pos       # => 7
+  #
+  # With integer argument, replaces one byte with the low-order byte of the
+  # integer:
+  #
+  #     strio = StringIO.new('foo')
+  #     strio.putc(70)
+  #     strio.string # => "Foo"
+  #     strio.putc(79)
+  #     strio.string # => "FOo"
+  #     strio.putc(79 + 1024)
+  #     strio.string # => "FOO"
+  #
+  # StringIO object for Multi-byte characters:
+  #
+  #     greek = 'αβγδε' # Five 2-byte characters.
+  #     strio = StringIO.new(greek)
+  #     strio.string# => "αβγδε"
+  #     strio.string.b        # => "\xCE\xB1\xCE\xB2\xCE\xB3\xCE\xB4\xCE\xB5"
+  #     strio.string.bytesize # => 10
+  #     strio.string.chars    # => ["α", "β", "γ", "δ", "ε"]
+  #     strio.string.size     # => 5
+  #
+  # With 1-byte argument, replaces one byte of the string:
+  #
+  #     strio.putc(' ')       # 1-byte ascii space.
+  #     strio.pos             # => 1
+  #     strio.string          # => " \xB1βγδε"
+  #     strio.string.b        # => " \xB1\xCE\xB2\xCE\xB3\xCE\xB4\xCE\xB5"
+  #     strio.string.bytesize # => 10
+  #     strio.string.chars    # => [" ", "\xB1", "β", "γ", "δ", "ε"]
+  #     strio.string.size     # => 6
+  #
+  #     strio.putc(' ')
+  #     strio.pos             # => 2
+  #     strio.string          # => "  βγδε"
+  #     strio.string.b        # => "  \xCE\xB2\xCE\xB3\xCE\xB4\xCE\xB5"
+  #     strio.string.bytesize # => 10
+  #     strio.string.chars    # => [" ", " ", "β", "γ", "δ", "ε"]
+  #     strio.string.size     # => 6
+  #
+  # With 2-byte argument, replaces two bytes of the string:
+  #
+  #     strio.rewind
+  #     strio.putc('α')
+  #     strio.pos             # => 2
+  #     strio.string          # => "αβγδε"
+  #     strio.string.b        # => "\xCE\xB1\xCE\xB2\xCE\xB3\xCE\xB4\xCE\xB5"
+  #     strio.string.bytesize # => 10
+  #     strio.string.chars    # => ["α", "β", "γ", "δ", "ε"]
+  #     strio.string.size     # => 5
+  #
+  # Related: #getc, #ungetc.
   #
   def putc: (real) -> real
           | (String) -> String
@@ -1330,18 +1387,156 @@ class StringIO
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
-  #   - strio.read([length [, outbuf]])    -> string, outbuf, or nil
+  #   - read(maxlen = nil, out_string = nil) → new_string, out_string, or nil
   # -->
-  # See IO#read.
+  # Reads and returns a string containing bytes read from the stream, beginning at
+  # the current position; advances the position by the count of bytes read.
+  #
+  # With no arguments given, reads all remaining bytes in the stream; returns a
+  # new string containing bytes read:
+  #
+  #     strio = StringIO.new('Hello') # Five 1-byte characters.
+  #     strio.read                    # => "Hello"
+  #     strio.pos                     # => 5
+  #     strio.read                    # => ""
+  #     StringIO.new('').read         # => ""
+  #
+  # With non-negative argument `maxlen` given, reads `maxlen` bytes as available;
+  # returns a new string containing the bytes read, or `nil` if none:
+  #
+  #     strio.rewind
+  #     strio.read(3) # => "Hel"
+  #     strio.read(3) # => "lo"
+  #     strio.read(3) # => nil
+  #
+  #     russian = 'Привет' # Six 2-byte characters.
+  #     russian.b
+  #     # => "\xD0\x9F\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82"
+  #     strio = StringIO.new(russian)
+  #     strio.read(6) # => "\xD0\x9F\xD1\x80\xD0\xB8"
+  #     strio.read(6) # => "\xD0\xB2\xD0\xB5\xD1\x82"
+  #     strio.read(6) # => nil
+  #
+  #     japanese = 'こんにちは'
+  #     japanese.b
+  #     # => "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"
+  #     strio = StringIO.new(japanese)
+  #     strio.read(9) # => "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB"
+  #     strio.read(9) # => "\xE3\x81\xA1\xE3\x81\xAF"
+  #     strio.read(9) # => nil
+  #
+  # With argument `max_len` as `nil` and string argument `out_string` given, reads
+  # the remaining bytes in the stream; clears `out_string` and writes the bytes
+  # into it; returns `out_string`:
+  #
+  #     out_string = 'Will be overwritten'
+  #     strio = StringIO.new('Hello')
+  #     strio.read(nil, out_string) # => "Hello"
+  #     strio.read(nil, out_string) # => ""
+  #
+  # With non-negative argument `maxlen` and string argument `out_string` given,
+  # reads the +maxlen bytes from the stream, as availble; clears `out_string` and
+  # writes the bytes into it; returns `out_string` if any bytes were read, or
+  # `nil` if none:
+  #
+  #     out_string = 'Will be overwritten'
+  #     strio = StringIO.new('Hello')
+  #     strio.read(3, out_string) # => "Hel"
+  #     strio.read(3, out_string) # => "lo"
+  #     strio.read(3, out_string) # => nil
+  #
+  #     out_string = 'Will be overwritten'
+  #     strio = StringIO.new(russian)
+  #     strio.read(6, out_string) # => "При"
+  #     strio.read(6, out_string) # => "вет"
+  #     strio.read(6, out_string) # => nil
+  #     strio.rewind
+  #     russian.b
+  #     # => "\xD0\x9F\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82"
+  #     strio.read(3)             # => "\xD0\x9F\xD1"
+  #     strio.read(3)             # => "\x80\xD0\xB8"
+  #
+  #     out_string = 'Will be overwritten'
+  #     strio = StringIO.new(japanese)
+  #     strio.read(9, out_string) # => "こんに"
+  #     strio.read(9, out_string) # => "ちは"
+  #     strio.read(9, out_string) # => nil
+  #     strio.rewind
+  #     japanese.b
+  #     # => "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"
+  #     strio.read(4)             # => "\xE3\x81\x93\xE3"
+  #     strio.read(4)             # => "\x82\x93\xE3\x81"
+  #
+  # Related: #gets, #readlines.
   #
   def read: (?int? length, ?string? outbuf) -> String?
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
-  #   - pread(maxlen, offset)             -> string
-  #   - pread(maxlen, offset, out_string) -> string
+  #   - pread(maxlen, offset, out_string = nil) -> new_string or out_string
   # -->
-  # See IO#pread.
+  # **Note**: Method `pread` is different from other reading methods in that it
+  # does not modify `self` in any way; thus, multiple threads may read safely from
+  # the same stream.
+  #
+  # Reads up to `maxlen` bytes from the stream, beginning at 0-based byte offset
+  # `offset`; returns a string containing the read bytes.
+  #
+  # The returned string:
+  #
+  # *   Contains `maxlen` bytes from the stream, if available; otherwise contains
+  #     all available bytes.
+  # *   Has encoding <code>Encoding::ASCII_8BIT</code>.
+  #
+  # With only arguments `maxlen` and `offset` given, returns a new string:
+  #
+  #     english = 'Hello'  # Five 1-byte characters.
+  #     strio = StringIO.new(english)
+  #     strio.pread(3, 0)  # => "Hel"
+  #     strio.pread(3, 2)  # => "llo"
+  #     strio.pread(0, 0)  # => ""
+  #     strio.pread(50, 0) # => "Hello"
+  #     strio.pread(50, 2) # => "llo"
+  #     strio.pread(50, 4) # => "o"
+  #     strio.pread(0, 0).encoding
+  #     # => #<Encoding:BINARY (ASCII-8BIT)>
+  #
+  #     russian = 'Привет' # Six 2-byte characters.
+  #     strio = StringIO.new(russian)
+  #     strio.pread(50, 0) # All 12 bytes.
+  #     # => "\xD0\x9F\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82"
+  #     strio.pread(3, 0)  # => "\xD0\x9F\xD1"
+  #     strio.pread(3, 3)  # => "\x80\xD0\xB8"
+  #     strio.pread(0, 0).encoding
+  #     # => #<Encoding:BINARY (ASCII-8BIT)>
+  #
+  #     japanese = 'こんにちは' # Five 3-byte characters.
+  #     strio = StringIO.new(japanese)
+  #     strio.pread(50, 0)    # All 15 bytes.
+  #     # => "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"
+  #     strio.pread(6, 0)     # => "\xE3\x81\x93\xE3\x82\x93"
+  #     strio.pread(1, 2)     # => "\x93"
+  #     strio.pread(0, 0).encoding
+  #     # => #<Encoding:BINARY (ASCII-8BIT)>
+  #
+  # Raises an exception if `offset` is out-of-range:
+  #
+  #     strio = StringIO.new(english)
+  #     strio.pread(5, 50) # Raises EOFError: end of file reached
+  #
+  # With string argument `out_string` given:
+  #
+  # *   Reads as above.
+  # *   Overwrites the content of `out_string` with the read bytes.
+  #
+  # Examples:
+  #
+  #     out_string = 'Will be overwritten'
+  #     out_string.encoding                # => #<Encoding:UTF-8>
+  #     result = StringIO.new(english).pread(50, 0, out_string)
+  #     result.__id__ == out_string.__id__ # => true
+  #     out_string                         # => "Hello"
+  #     out_string.encoding                # => #<Encoding:BINARY (ASCII-8BIT)>
   #
   def pread: (Integer maxlen, Integer offset, ?String? outbuf) -> String
 
@@ -1484,7 +1679,6 @@ class StringIO
   # Returns the number of bytes in the string in `self`:
   #
   #     StringIO.new('hello').size     # => 5  # Five 1-byte characters.
-  #     StringIO.new('тест').size      # => 8  # Four 2-byte characters.
   #     StringIO.new('こんにちは').size # => 15 # Five 3-byte characters.
   #
   def size: () -> Integer
@@ -1678,9 +1872,7 @@ class StringIO
   # **Special Record Separators**
   # Like some methods in class `IO`, StringIO.each honors two special record
   # separators;
-  # see [Special Line
-  # Separators](https://docs.ruby-lang.org/en/master/IO.html#class-IO-label-Specia
-  # l+Line+Separator+Values).
+  # see [Special Line Separators](rdoc-ref:IO@Special+Line+Separator+Values).
   #     strio = StringIO.new(TEXT)
   # strio.each_line('') {|line| p line } # Read as paragraphs (separated by blank lines).
   #
@@ -1707,8 +1899,7 @@ class StringIO
   # "Fourth line"
   # "Fifth line"
   #
-  # With no block given, returns a new
-  # [Enumerator](https://docs.ruby-lang.org/en/master/Enumerator.html).
+  # With no block given, returns a new [Enumerator](rdoc-ref:Enumerator).
   # Related: StringIO.each_byte, StringIO.each_char, StringIO.each_codepoint.
   #
   def each_line: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> untyped } -> self

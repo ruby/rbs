@@ -88,8 +88,8 @@ module RBS
     #
     # First, what's elsewhere. Class `ENV`:
     #
-    # *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-    # *   Extends [module Enumerable](rdoc-ref:Enumerable@What-27s+Here),
+    # *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+    # *   Extends [module Enumerable](rdoc-ref:Enumerable@Whats+Here),
     #
     # Here, class `ENV` provides methods that are useful for:
     #
@@ -127,7 +127,7 @@ module RBS
     # *   ::delete_if: Deletes entries selected by the block.
     # *   ::keep_if: Deletes entries not selected by the block.
     # *   ::reject!: Similar to #delete_if, but returns `nil` if no change was made.
-    # *   ::select!, ::filter!: Deletes entries selected by the block.
+    # *   ::select!, ::filter!: Deletes entries not selected by the block.
     # *   ::shift: Removes and returns the first entry.
     #
     # #### Methods for Iterating
@@ -143,6 +143,8 @@ module RBS
     # *   ::clone: Raises an exception.
     # *   ::except: Returns a hash of all name/value pairs except those given.
     # *   ::fetch: Returns the value for the given name.
+    # *   ::fetch_values: Returns array containing the values associated with given
+    #     names.
     # *   ::inspect: Returns the contents of `ENV` as a string.
     # *   ::invert: Returns a hash whose keys are the `ENV` values, and whose values
     #     are the corresponding `ENV` names.
@@ -431,23 +433,18 @@ module RBS
 
       # <!--
       #   rdoc-file=hash.c
-      #   - ENV.delete_if { |name, value| block } -> ENV
+      #   - ENV.delete_if {|name, value| ... }    -> ENV
       #   - ENV.delete_if                         -> an_enumerator
       # -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # deleting each environment variable for which the block returns a truthy value,
-      # and returning ENV (regardless of whether any deletions):
+      # Calls the block with each environment variable name and value, deleting each
+      # environment variable for which the block returns a truthy value, and returning
+      # ENV (regardless of whether any deletions):
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.delete_if { |name, value| name.start_with?('b') } # => ENV
       #     ENV # => {"foo"=>"0"}
       #     ENV.delete_if { |name, value| name.start_with?('b') } # => ENV
       #
-      # Returns an Enumerator if no block given:
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.delete_if # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:delete_if!>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"foo"=>"0"}
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.delete_if}
       def delete_if: () -> ::Enumerator[[ String, String ], self]
@@ -455,21 +452,17 @@ module RBS
 
       # <!--
       #   rdoc-file=hash.c
-      #   - ENV.keep_if { |name, value| block } -> ENV
+      #   - ENV.keep_if {|name, value| ... }    -> ENV
       #   - ENV.keep_if                         -> an_enumerator
       # -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # deleting each environment variable for which the block returns `false` or
-      # `nil`, and returning ENV:
+      # Calls the block with each environment variable name and value, deleting each
+      # environment variable for which the block returns `false` or `nil`, and
+      # returning ENV:
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.keep_if { |name, value| name.start_with?('b') } # => ENV
       #     ENV # => {"bar"=>"1", "baz"=>"2"}
       #
-      # Returns an Enumerator if no block given:
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.keep_if # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:keep_if>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"bar"=>"1", "baz"=>"2"}
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.keep_if}
       def keep_if: () -> ::Enumerator[[ String, String ], self]
@@ -518,19 +511,18 @@ module RBS
 
       # <!--
       #   rdoc-file=hash.c
-      #   - ENV.reject { |name, value| block } -> hash of name/value pairs
-      #   - ENV.reject                         -> an_enumerator
+      #   - ENV.reject {|name, value| ... } -> hash
+      #   - ENV.reject                      -> new_enumerator
       # -->
-      # Yields each environment variable name and its value as a 2-element Array.
-      # Returns a Hash whose items are determined by the block. When the block returns
-      # a truthy value, the name/value pair is added to the return Hash; otherwise the
-      # pair is ignored:
+      # Calls the block with each environment variable name and value. Returns a Hash
+      # whose items are determined by the block. When the block returns a truthy
+      # value, the name/value pair is ignored; otherwise the pair is added to the
+      # return Hash:
+      #
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.reject { |name, value| name.start_with?('b') } # => {"foo"=>"0"}
       #
-      # Returns an Enumerator if no block given:
-      #     e = ENV.reject
-      #     e.each { |name, value| name.start_with?('b') } # => {"foo"=>"0"}
+      # Returns a new Enumerator if no block is given.
       #
       %a{annotate:rdoc:copy:ENV.reject}
       def reject: () -> ::Enumerator[[ String, String ], self]
@@ -543,9 +535,9 @@ module RBS
       # -->
       # Similar to ENV.delete_if, but returns `nil` if no changes were made.
       #
-      # Yields each environment variable name and its value as a 2-element Array,
-      # deleting each environment variable for which the block returns a truthy value,
-      # and returning ENV (if any deletions) or `nil` (if not):
+      # Calls the block with each environment variable name and value, deleting each
+      # environment variable for which the block returns a truthy value, and returning
+      # ENV (if any deletions) or `nil` (if not):
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.reject! { |name, value| name.start_with?('b') } # => ENV
       #     ENV # => {"foo"=>"0"}
@@ -564,55 +556,45 @@ module RBS
 
       # <!--
       #   rdoc-file=hash.c
-      #   - ENV.select { |name, value| block } -> hash of name/value pairs
+      #   - ENV.select {|name, value| ... }    -> hash of name/value pairs
       #   - ENV.select                         -> an_enumerator
-      #   - ENV.filter { |name, value| block } -> hash of name/value pairs
+      #   - ENV.filter {|name, value| ... }    -> hash of name/value pairs
       #   - ENV.filter                         -> an_enumerator
       # -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # returning a Hash of the names and values for which the block returns a truthy
-      # value:
+      # Calls the block with each environment variable name and value, returning a
+      # Hash of the names and values for which the block returns a truthy value:
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.select { |name, value| name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
       #     ENV.filter { |name, value| name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
       #
-      # Returns an Enumerator if no block given:
-      #     e = ENV.select # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:select>
-      #     e.each { |name, value | name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
-      #     e = ENV.filter # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:filter>
-      #     e.each { |name, value | name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.select}
       def select: () -> ::Enumerator[[ String, String ], ::Hash[String, String]]
                 | () { (String name, String value) -> boolish } -> ::Hash[String, String]
 
       # <!-- rdoc-file=hash.c -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # returning a Hash of the names and values for which the block returns a truthy
-      # value:
+      # Calls the block with each environment variable name and value, returning a
+      # Hash of the names and values for which the block returns a truthy value:
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.select { |name, value| name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
       #     ENV.filter { |name, value| name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
       #
-      # Returns an Enumerator if no block given:
-      #     e = ENV.select # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:select>
-      #     e.each { |name, value | name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
-      #     e = ENV.filter # => #<Enumerator: {"bar"=>"1", "baz"=>"2", "foo"=>"0"}:filter>
-      #     e.each { |name, value | name.start_with?('b') } # => {"bar"=>"1", "baz"=>"2"}
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.filter}
       alias filter select
 
       # <!--
       #   rdoc-file=hash.c
-      #   - ENV.select! { |name, value| block } -> ENV or nil
+      #   - ENV.select! {|name, value| ... }    -> ENV or nil
       #   - ENV.select!                         -> an_enumerator
-      #   - ENV.filter! { |name, value| block } -> ENV or nil
+      #   - ENV.filter! {|name, value| ... }    -> ENV or nil
       #   - ENV.filter!                         -> an_enumerator
       # -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # deleting each entry for which the block returns `false` or `nil`, and
-      # returning ENV if any deletions made, or `nil` otherwise:
+      # Calls the block with each environment variable name and value, deleting each
+      # entry for which the block returns `false` or `nil`, and returning ENV if any
+      # deletions made, or `nil` otherwise:
       #
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.select! { |name, value| name.start_with?('b') } # => ENV
@@ -624,28 +606,16 @@ module RBS
       #     ENV # => {"bar"=>"1", "baz"=>"2"}
       #     ENV.filter! { |name, value| true } # => nil
       #
-      # Returns an Enumerator if no block given:
-      #
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.select! # => #<Enumerator: {"bar"=>"1", "baz"=>"2"}:select!>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"bar"=>"1", "baz"=>"2"}
-      #     e.each { |name, value| true } # => nil
-      #
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.filter! # => #<Enumerator: {"bar"=>"1", "baz"=>"2"}:filter!>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"bar"=>"1", "baz"=>"2"}
-      #     e.each { |name, value| true } # => nil
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.select!}
       def select!: () -> ::Enumerator[[ String, String ], self?]
                  | () { (String name, String value) -> boolish } -> self?
 
       # <!-- rdoc-file=hash.c -->
-      # Yields each environment variable name and its value as a 2-element Array,
-      # deleting each entry for which the block returns `false` or `nil`, and
-      # returning ENV if any deletions made, or `nil` otherwise:
+      # Calls the block with each environment variable name and value, deleting each
+      # entry for which the block returns `false` or `nil`, and returning ENV if any
+      # deletions made, or `nil` otherwise:
       #
       #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
       #     ENV.select! { |name, value| name.start_with?('b') } # => ENV
@@ -657,19 +627,7 @@ module RBS
       #     ENV # => {"bar"=>"1", "baz"=>"2"}
       #     ENV.filter! { |name, value| true } # => nil
       #
-      # Returns an Enumerator if no block given:
-      #
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.select! # => #<Enumerator: {"bar"=>"1", "baz"=>"2"}:select!>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"bar"=>"1", "baz"=>"2"}
-      #     e.each { |name, value| true } # => nil
-      #
-      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
-      #     e = ENV.filter! # => #<Enumerator: {"bar"=>"1", "baz"=>"2"}:filter!>
-      #     e.each { |name, value| name.start_with?('b') } # => ENV
-      #     ENV # => {"bar"=>"1", "baz"=>"2"}
-      #     e.each { |name, value| true } # => nil
+      # With no block given, returns a new Enumerator.
       #
       %a{annotate:rdoc:copy:ENV.filter!}
       alias filter! select!

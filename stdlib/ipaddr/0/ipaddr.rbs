@@ -275,7 +275,7 @@ class IPAddr
   #   rdoc-file=lib/ipaddr.rb
   #   - link_local?()
   # -->
-  # Returns true if the ipaddr is a link-local address.  IPv4 addresses in
+  # Returns true if the ipaddr is a link-local unicast address.  IPv4 addresses in
   # 169.254.0.0/16 reserved by RFC 3927 and link-local IPv6 Unicast Addresses in
   # fe80::/10 reserved by RFC 4291 are considered link-local. Link-local IPv4
   # addresses in the IPv4-mapped IPv6 address range are also considered

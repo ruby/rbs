@@ -287,18 +287,18 @@ class UnboundMethod
 
   # <!--
   #   rdoc-file=proc.c
-  #   - meth.source_location  -> [String, Integer, Integer, Integer, Integer]
+  #   - source_location -> location
   # -->
-  # Returns the location where the method was defined. The returned Array
-  # contains:
-  #     (1) the Ruby source filename
-  #     (2) the line number where the definition starts
-  #     (3) the column number where the definition starts
-  #     (4) the line number where the definition ends
-  #     (5) the column number where the definitions ends
+  # Returns a two-element array containing the Ruby source filename as a string
+  # and the line number integer where `self` is defined:
   #
-  # This method will return `nil` if the method was not defined in Ruby (i.e.
-  # native).
+  #     def greeting = "hello"
+  #     method(:greeting).source_location # => ["test.rb", 1]
+  #
+  # Returns nil if `self` is not a method defined in Ruby (i.e. defined using
+  # native code):
+  #
+  #     Kernel.method(:puts).source_location # => nil
   #
   def source_location: () -> [String, Integer]?
 
