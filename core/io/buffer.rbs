@@ -374,6 +374,22 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
+    #   - bit_count([offset, [length]]) -> integer
+    # -->
+    # Returns the number of set bits (1s) in the buffer, also known as the Hamming
+    # weight or population count. An optional `offset` and `length` can be provided
+    # to count bits in a subrange of the buffer.
+    #
+    #     IO::Buffer.for("\xFF\x00\x0F").bit_count
+    #     # => 12
+    #
+    #     IO::Buffer.for("\xFF\x00\x0F").bit_count(1, 2)
+    #     # => 4
+    #
+    def bit_count: (?Integer offset, ?Integer length) -> Integer
+
+    # <!--
+    #   rdoc-file=io_buffer.c
     #   - clear(value = 0, [offset, [length]]) -> self
     # -->
     # Fill buffer with `value`, starting with `offset` and going for `length` bytes.

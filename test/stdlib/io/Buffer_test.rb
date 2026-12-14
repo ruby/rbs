@@ -144,6 +144,23 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
+  def test_bit_count
+    buf = IO::Buffer.for("\xFF\x00\x0F")
+
+    assert_send_type(
+      "() -> Integer",
+      buf, :bit_count
+    )
+    assert_send_type(
+      "(Integer) -> Integer",
+      buf, :bit_count, 1
+    )
+    assert_send_type(
+      "(Integer, Integer) -> Integer",
+      buf, :bit_count, 1, 2
+    )
+  end
+
   def test_clear
     buf = IO::Buffer.new
 
