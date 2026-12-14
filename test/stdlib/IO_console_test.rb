@@ -133,6 +133,15 @@ class IOConsoleModeTest < Test::Unit::TestCase
     }
   end
 
+  def test_echo?
+    omit "IO::Console::Mode#echo? is not available" unless defined?(IO::Console::Mode) && IO::Console::Mode.method_defined?(:echo?)
+
+    mode { |mode|
+      assert_send_type "() -> bool",
+                       mode, :echo?
+    }
+  end
+
   def test_echo=
     omit "IO::Console::Mode#echo= is not available" unless defined?(IO::Console::Mode) && IO::Console::Mode.method_defined?(:echo=)
 
