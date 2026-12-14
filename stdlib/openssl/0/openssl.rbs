@@ -10458,6 +10458,10 @@ module OpenSSL
       #
       def syswrite: (String data) -> Integer
 
+      def timeout: () -> IO::io_timeout
+
+      def timeout=: (IO::io_timeout value) -> IO::io_timeout
+
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - ssl.tmp_key => PKey or nil
@@ -10746,10 +10750,6 @@ module OpenSSL
       # -->
       #
       def setsockopt: (untyped level, untyped optname, untyped optval) -> untyped
-
-      def timeout: () -> IO::io_timeout
-
-      def timeout=: (IO::io_timeout value) -> IO::io_timeout
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
