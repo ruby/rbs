@@ -10489,13 +10489,6 @@ module OpenSSL
       private
 
       # <!--
-      #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
-      #   - client_cert_cb()
-      # -->
-      #
-      def client_cert_cb: () -> untyped
-
-      # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - SSLSocket.new(io) => aSSLSocket
       #   - SSLSocket.new(io, ctx) => aSSLSocket
@@ -10534,20 +10527,6 @@ module OpenSSL
       # Future versions may require *io* to respond to more methods of IO.
       #
       def initialize: (*untyped) -> void
-
-      # <!--
-      #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
-      #   - session_get_cb()
-      # -->
-      #
-      def session_get_cb: () -> untyped
-
-      # <!--
-      #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
-      #   - session_new_cb()
-      # -->
-      #
-      def session_new_cb: () -> untyped
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
