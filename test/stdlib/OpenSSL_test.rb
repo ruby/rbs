@@ -582,6 +582,14 @@ class OpenSSLDigestTest < Test::Unit::TestCase
       digest, :reset
   end
 
+  def test_squeeze
+    omit "OpenSSL::Digest#squeeze is not available" unless OpenSSL::Digest.method_defined?(:squeeze)
+    omit "OpenSSL::Digest#squeeze requires OpenSSL 3.3" unless OpenSSL::TestUtils.openssl?(3, 3, 0)
+
+    assert_send_type "(Integer) -> String",
+      OpenSSL::Digest.new("SHAKE256"), :squeeze, 32
+  end
+
   def test_update
     assert_send_type "(String) -> OpenSSL::Digest",
       digest, :update, "cde"

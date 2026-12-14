@@ -3491,6 +3491,24 @@ module OpenSSL
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_digest.c
+    #   - digest.squeeze(length) -> string
+    # -->
+    # Returns the next *length* bytes of output from the extendable-output function
+    # (XOF). This method can be called repeatedly to obtain successive bytes.
+    #
+    # Unlike #digest, this method changes the state of the digest instance: once it
+    # has been called, #update and #<< can no longer be used.
+    #
+    # To compute the output for a message prefix without changing the state of the
+    # original digest instance, use #dup to create a copy.
+    #
+    # See also the man page EVP_DigestSqueeze(3). This method is compatible with
+    # OpenSSL 3.3 or later.
+    #
+    def squeeze: (Integer length) -> String
+
+    # <!--
+    #   rdoc-file=ext/openssl/ossl_digest.c
     #   - digest.update(string) -> aString
     # -->
     # Not every message digest can be computed in one single pass. If a message
