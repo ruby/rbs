@@ -1606,6 +1606,19 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_min_version=
+    omit "OpenSSL::SSL::SSLSocket#min_version= is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:min_version=)
+
+    unix_pair do |ssl|
+      assert_send_type "(Integer) -> Integer",
+        ssl, :min_version=, OpenSSL::SSL::TLS1_2_VERSION
+      assert_send_type "(Symbol) -> Symbol",
+        ssl, :min_version=, :TLS1_2
+      assert_send_type "(nil) -> nil",
+        ssl, :min_version=, nil
+    end
+  end
+
   def test_peer_sigalg
     omit "OpenSSL::SSL::SSLSocket#peer_sigalg is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:peer_sigalg)
 
