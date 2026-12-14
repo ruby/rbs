@@ -95,6 +95,19 @@ class RactorSingletonTest < Test::Unit::TestCase
       "(::Ractor, ::Ractor) -> ::Array[untyped]",
       Ractor, :select, *rs
     )
+
+    if_ruby("4.1"..) do
+      port = Ractor::Port.new
+      port << 1
+      assert_send_type(
+        "(::Ractor::Port[untyped]) -> [::Ractor::Port[untyped], ::Integer]",
+        Ractor, :select, port
+      )
+      assert_send_type(
+        "(::Ractor::Port[untyped], timeout: ::Integer) -> nil",
+        Ractor, :select, port, timeout: 0
+      )
+    end
   end
 
   def test_shareable?

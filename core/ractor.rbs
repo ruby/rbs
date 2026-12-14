@@ -415,7 +415,8 @@ class Ractor
   #       values << val
   #     end
   #
-  def self.select: (?) -> Array[untyped]
+  def self.select: (*Ractor | Port[untyped] ports) -> [Ractor | Port[untyped], untyped]
+                 | (*Ractor | Port[untyped] ports, timeout: Time::_Timeout?) -> [Ractor | Port[untyped], untyped]?
 
   # <!--
   #   rdoc-file=ractor.rb
