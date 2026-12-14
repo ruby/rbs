@@ -865,6 +865,28 @@ class Enumerator::Lazy[out E, out R = void] < Enumerator[E, R]
 
   # <!--
   #   rdoc-file=enumerator.c
+  #   - lazy.tap_each { |item| ... } -> lazy_enumerator
+  # -->
+  # Passes each element through to the block for side effects only, without
+  # modifying the element or affecting the enumeration. Returns a new lazy
+  # enumerator.
+  #
+  # This is useful for debugging or logging inside lazy chains, without breaking
+  # laziness or misusing `map`.
+  #
+  #     (1..).lazy
+  #           .tap_each { |x| puts "got #{x}" }
+  #           .select(&:even?)
+  #           .first(3)
+  #     # prints: got 1, got 2, ..., got 6
+  #     # returns: [2, 4, 6]
+  #
+  # Similar in intent to Java's Stream#peek.
+  #
+  def tap_each: () { (E item) -> void } -> Enumerator::Lazy[E]
+
+  # <!--
+  #   rdoc-file=enumerator.c
   #   - lazy.uniq                  -> lazy_enumerator
   #   - lazy.uniq { |item| block } -> lazy_enumerator
   # -->

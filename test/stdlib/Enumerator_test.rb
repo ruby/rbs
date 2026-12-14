@@ -284,6 +284,13 @@ class EnumeratorLazyInstanceTest < Test::Unit::TestCase
                      (1..3).lazy, :take_while do |i| i.odd? end
   end
 
+  def test_tap_each
+    if_ruby("4.1"..) do
+      assert_send_type "() { (Integer) -> String } -> Enumerator::Lazy[Integer]",
+                       (1..3).lazy, :tap_each do |i| i.to_s end
+    end
+  end
+
   def test_uniq
     assert_send_type "() -> Enumerator::Lazy[Integer]",
                      (1..3).lazy, :uniq
