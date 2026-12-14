@@ -175,6 +175,20 @@ class DirSingletonTest < Test::Unit::TestCase
                        Dir, :mkdir, File.join(path, "foo")
       assert_send_type "(::String, ::Integer) -> ::Integer",
                        Dir, :mkdir, File.join(path, "bar"), 0700
+
+      if_ruby("4.1"..) do
+        assert_send_type "(::String, nil) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "baz"), nil
+        count = 0
+        with_int(0700) do |perm|
+          assert_send_type "(::String, perm: int) -> ::Integer",
+                           Dir, :mkdir, File.join(path, "qux#{count += 1}"), perm: perm
+        end
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+      end
     end
   end
 

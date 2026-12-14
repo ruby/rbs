@@ -544,7 +544,7 @@ class Dir
   # See [File Permissions](rdoc-ref:File@File+Permissions). Argument `permissions`
   # is ignored on Windows.
   #
-  def self.mkdir: (path dirname, ?int permissions) -> 0
+  def self.mkdir: (path dirname, ?int? permissions, ?perm: int?, ?parents: bool) -> 0
 
   # <!--
   #   rdoc-file=dir.rb
