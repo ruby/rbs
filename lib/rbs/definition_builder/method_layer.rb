@@ -874,10 +874,21 @@ module RBS
 
       def build_new_methods
         new_method = @methods[:new] or return
-        new_method.defs.all? {|d| d.defined_in == BuiltinNames::Class.name } or return
+        new_method.defs.all? {|d| d.defined_in == BuiltinNames::Class.name && !singleton_member?(d.member) } or return
         initialize = @instance_methods[:initialize] or return
 
         [new_method, build_typed_new(new_method, initialize)]
+      end
+
+      # Returns true if the member defines a singleton method, like `def self.new` in `::Class`
+      #
+      def singleton_member?(member)
+        case member
+        when AST::Members::MethodDefinition, AST::Members::AttrReader, AST::Members::AttrWriter, AST::Members::AttrAccessor, AST::Ruby::Members::DefMember
+          member.kind != :instance
+        else
+          false
+        end
       end
 
       def build_typed_new(new_method, initialize)
