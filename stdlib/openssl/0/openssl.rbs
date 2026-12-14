@@ -11698,6 +11698,24 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509crl.c
+      #   - crl.by_serial(serial) -> OpenSSL::X509::Revoked or nil
+      # -->
+      # Looks up the certificate *serial* (an Integer or OpenSSL::BN) in the CRL and
+      # returns the matching OpenSSL::X509::Revoked entry, or `nil` if that serial is
+      # not listed.
+      #
+      # Unlike iterating over #revoked, this does not instantiate the entire
+      # revocation list: it performs a sorted lookup (wrapping the OpenSSL function
+      # `X509_CRL_get0_by_serial`), which is significantly faster and uses far less
+      # memory for large CRLs.
+      #
+      #     crl.by_serial(cert.serial)        #=> #<OpenSSL::X509::Revoked> or nil
+      #     crl.by_serial(cert.serial)&.time  #=> revocation time, if revoked
+      #
+      def by_serial: (Integer | BN serial) -> Revoked?
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_x509crl.c
       #   - extensions()
       # -->
       # Gets X509v3 extensions as array of X509Ext objects
