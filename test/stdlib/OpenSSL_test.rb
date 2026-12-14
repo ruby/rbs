@@ -130,6 +130,17 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
     assert_send_type "() -> Integer",
                      OpenSSLBufferingTestIO.new, :readbyte
   end
+
+  def test_ungetbyte
+    omit "OpenSSL::Buffering#ungetbyte is not available" unless OpenSSL::Buffering.method_defined?(:ungetbyte)
+
+    assert_send_type "(Integer) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetbyte, 97
+    assert_send_type "(String) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetbyte, "a"
+    assert_send_type "(ToStr) -> nil",
+                     OpenSSLBufferingTestIO.new, :ungetbyte, ToStr.new("a")
+  end
 end
 
 class OpenSSLSingletonTest < Test::Unit::TestCase
