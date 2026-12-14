@@ -341,6 +341,25 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bit_count
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Integer',
+                        "\xAA", :bit_count
+      assert_send_type  '(lsb_first: bool) -> Integer',
+                        "\xAA", :bit_count, lsb_first: true
+      with_int(0) do |offset|
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xAA", :bit_count, offset, length
+          assert_send_type  '(int, int, lsb_first: bool) -> Integer',
+                            "\xAA", :bit_count, offset, length, lsb_first: false
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> Integer',
+                        "\xAA", :bit_count, 0..3
+    end
+  end
+
   def test_bit_flip
     if_ruby("4.1"..) do
       with_int(1) do |offset|
