@@ -330,6 +330,31 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
+    #   - advance(amount) -> self
+    # -->
+    # Advances the beginning of a non-owning buffer view by `amount` bytes, reducing
+    # its size by the same amount. The backing memory is not moved or modified. The
+    # buffer must refer to memory managed elsewhere or be a slice; a buffer which
+    # owns its allocation cannot be advanced.
+    #
+    # The source and allocation lock count are unchanged. Advancing is allowed while
+    # the bytes are read-only or the allocation is locked, because it only changes
+    # the view. If `amount` equals the current size, the buffer becomes an empty
+    # view at its previous end.
+    #
+    # Raises ArgumentError if `amount` is negative or exceeds the current size,
+    # IO::Buffer::InvalidatedError if the view is invalid, or
+    # IO::Buffer::AccessError if the buffer owns its allocation. A frozen buffer
+    # cannot be advanced.
+    #
+    #     buffer = IO::Buffer.for("test")
+    #     buffer.advance(1)
+    #     buffer.get_string # => "est"
+    #
+    def advance: (Integer amount) -> self
+
+    # <!--
+    #   rdoc-file=io_buffer.c
     #   - source.and!(mask) -> io_buffer
     # -->
     # Modify the source buffer in place by applying the binary AND operation to the

@@ -133,6 +133,17 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
+  def test_advance
+    assert_send_type(
+      "(Integer) -> IO::Buffer::Storage",
+      IO::Buffer.for("test"), :advance, 1
+    )
+    assert_send_type(
+      "(Integer) -> IO::Buffer::Slice",
+      IO::Buffer.new(4).slice, :advance, 1
+    )
+  end
+
   def test_clear
     buf = IO::Buffer.new
 
