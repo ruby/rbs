@@ -224,6 +224,8 @@ module Zlib
   #
   def self.inflate: (String) -> String
 
+  alias self.load self.inflate
+
   # <!--
   #   rdoc-file=ext/zlib/zlib.c
   #   - zlib_version()

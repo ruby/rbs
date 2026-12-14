@@ -116,6 +116,14 @@ class ZlibSingletonTest < Test::Unit::TestCase
                       Zlib, :inflate, deflated_hello
   end
 
+  def test_load
+    omit "Zlib.load is not available" unless Zlib.respond_to?(:load)
+
+    deflated_hello =  "x\x9C\xCBH\xCD\xC9\xC9\a\x00\x06,\x02\x15"
+    assert_send_type  "(::String) -> ::String",
+                      Zlib, :load, deflated_hello
+  end
+
   def test_zlib_version
     assert_send_type  "() -> ::String",
                       Zlib, :zlib_version
