@@ -1659,6 +1659,176 @@ class Thread::Mutex < Object
 end
 
 # <!-- rdoc-file=thread_sync.rb -->
+# Use the Monitor class when you want to have a lock object for blocks with
+# mutual exclusion.
+#
+#     lock = Monitor.new
+#     lock.synchronize do
+#       # exclusive access
+#     end
+#
+# Contrary to Mutex, Monitor is reentrant:
+#
+#     lock = Monitor.new
+#     lock.synchronize do
+#       lock.synchronize do
+#         # exclusive access
+#       end
+#     end
+#
+class Thread::Monitor
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - enter -> nil
+  # -->
+  # Enters exclusive section.
+  #
+  def enter: () -> nil
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - exit -> nil
+  # -->
+  # Leaves exclusive section.
+  #
+  def exit: () -> nil
+
+  def mon_check_owner: () -> nil
+
+  def mon_locked?: () -> bool
+
+  def mon_owned?: () -> bool
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - new_cond()
+  # -->
+  # Creates a new Monitor::ConditionVariable associated with the Monitor object.
+  #
+  def new_cond: () -> Thread::Monitor::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - synchronize { } -> result of the block
+  # -->
+  # Enters exclusive section and executes the block.  Leaves the exclusive section
+  # automatically when the block exits.  See example under `MonitorMixin`.
+  #
+  def synchronize: [T] () { () -> T } -> T
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - try_enter -> true or false
+  # -->
+  # Attempts to enter exclusive section.  Returns `false` if lock fails.
+  #
+  def try_enter: () -> bool
+
+  def wait_for_cond: (Thread::ConditionVariable, Numeric? timeout) -> bool
+end
+
+# <!-- rdoc-file=thread_sync.rb -->
+# Condition variables, allow to suspend the current thread while in the middle
+# of a critical section until a condition is met, such as a resource being
+# available.
+#
+#     Example:
+#
+#       monitor = Thread::Monitor.new
+#
+#       resource_available = false
+#       condvar = monitor.new_cond
+#
+#       a1 = Thread.new {
+#         # Thread 'a1' waits for the resource to become available and consumes
+#         # the resource.
+#         monitor.synchronize {
+#           condvar.wait_until { resource_available }
+#           # After the loop, 'resource_available' is guaranteed to be true.
+#
+#           resource_available = false
+#           puts "a1 consumed the resource"
+#         }
+#       }
+#
+#       a2 = Thread.new {
+#         # Thread 'a2' behaves like 'a1'.
+#         monitor.synchronize {
+#           condvar.wait_until { resource_available }
+#           resource_available = false
+#           puts "a2 consumed the resource"
+#         }
+#       }
+#
+#       b = Thread.new {
+#         # Thread 'b' periodically makes the resource available.
+#         loop {
+#           monitor.synchronize {
+#             resource_available = true
+#
+#             # Notify one waiting thread if any.  It is possible that neither
+#             # 'a1' nor 'a2 is waiting on 'condvar' at this moment.  That's OK.
+#             condvar.signal
+#           }
+#           sleep 1
+#         }
+#       }
+#
+#       # Eventually both 'a1' and 'a2' will have their resources, albeit in an
+#       # unspecified order.
+#       [a1, a2].each {|th| th.join}
+#
+class Thread::Monitor::ConditionVariable
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - broadcast()
+  # -->
+  # Wakes up all threads waiting for this lock.
+  #
+  def broadcast: () -> Thread::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - signal()
+  # -->
+  # Wakes up the first thread in line waiting for this lock.
+  #
+  def signal: () -> Thread::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait(timeout = nil)
+  # -->
+  # Releases the lock held in the associated monitor and waits; reacquires the
+  # lock on wakeup.
+  #
+  # If `timeout` is given, this method returns after `timeout` seconds passed,
+  # even if no other thread doesn't signal.
+  #
+  def wait: (?Numeric? timeout) -> bool
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait_until() { || ... }
+  # -->
+  # Calls wait repeatedly until the given block yields a truthy value.
+  #
+  def wait_until: () { () -> boolish } -> nil
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait_while() { || ... }
+  # -->
+  # Calls wait repeatedly while the given block yields a truthy value.
+  #
+  def wait_while: () { () -> boolish } -> nil
+
+  private
+
+  def initialize: (Thread::Monitor monitor) -> void
+end
+
+# <!-- rdoc-file=thread_sync.rb -->
 # The Thread::Queue class implements multi-producer, multi-consumer queues.  It
 # is especially useful in threaded programming when information must be
 # exchanged safely between multiple threads. The Thread::Queue class implements
@@ -1895,6 +2065,8 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
 end
 
 class ConditionVariable = Thread::ConditionVariable
+
+class Monitor = Thread::Monitor
 
 class Mutex = Thread::Mutex
 
