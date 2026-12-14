@@ -486,6 +486,17 @@ class StringInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bitwise_and
+    if_ruby("4.1"..) do
+      with_string("\xCC") do |other|
+        assert_send_type  '(string) -> String',
+                          "\xF0", :bitwise_and, other
+        assert_send_type  '(string) -> String',
+                          +"\xF0", :bitwise_and!, other
+      end
+    end
+  end
+
   def test_bitwise_not
     if_ruby("4.1"..) do
       assert_send_type  '() -> String',

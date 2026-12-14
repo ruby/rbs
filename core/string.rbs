@@ -1613,6 +1613,36 @@ class String
 
   # <!--
   #   rdoc-file=string.c
+  #   - bitwise_and -> new_string
+  # -->
+  # Returns a new string whose bytes are the bitwise AND of `self` and `other`:
+  #
+  #     "\xF0".bitwise_and("\xCC") # => "\xC0"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The returned string has BINARY
+  # encoding.
+  #
+  def bitwise_and: (string other) -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_and! -> self
+  # -->
+  # Replaces each byte in `self` with the bitwise AND of that byte and the
+  # corresponding byte in `other`; returns `self`:
+  #
+  #     s = "\xF0"
+  #     s.bitwise_and!("\xCC") # => "\xC0"
+  #     s                      # => "\xC0"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The encoding of `self` is not changed.
+  #
+  def bitwise_and!: (string other) -> self
+
+  # <!--
+  #   rdoc-file=string.c
   #   - bitwise_not -> string
   # -->
   # Returns a new string whose bytes are the bitwise complement of `self`:
