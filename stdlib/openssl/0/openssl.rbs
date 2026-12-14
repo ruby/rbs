@@ -10372,6 +10372,32 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.ssl_shutdown -> 0, 1, :wait_readable, or :wait_writable
+      # -->
+      # Calls SSL_shutdown() once. This is a low-level method used by #close and
+      # #close_write.
+      #
+      # This method works in two steps. First, it sends a close_notify alert to the
+      # peer and returns 0 or 1 on success. A return value of 0 indicates that the
+      # alert has been sent, but not received, and a return value of 1 indicates that
+      # the alert has been sent and received.
+      #
+      # When called again, it attempts to receive a close_notify alert from the peer
+      # and returns 1 on success.
+      #
+      # This method does not block. If the underlying socket is not ready,
+      # <code>:wait_readable</code> or <code>:wait_writable</code> is returned. If an
+      # unrecoverable error occurs, SSLError or SystemCallError is raised.
+      #
+      # Most users should use this method only to send the alert. The peer's alert can
+      # be received by reading from the socket until it reaches EOF.
+      #
+      # See also the man page SSL_shutdown(3).
+      #
+      def ssl_shutdown: () -> (0 | 1 | :wait_readable | :wait_writable)
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - ssl.ssl_version => String
       # -->
       # Returns a String representing the SSL/TLS version that was negotiated for the

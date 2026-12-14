@@ -1641,6 +1641,15 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_ssl_shutdown
+    omit "OpenSSL::SSL::SSLSocket#ssl_shutdown is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:ssl_shutdown)
+
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> (0 | 1)",
+        client, :ssl_shutdown
+    end
+  end
+
   def test_addr
     OpenSSLSSLFixtures.connected do |client, _server|
       assert_send_type "() -> [String, Integer, String, String]",
