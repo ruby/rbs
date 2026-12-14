@@ -1548,6 +1548,17 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::SSL::SSLSocket"
 
+  def test_add_certificate
+    omit "OpenSSL::SSL::SSLSocket#add_certificate is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:add_certificate)
+
+    unix_pair do |ssl|
+      assert_send_type "(OpenSSL::X509::Certificate, OpenSSL::PKey::PKey) -> OpenSSL::SSL::SSLSocket",
+        ssl, :add_certificate, OpenSSLSSLFixtures.cert, OpenSSLSSLFixtures.key
+      assert_send_type "(OpenSSL::X509::Certificate, OpenSSL::PKey::PKey, Array[OpenSSL::X509::Certificate]) -> OpenSSL::SSL::SSLSocket",
+        ssl, :add_certificate, OpenSSLSSLFixtures.cert, OpenSSLSSLFixtures.key, [OpenSSLSSLFixtures.cert]
+    end
+  end
+
   def test_close_read
     OpenSSLSSLFixtures.connected do |client, _server|
       assert_send_type "() -> nil",

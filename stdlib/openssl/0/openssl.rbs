@@ -10078,6 +10078,15 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.add_certificate(certificate, pkey [, extra_certs]) -> self
+      # -->
+      # Adds a certificate to this connection only. See SSLContext#add_certificate for
+      # details.
+      #
+      def add_certificate: (X509::Certificate certificate, PKey::PKey pkey, ?Array[X509::Certificate] extra_certs) -> self
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - ssl.alpn_protocol => String | nil
       # -->
       # Returns the ALPN protocol string that was finally selected by the server
