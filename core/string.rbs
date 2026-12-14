@@ -5236,6 +5236,7 @@ class String
   # String](rdoc-ref:String@Converting+to+New+String).
   #
   def tr: (selector source, string replacement) -> String
+        | (Hash[string, string] pairs) -> String
 
   # <!--
   #   rdoc-file=string.c
@@ -5250,6 +5251,7 @@ class String
   # Related: [Modifying](rdoc-ref:String@Modifying).
   #
   def tr!: (selector source, string replacement) -> self?
+         | (Hash[string, string] pairs) -> self?
 
   # <!--
   #   rdoc-file=string.c

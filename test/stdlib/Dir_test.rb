@@ -67,6 +67,21 @@ class DirSingletonTest < Test::Unit::TestCase
         assert_send_type "(::ToStr) -> ::Integer",
                          Dir, :rmdir, ToStr.new(path)
       end
+
+      if_ruby("4.1"..) do
+        # Keep `d` non-empty, so that removing the parents stops there
+        File.write(File.join(d, "keep"), "")
+
+        File.join(d, "baz", "qux").tap do |path|
+          Dir.mkdir path, parents: true
+          assert_send_type "(::String, parents: bool) -> ::Integer",
+                           Dir, :unlink, path, parents: false
+          assert_send_type "(::String, parents: bool, ignore_non_empty: bool) -> ::Integer",
+                           Dir, :rmdir, d, parents: true, ignore_non_empty: true
+          assert_send_type "(::String, parents: bool, ignore_non_empty: :parents) -> ::Integer",
+                           Dir, :delete, File.join(d, "baz"), parents: true, ignore_non_empty: :parents
+        end
+      end
     end
   end
 
@@ -175,6 +190,20 @@ class DirSingletonTest < Test::Unit::TestCase
                        Dir, :mkdir, File.join(path, "foo")
       assert_send_type "(::String, ::Integer) -> ::Integer",
                        Dir, :mkdir, File.join(path, "bar"), 0700
+
+      if_ruby("4.1"..) do
+        assert_send_type "(::String, nil) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "baz"), nil
+        count = 0
+        with_int(0700) do |perm|
+          assert_send_type "(::String, perm: int) -> ::Integer",
+                           Dir, :mkdir, File.join(path, "qux#{count += 1}"), perm: perm
+        end
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+      end
     end
   end
 

@@ -2151,9 +2151,9 @@ class Array[unchecked out E]
   #
   # Related: see [Methods for Querying](rdoc-ref:Array@Methods+for+Querying).
   #
-  def find_index: (untyped object) -> Integer? # where E: RBS::Ops::_Equal
-                | () { (E element) -> boolish } -> Integer?
-                | () -> Enumerator[E, Integer?]
+  def find_index: (untyped object, ?offset: int) -> Integer? # where E: RBS::Ops::_Equal
+                | (?offset: int) { (E element) -> boolish } -> Integer?
+                | (?offset: int) -> Enumerator[E, Integer?]
 
   # <!--
   #   rdoc-file=array.rb
@@ -3200,9 +3200,9 @@ class Array[unchecked out E]
   #
   # Related: see [Methods for Querying](rdoc-ref:Array@Methods+for+Querying).
   #
-  def rindex: (untyped object) -> Integer? # where E: _Equal
-            | () { (E element) -> boolish } -> Integer?
-            | () -> Enumerator[E, Integer?]
+  def rindex: (untyped object, ?offset: int) -> Integer? # where E: _Equal
+            | (?offset: int) { (E element) -> boolish } -> Integer?
+            | (?offset: int) -> Enumerator[E, Integer?]
 
   # <!--
   #   rdoc-file=array.c

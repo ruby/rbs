@@ -806,6 +806,17 @@ class FileSingletonTest < Test::Unit::TestCase
       File.open("#{dir}/e", "w"){}
       assert_send_type "(String, String) -> Integer",
                        File, :unlink, "#{dir}/d", "#{dir}/e"
+
+      if_ruby("4.1"..) do
+        Dir.mkdir("#{dir}/f/g", parents: true)
+        File.open("#{dir}/f/g/h", "w"){}
+        assert_send_type "(String, recursive: bool) -> Integer",
+                         File, :unlink, "#{dir}/f", recursive: true
+
+        File.open("#{dir}/i", "w"){}
+        assert_send_type "(String, recursive: bool) -> Integer",
+                         File, :delete, "#{dir}/i", recursive: false
+      end
     end
   end
 

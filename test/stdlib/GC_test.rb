@@ -66,6 +66,13 @@ class GCSingletonTest < Test::Unit::TestCase
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',
                         GC, :start, immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish
     end
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(global: boolish) -> nil',
+                          GC, :start, global: boolish
+      end
+    end
   end
 
   def test_stat
@@ -77,6 +84,17 @@ class GCSingletonTest < Test::Unit::TestCase
                       GC, :stat, nil
     assert_send_type  '(Symbol) -> Integer',
                       GC, :stat, :count
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(process: boolish) -> Hash[Symbol, untyped]',
+                          GC, :stat, process: boolish
+        assert_send_type  '(Hash[Symbol, untyped], process: boolish) -> Hash[Symbol, untyped]',
+                          GC, :stat, {}, process: boolish
+        assert_send_type  '(Symbol, process: boolish) -> Integer',
+                          GC, :stat, :count, process: boolish
+      end
+    end
   end
 
   def test_stress_and_stress=
@@ -192,6 +210,13 @@ class GCIncludeTest < Test::Unit::TestCase
     with_boolish do |boolish|
       assert_send_type  '(immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish) -> nil',
                         Foo, :garbage_collect, immediate_sweep: boolish, immediate_mark: boolish, full_mark: boolish
+    end
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(global: boolish) -> nil',
+                          Foo, :garbage_collect, global: boolish
+      end
     end
   end
 end

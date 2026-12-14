@@ -804,7 +804,7 @@ class IO
     #       # 0x00000000  05 35 73 74         te.5
     #     end
     #
-    def pread: (io, Integer from, ?Integer? length, ?Integer? offset) -> Integer
+    def pread: (io, Integer from, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -854,7 +854,7 @@ class IO
     # This leads to `234` (3 bytes, starting from position 1) being written into
     # <code>output.txt</code>, starting from file position 2.
     #
-    def pwrite: (io, Integer from, ?Integer? length, ?Integer? offset) -> Integer
+    def pwrite: (io, Integer from, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -880,7 +880,7 @@ class IO
     #       # 0x00000000  05 35 73 74         .5st
     #     end
     #
-    def read: (io, ?Integer? length, ?Integer? offset) -> Integer
+    def read: (io, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -1172,7 +1172,7 @@ class IO
     #
     # This leads to `123` being written into <code>output.txt</code>
     #
-    def write: (io, ?Integer? length, ?Integer? offset) -> Integer
+    def write: (io, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c

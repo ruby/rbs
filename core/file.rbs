@@ -2230,7 +2230,7 @@ class File < IO
   # directory during traversal. Avoid using it on trees that another process
   # can modify concurrently.
   #
-  def self.unlink: (*path file_name) -> Integer
+  def self.unlink: (*path file_name, ?recursive: bool) -> Integer
 
   # <!--
   #   rdoc-file=file.c

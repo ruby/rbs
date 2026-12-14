@@ -841,6 +841,17 @@ class ModuleInstanceTest < Test::Unit::TestCase
                           mod, :method_defined?, baz, inherit
       end
     end
+
+    if_ruby("4.1"..) do
+      mod.send(:private, :foo)
+
+      with_interned :foo do |foo|
+        with_boolish do |boolish|
+          assert_send_type  '(interned, boolish, boolish) -> bool',
+                            mod, :method_defined?, foo, boolish, boolish
+        end
+      end
+    end
   end
 
   def test_name

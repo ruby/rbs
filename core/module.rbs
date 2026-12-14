@@ -1255,7 +1255,7 @@ class Module
   #     C.method_defined? "private_method2", true, true  #=> true
   #     C.method_defined? "private_method2", false, true #=> false
   #
-  def method_defined?: (interned name, ?boolish inherit) -> bool
+  def method_defined?: (interned name, ?boolish inherit, ?boolish include_all) -> bool
 
   # <!--
   #   rdoc-file=object.c
