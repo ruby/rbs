@@ -1427,6 +1427,14 @@ class OpenSSLConstantsTest < Test::Unit::TestCase
     end
   end
 
+  def test_dtls_versions
+    %w[DTLS1_VERSION DTLS1_2_VERSION DTLS1_3_VERSION].each do |name|
+      next unless OpenSSL::SSL.const_defined?(name)
+
+      assert_const_type "Integer", "OpenSSL::SSL::#{name}"
+    end
+  end
+
   def test_pkcs12_key_usage
     assert_const_type "Integer", "OpenSSL::PKCS12::KEY_EX"
     assert_const_type "Integer", "OpenSSL::PKCS12::KEY_SIG"
