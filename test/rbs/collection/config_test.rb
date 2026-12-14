@@ -497,6 +497,79 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
     end
   end
 
+  def test_generate_lock_from_alumni_stdlib__manifest_dependency_uses_gemfile_lock_version
+    # An alumni stdlib required from a `manifest.yaml` should be resolved to the version in Gemfile.lock,
+    # not to the latest version in the source.
+    with_local_gem_collection(
+      "gems/foo/1.0/foo.rbs" => "class Foo\nend\n",
+      "gems/foo/1.0/manifest.yaml" => "dependencies:\n  - name: minitest\n",
+      "gems/minitest/5.0/minitest.rbs" => "module Minitest\nend\n",
+      "gems/minitest/6.0/minitest.rbs" => "module Minitest\nend\n",
+    ) do |remote, revision|
+      mktmpdir do |tmpdir|
+        config_path = tmpdir / 'rbs_collection.yaml'
+        config_path.write <<~YAML
+          sources:
+            - name: local
+              remote: #{remote}
+              revision: #{revision}
+              repo_dir: gems
+
+          path: /path/to/somewhere
+        YAML
+        gemfile_path = tmpdir / 'Gemfile'
+        gemfile_path.write <<~GEMFILE
+          source "https://rubygems.org"
+
+          gem "foo"
+        GEMFILE
+        gemfile_lock_path = tmpdir / 'Gemfile.lock'
+        gemfile_lock_path.write <<~GEMFILE_LOCK
+          GEM
+            remote: https://rubygems.org/
+            specs:
+              foo (1.0.0)
+                minitest (>= 5.0)
+              minitest (5.25.0)
+
+          PLATFORMS
+            x86_64-linux
+
+          DEPENDENCIES
+            foo
+
+          BUNDLED WITH
+             2.2.0
+        GEMFILE_LOCK
+
+        definition = Bundler::Definition.build(gemfile_path, gemfile_lock_path, false)
+        _config, lockfile = RBS::Collection::Config.generate_lockfile(config_path: config_path, definition: definition)
+
+        assert_config <<~YAML, YAML.dump(lockfile.to_lockfile)
+          path: "/path/to/somewhere"
+          gemfile_lock_path: 'Gemfile.lock'
+          gems:
+            - name: foo
+              version: "1.0"
+              source:
+                name: local
+                remote: #{remote}
+                revision: #{revision}
+                repo_dir: gems
+                type: git
+            - name: minitest
+              version: "5.0"
+              source:
+                name: local
+                remote: #{remote}
+                revision: #{revision}
+                repo_dir: gems
+                type: git
+        YAML
+      end
+    end
+  end
+
   def test_generate_lock_with_empty_gemfile_lock
     mktmpdir do |tmpdir|
       config_path = tmpdir / 'rbs_collection.yaml'
@@ -959,6 +1032,25 @@ class RBS::Collection::ConfigTest < Test::Unit::TestCase
 
   private def assert_config(expected_str, actual_str)
     assert_equal YAML.load(expected_str), YAML.load(actual_str)
+  end
+
+  # Creates a git repository with the given files, and yields its path and the commit hash.
+  private def with_local_gem_collection(files)
+    mktmpdir do |dir|
+      files.each do |path, content|
+        file = dir / path
+        file.dirname.mkpath
+        file.write(content)
+      end
+
+      git = ["git", "-c", "user.name=rbs", "-c", "user.email=rbs@example.com", "-c", "commit.gpgsign=false"]
+      system(*git, "init", "-q", chdir: dir.to_s, exception: true)
+      system(*git, "add", ".", chdir: dir.to_s, exception: true)
+      system(*git, "commit", "-q", "-m", "Initial commit", chdir: dir.to_s, exception: true)
+      revision = IO.popen(["git", "rev-parse", "HEAD"], chdir: dir.to_s, &:read).chomp
+
+      yield dir.to_s, revision
+    end
   end
 
   private def mktmpdir
