@@ -12,6 +12,8 @@ class IO
 
       def min: () -> Integer?
 
+      def min=: (int? min) -> int?
+
       def raw: (?min: int, ?time: int, ?intr: bool) -> self
 
       def raw!: (?min: int, ?time: int, ?intr: bool) -> self
