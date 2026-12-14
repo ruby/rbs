@@ -551,6 +551,7 @@ class Hash[unchecked out K, unchecked out V]
   #     end
   #     foo(*[h]) #=> 1 with neither a warning or an error
   #
+  %a{deprecated}
   def self.ruby2_keywords_hash: [H < Hash[untyped, untyped]] (H hash) -> H
 
   # <!--
@@ -571,6 +572,7 @@ class Hash[unchecked out K, unchecked out V]
   #     foo(k: 1)   #=> true
   #     foo({k: 1}) #=> false
   #
+  %a{deprecated}
   def self.ruby2_keywords_hash?: (Hash[untyped, untyped] hash) -> bool
 
   # <!--
