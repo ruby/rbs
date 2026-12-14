@@ -81,6 +81,15 @@ class IOConsoleTest < Test::Unit::TestCase
     }
   end
 
+  def test_io_input_pending?
+    omit "IO#input_pending? is not available" unless IO.method_defined?(:input_pending?)
+
+    helper { |m, s|
+      assert_send_type "() -> bool",
+                       s, :input_pending?
+    }
+  end
+
   def test_io_noecho
     helper { |m, s|
       assert_send_type "() { (IO) -> void } -> void",
