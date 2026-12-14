@@ -2323,7 +2323,8 @@ module OpenSSL
     #
     # Raises EOFError if at end of file.
     #
-    def readline: (?String eol) -> String
+    def readline: (?String | Regexp | nil eol, ?Integer? limit, ?chomp: boolish) -> String
+                | (Integer limit, ?chomp: boolish) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
