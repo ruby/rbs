@@ -50,6 +50,17 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
                      OpenSSLBufferingTestIO.new, :readline, /l/
   end
 
+  def test_readlines
+    assert_send_type "() -> Array[String]",
+                     OpenSSLBufferingTestIO.new, :readlines
+    assert_send_type "(String, Integer, chomp: bool) -> Array[String]",
+                     OpenSSLBufferingTestIO.new, :readlines, "l", 2, chomp: true
+    assert_send_type "(Integer) -> Array[String]",
+                     OpenSSLBufferingTestIO.new, :readlines, 2
+    assert_send_type "(Regexp) -> Array[String]",
+                     OpenSSLBufferingTestIO.new, :readlines, /l/
+  end
+
   def test_readpartial
     assert_send_type "(Integer, nil) -> String",
                      OpenSSLBufferingTestIO.new, :readpartial, 1, nil
