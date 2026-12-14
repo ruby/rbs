@@ -481,6 +481,19 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - unspecified?()
+  # -->
+  # Returns true if the ipaddr is an unspecified address.  The IPv4
+  # address 0.0.0.0 and the IPv6 address
+  # :   are unspecified.  Unspecified
+  #
+  # IPv4 addresses in the IPv4-mapped IPv6 address range are also considered
+  # unspecified.
+  #
+  def unspecified?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - wildcard_mask()
   # -->
   # Returns the wildcard mask in string format e.g. 0.0.255.255

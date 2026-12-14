@@ -176,6 +176,13 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
   end
 
+  def test_unspecified?
+    omit "IPAddr#unspecified? is not available" unless IPAddr.method_defined?(:unspecified?)
+
+    assert_send_type "() -> bool", IPAddr.new("0.0.0.0"), :unspecified?
+    assert_send_type "() -> bool", IPAddr.new("::1"), :unspecified?
+  end
+
   def test_wildcard_mask
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :wildcard_mask
     assert_send_type "() -> String", IPAddr.new("2001:db8::/32"), :wildcard_mask
