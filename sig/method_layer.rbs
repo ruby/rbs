@@ -267,6 +267,10 @@ module RBS
 
       def build_new_methods: () -> [Definition::Method, Definition::Method]?
 
+      # Returns true if the member defines a singleton method, like `def self.new` in `::Class`
+      #
+      def singleton_member?: (Definition::Method::method_member member) -> bool
+
       def build_typed_new: (Definition::Method new_method, Definition::Method initialize) -> Definition::Method
     end
   end

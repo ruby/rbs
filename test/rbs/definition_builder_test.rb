@@ -1373,6 +1373,45 @@ EOF
     end
   end
 
+  def test_initialize_new_class_singleton_new
+    SignatureManager.new do |manager|
+      manager.files[Pathname("builtin.rbs")] = <<EOF
+class BasicObject
+end
+
+class Object < BasicObject
+end
+
+class Module
+  def initialize: () -> void
+end
+
+class Class < Module
+  def self.new: (?Class) -> Class
+
+  def new: () -> untyped
+end
+EOF
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class C
+  def initialize: (Object) -> void
+end
+EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_singleton(type_name("::Class")).tap do |definition|
+          assert_method_definition definition.methods[:new], ["(?::Class) -> ::Class"]
+        end
+
+        builder.build_singleton(type_name("::C")).tap do |definition|
+          assert_method_definition definition.methods[:new], ["(::Object) -> ::C"]
+        end
+      end
+    end
+  end
+
   def test_initialize_new_generic
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
