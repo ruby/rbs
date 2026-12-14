@@ -2399,7 +2399,7 @@ module OpenSSL
     #
     # Has no effect on unbuffered reads (such as #sysread).
     #
-    def ungetc: (String c) -> String
+    def ungetc: (Integer | string c) -> nil
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
