@@ -1803,6 +1803,57 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
   end
 end
 
+class OpenSSLSSLDTLSSocketSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::SSL::DTLSSocket)"
+
+  def test_new
+    omit "OpenSSL::SSL::DTLSSocket is not available" unless defined?(OpenSSL::SSL::DTLSSocket)
+
+    udp = UDPSocket.new
+    assert_send_type "(UDPSocket) -> OpenSSL::SSL::DTLSSocket",
+      OpenSSL::SSL::DTLSSocket, :new, udp
+    assert_send_type "(UDPSocket, OpenSSL::SSL::SSLContext) -> OpenSSL::SSL::DTLSSocket",
+      OpenSSL::SSL::DTLSSocket, :new, udp, OpenSSL::SSL::SSLContext.dtls
+    assert_send_type "(UDPSocket, OpenSSL::SSL::SSLContext, sync_close: bool) -> OpenSSL::SSL::DTLSSocket",
+      OpenSSL::SSL::DTLSSocket, :new, udp, OpenSSL::SSL::SSLContext.dtls, sync_close: true
+  ensure
+    udp&.close
+  end
+end
+
+class OpenSSLSSLDTLSSocketTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::SSL::DTLSSocket"
+
+  def test_event_timeout
+    dtls_socket do |dtls|
+      assert_send_type "() -> nil",
+        dtls, :event_timeout
+    end
+  end
+
+  def test_handle_events
+    dtls_socket do |dtls|
+      assert_send_type "() -> nil",
+        dtls, :handle_events
+    end
+  end
+
+  private
+
+  def dtls_socket
+    omit "OpenSSL::SSL::DTLSSocket is not available" unless defined?(OpenSSL::SSL::DTLSSocket)
+
+    udp = UDPSocket.new
+    yield OpenSSL::SSL::DTLSSocket.new(udp)
+  ensure
+    udp&.close
+  end
+end
+
 class OpenSSLTimestampFactoryTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"

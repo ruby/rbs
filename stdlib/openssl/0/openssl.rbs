@@ -8746,6 +8746,75 @@ module OpenSSL
     type verify_mode = Integer
 
     # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
+    # An SSLSocket for DTLS. A DTLSSocket is the connection with one peer, and uses
+    # a context from SSLContext.dtls, which DTLSSocket.new creates if none is given.
+    # The underlying socket, typically a UDPSocket, must be connected to the peer,
+    # also for #accept.
+    #
+    #     ctx = OpenSSL::SSL::SSLContext.dtls
+    #     udp = UDPSocket.new
+    #     udp.connect("192.0.2.1", 4433)
+    #     ssl = OpenSSL::SSL::DTLSSocket.new(udp, ctx)
+    #     ssl.connect
+    #     ssl.syswrite("ping")
+    #     ssl.sysread(2048) #=> "pong"
+    #
+    # DTLSSocket and SSLContext.dtls require OpenSSL 3.2 or later with DTLS enabled.
+    #
+    # ## Retransmission
+    #
+    # The blocking methods call #handle_events while they wait for the underlying
+    # socket. A program that uses the non-blocking methods must call #handle_events
+    # when #event_timeout seconds have passed, also after the handshake:
+    #
+    #     loop do
+    #       case ssl.connect_nonblock(exception: false)
+    #       when :wait_readable
+    #         udp.wait_readable(ssl.event_timeout)
+    #       when :wait_writable
+    #         udp.wait_writable(ssl.event_timeout)
+    #       else
+    #         break
+    #       end
+    #       ssl.handle_events
+    #     end
+    #
+    # With DTLS 1.3, read from the DTLSSocket regularly even when no data is
+    # expected: the peer's acknowledgments and NewSessionTicket messages are only
+    # processed while reading.
+    #
+    class DTLSSocket < SSLSocket
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.event_timeout -> Float or nil
+      # -->
+      # Returns the number of seconds after which #handle_events should be called, or
+      # `nil` if no timer is running.
+      #
+      # See also the man page SSL_get_event_timeout(3).
+      #
+      def event_timeout: () -> Float?
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.handle_events -> nil
+      # -->
+      # Calls SSL_handle_events() once. If the timer reported by #event_timeout has
+      # expired, the messages that the peer has not answered are sent again.
+      #
+      # This method does not block. SSLError is raised if SSL_handle_events() fails,
+      # for example when the peer has not answered after a number of retransmissions.
+      #
+      # See also the man page SSL_handle_events(3).
+      #
+      def handle_events: () -> nil
+
+      private
+
+      def initialize: (untyped io, ?SSLContext context, ?sync_close: boolish) -> void
+    end
+
+    # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
     # An SSLContext is used to set various options regarding certificates,
     # algorithms, verification, session caching, etc.  The SSLContext is used to
     # create an SSLSocket.
