@@ -208,6 +208,14 @@ class RubyVM::InstructionSequence < Object
 
   # <!--
   #   rdoc-file=iseq.c
+  #   - node_id()
+  # -->
+  # Returns the node id of the AST node this iseq corresponds to.
+  #
+  def node_id: () -> Integer
+
+  # <!--
+  #   rdoc-file=iseq.c
   #   - path()
   # -->
   # Returns the path of this instruction sequence.
