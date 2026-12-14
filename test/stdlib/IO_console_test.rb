@@ -111,6 +111,15 @@ class IOConsoleTest < Test::Unit::TestCase
     }
   end
 
+  def test_io_show_cursor
+    omit "IO#show_cursor is not available" unless IO.method_defined?(:show_cursor)
+
+    helper { |m, s|
+      assert_send_type "() -> IO",
+                       s, :show_cursor
+    }
+  end
+
   def test_io_ttyname
     helper { |m, s|
       assert_send_type "() -> String",
