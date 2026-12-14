@@ -1987,6 +1987,17 @@ class OpenSSLX509StoreContextTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::X509::StoreContext"
 
+  def test_clear_flags
+    omit "OpenSSL::X509::StoreContext#clear_flags is not available" unless OpenSSL::X509::StoreContext.method_defined?(:clear_flags)
+
+    assert_send_type "() -> nil",
+      store_context, :clear_flags
+    assert_send_type "(nil) -> nil",
+      store_context, :clear_flags, nil
+    assert_send_type "(Integer) -> nil",
+      store_context, :clear_flags, OpenSSL::X509::V_FLAG_CRL_CHECK
+  end
+
   def test_flags
     omit "OpenSSL::X509::StoreContext#flags is not available" unless OpenSSL::X509::StoreContext.method_defined?(:flags)
 
