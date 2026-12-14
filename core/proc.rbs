@@ -917,6 +917,7 @@ class Proc
   # This should only be used for procs that delegate keywords to another method,
   # and only for backwards compatibility with Ruby versions before 2.7.
   #
+  %a{deprecated}
   def ruby2_keywords: () -> self
 
   # <!--
