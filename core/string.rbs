@@ -1613,6 +1613,32 @@ class String
 
   # <!--
   #   rdoc-file=string.c
+  #   - bitwise_not -> string
+  # -->
+  # Returns a new string whose bytes are the bitwise complement of `self`:
+  #
+  #     "\x00\xAA".bitwise_not # => "\xFF\x55"
+  #
+  # The returned string has BINARY encoding.
+  #
+  def bitwise_not: () -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_not! -> self
+  # -->
+  # Replaces each byte in `self` with its bitwise complement; returns `self`:
+  #
+  #     s = "\x00\xAA"
+  #     s.bitwise_not! # => "\xFF\x55"
+  #     s              # => "\xFF\x55"
+  #
+  # The encoding of `self` is not changed.
+  #
+  def bitwise_not!: () -> self
+
+  # <!--
+  #   rdoc-file=string.c
   #   - byteindex(object, offset = 0) -> integer or nil
   # -->
   # Returns the 0-based integer index of a substring of `self` specified by
