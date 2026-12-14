@@ -322,6 +322,35 @@ class StringInstanceTest < Test::Unit::TestCase
                       'hello', :b
   end
 
+  def test_bit_get
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> Integer',
+                          "\xAA", :bit_get, offset
+        assert_send_type  '(int, lsb_first: bool) -> Integer',
+                          "\xAA", :bit_get, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xAA", :bit_get, offset, length
+        end
+      end
+      with_int(8) do |offset|
+        assert_send_type  '(int) -> nil',
+                          "\xAA", :bit_get, offset
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> nil',
+                            "\xAA", :bit_get, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> Integer',
+                        "\xAA", :bit_get, 0..3
+      assert_send_type  '(Range[Integer?], lsb_first: bool) -> Integer',
+                        "\xAA", :bit_get, 4.., lsb_first: false
+      assert_send_type  '(Range[Integer]) -> nil',
+                        "\xAA", :bit_get, 4..9
+    end
+  end
+
   def test_byteindex
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
