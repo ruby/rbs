@@ -1199,6 +1199,536 @@ class String
 
   # <!--
   #   rdoc-file=string.c
+  #   - bit_clear(offset, lsb_first: true) -> self
+  #   - bit_clear(offset, length, lsb_first: true) -> self
+  #   - bit_clear(range, lsb_first: true) -> self
+  # -->
+  # Sets the bit at zero-based bit `offset` to 0; returns `self`:
+  #
+  #     s = "\xFF"
+  #     s.bit_clear(1) # => "\xFD"
+  #     s              # => "\xFD"
+  #
+  # With `length`, clears the `length` consecutive bits beginning at `offset`;
+  # with a Range, clears the bits covered by `range`:
+  #
+  #     s = "\xFF\xFF"
+  #     s.bit_clear(4, 8)  # => "\x0F\xF0"
+  #     s = "\xFF\xFF"
+  #     s.bit_clear(4..11) # => "\x0F\xF0"
+  #
+  # The entire region must lie within `self`; a region that extends beyond the end
+  # raises `IndexError` rather than being clamped. Writing zero bits is a no-op,
+  # but even an empty region raises `IndexError` when it begins beyond the end of
+  # `self`.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     s = "\xFF"
+  #     s.bit_clear(1, lsb_first: false)     # => "\xBF"
+  #     s = "\xFF\xFF"
+  #     s.bit_clear(4, 8, lsb_first: false)  # => "\xF0\x0F"
+  #
+  # Raises `IndexError` if `offset` is out of range, or if any part of the region
+  # lies outside `self`. Raises `ArgumentError` if `length` is negative. Raises
+  # `ArgumentError` if a bit position is too large to be represented. Raises
+  # `ArgumentError` if `lsb_first` is neither `true` nor `false`. Raises
+  # `FrozenError` if `self` is frozen, even when writing zero bits.
+  #
+  def bit_clear: (int offset, ?lsb_first: bool) -> self
+               | (int offset, int length, ?lsb_first: bool) -> self
+               | (Range[int?] range, ?lsb_first: bool) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_count -> integer
+  #   - bit_count(offset, length, lsb_first: true) -> integer
+  #   - bit_count(range, lsb_first: true) -> integer
+  # -->
+  # Returns the number of set bits in `self`.
+  #
+  # With no arguments, counts over all bytes of `self`:
+  #
+  #     "\x00".bit_count # => 0
+  #     "\xFF".bit_count # => 8
+  #     "\xAA".bit_count # => 4
+  #
+  # With `offset` and `length`, counts only the `length` bits beginning at
+  # zero-based bit `offset`; with a Range, counts the bits covered by `range`:
+  #
+  #     data = "\xFF\x00\xF0"
+  #     data.bit_count(0, 8)   # => 8
+  #     data.bit_count(8, 8)   # => 0
+  #     data.bit_count(0..7)   # => 8
+  #     data.bit_count(8...16) # => 0
+  #     data.bit_count(16..)   # => 4
+  #
+  # A region that extends beyond the end of `self` is clamped to the bits that
+  # exist; a region that begins at or beyond the end counts zero:
+  #
+  #     data.bit_count(16, 100) # => 4
+  #     data.bit_count(100, 8)  # => 0
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant. The
+  # numbering matters only when the region is not byte-aligned; the no-argument
+  # form is independent of it:
+  #
+  #     "\xF0".bit_count(0, 4)                   # => 0
+  #     "\xF0".bit_count(0, 4, lsb_first: false) # => 4
+  #
+  # The count is over the bytes of `self` and is independent of string encoding.
+  # Raises `IndexError` if `offset` or a Range endpoint is negative. Raises
+  # `ArgumentError` if `length` is negative. Raises `ArgumentError` if a bit
+  # position is too large to be represented. Raises `ArgumentError` if `lsb_first`
+  # is neither `true` nor `false`.
+  #
+  def bit_count: (?lsb_first: bool) -> Integer
+               | (int offset, int length, ?lsb_first: bool) -> Integer
+               | (Range[int?] range, ?lsb_first: bool) -> Integer
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_flip(offset, lsb_first: true) -> self
+  #   - bit_flip(offset, length, lsb_first: true) -> self
+  #   - bit_flip(range, lsb_first: true) -> self
+  # -->
+  # Flips the bit at zero-based bit `offset`; returns `self`:
+  #
+  #     s = "\x00"
+  #     s.bit_flip(1) # => "\x02"
+  #     s.bit_flip(1) # => "\x00"
+  #
+  # With `length`, flips the `length` consecutive bits beginning at `offset`; with
+  # a Range, flips the bits covered by `range`:
+  #
+  #     s = "\x00\xFF"
+  #     s.bit_flip(4, 8)  # => "\xF0\xF0"
+  #     s = "\x00\xFF"
+  #     s.bit_flip(4..11) # => "\xF0\xF0"
+  #
+  # The entire region must lie within `self`; a region that extends beyond the end
+  # raises `IndexError` rather than being clamped. Writing zero bits is a no-op,
+  # but even an empty region raises `IndexError` when it begins beyond the end of
+  # `self`.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     s = "\x00"
+  #     s.bit_flip(1, lsb_first: false)     # => "\x40"
+  #     s = "\x00\xFF"
+  #     s.bit_flip(4, 8, lsb_first: false)  # => "\x0F\x0F"
+  #
+  # Raises `IndexError` if `offset` is out of range, or if any part of the region
+  # lies outside `self`. Raises `ArgumentError` if `length` is negative. Raises
+  # `ArgumentError` if a bit position is too large to be represented. Raises
+  # `ArgumentError` if `lsb_first` is neither `true` nor `false`. Raises
+  # `FrozenError` if `self` is frozen, even when writing zero bits.
+  #
+  def bit_flip: (int offset, ?lsb_first: bool) -> self
+              | (int offset, int length, ?lsb_first: bool) -> self
+              | (Range[int?] range, ?lsb_first: bool) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_get(offset, lsb_first: true) -> 0, 1, or nil
+  #   - bit_get(offset, length, lsb_first: true) -> integer or nil
+  #   - bit_get(range, lsb_first: true) -> integer or nil
+  # -->
+  # Returns `0` or `1` for the bit at zero-based bit `offset`:
+  #
+  #     s = "\xAA" # 0b10101010
+  #     s.bit_get(0) # => 0
+  #     s.bit_get(1) # => 1
+  #
+  # Returns `nil` if `offset` is beyond the end of `self`:
+  #
+  #     s.bit_get(8) # => nil
+  #
+  # With `offset` and `length`, returns the `length` bits beginning at `offset` as
+  # a non-negative Integer; with a Range, returns the bits covered by `range`.
+  # This is the same extension that Integer#[] has for the bits of an Integer. By
+  # default, the first bit of the region is the least significant bit of the
+  # result, so a byte-aligned region reads as a little-endian number:
+  #
+  #     data = "\xF0\xAA"
+  #     data.bit_get(0, 8)  # => 240
+  #     data.bit_get(8, 8)  # => 170
+  #     data.bit_get(0, 4)  # => 0
+  #     data.bit_get(4, 4)  # => 15
+  #     data.bit_get(4, 8)  # => 175
+  #     data.bit_get(0..7)  # => 240
+  #     data.bit_get(0, 16) # => 43760
+  #
+  # A negative Range endpoint does not count from the end of `self`. Use an
+  # endless Range to read to the end:
+  #
+  #     data.bit_get(8..)   # => 170
+  #     data.bit_get(8..-1) # Raises IndexError
+  #
+  # A region that extends beyond the end of `self` is not clamped, because a
+  # truncated value would be wrong; the method returns `nil` instead. An empty
+  # region returns `0`, unless it begins beyond the end of `self`:
+  #
+  #     data.bit_get(8, 9)  # => nil
+  #     data.bit_get(16, 1) # => nil
+  #     data.bit_get(8, 0)  # => 0
+  #     data.bit_get(5..2)  # => 0
+  #     data.bit_get(16, 0) # => 0
+  #     data.bit_get(17, 0) # => nil
+  #
+  # The result has no width limit; a region wider than 64 bits returns a Bignum.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     s.bit_get(0, lsb_first: false) # => 1
+  #     s.bit_get(1, lsb_first: false) # => 0
+  #
+  # For a region, +lsb_first: false+ also makes the first bit of the region the
+  # most significant bit of the result. This is the order of RFC bit diagrams and
+  # of other MSB-first packed formats:
+  #
+  #     "\xAC".bit_get(0, 4, lsb_first: false) # => 10
+  #     hdr = "\x12\x34\x81\x80"               # a DNS header
+  #     hdr.bit_get(0, 16, lsb_first: false)   # => 0x1234
+  #     hdr.bit_get(16, 16, lsb_first: false)  # => 0x8180
+  #     hdr.bit_get(4, 12, lsb_first: false)   # => 0x234
+  #
+  # The value is read from the bytes of `self` and is independent of string
+  # encoding. Raises `IndexError` if `offset` or a Range endpoint is negative.
+  # Raises `ArgumentError` if `length` is negative. Raises `ArgumentError` if a
+  # bit position is too large to be represented. Raises `ArgumentError` if
+  # `lsb_first` is neither `true` nor `false`.
+  #
+  def bit_get: (int offset, ?lsb_first: bool) -> Integer?
+             | (int offset, int length, ?lsb_first: bool) -> Integer?
+             | (Range[int?] range, ?lsb_first: bool) -> Integer?
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_index(bit, offset = 0, lsb_first: true) -> integer or nil
+  #   - bit_index(bit, offset, length, lsb_first: true) -> integer or nil
+  #   - bit_index(bit, range, lsb_first: true) -> integer or nil
+  # -->
+  # Returns the zero-based bit offset of the first bit in `self` that is equal to
+  # `bit`, or `nil` if there is no such bit.
+  #
+  # `bit` is `0` or `1`:
+  #
+  #     data = "\xF0"
+  #     data.bit_index(1)     # => 4
+  #     data.bit_index(0)     # => 0
+  #     "\x00".bit_index(1)   # => nil
+  #
+  # With `offset`, the search begins at zero-based bit `offset`. The returned
+  # offset is still counted from the start of `self`:
+  #
+  #     data.bit_index(1, 5)  # => 5
+  #     data.bit_index(0, 4)  # => nil
+  #     data.bit_index(1, 8)  # => nil
+  #
+  # With `length` or `range`, the search is limited to a window of bits, given as
+  # for #bit_count. The search stops at the end of the window or at the end of
+  # `self`, whichever comes first:
+  #
+  #     data.bit_index(1, 0, 4)   # => nil
+  #     data.bit_index(1, 0...4)  # => nil
+  #     data.bit_index(1, 4..)    # => 4
+  #     data.bit_index(1, 7, 100) # => 7
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     "\xF0".bit_index(1, lsb_first: false) # => 0
+  #     "\xF0".bit_index(0, lsb_first: false) # => 4
+  #
+  # The search is over the bytes of `self` and is independent of string encoding.
+  # Raises `IndexError` if `offset` or an endpoint of `range` is negative. Raises
+  # `ArgumentError` if `length` is negative. Raises `ArgumentError` if `offset` or
+  # `length` is too large to be represented. Raises `ArgumentError` if `bit` is an
+  # Integer other than `0` or `1`. Raises `TypeError` if `bit` is not an Integer,
+  # such as `true` or `false`. Raises `ArgumentError` if `lsb_first` is neither
+  # `true` nor `false`.
+  #
+  def bit_index: (int bit, ?int offset, ?lsb_first: bool) -> Integer?
+               | (int bit, int offset, int length, ?lsb_first: bool) -> Integer?
+               | (int bit, Range[int?] range, ?lsb_first: bool) -> Integer?
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_put(offset, value, lsb_first: true) -> self
+  #   - bit_put(offset, length, value, lsb_first: true) -> self
+  #   - bit_put(range, value, lsb_first: true) -> self
+  # -->
+  # Writes `value`, which must be `0` or `1`, to the bit at zero-based bit
+  # `offset`; returns `self`:
+  #
+  #     s = "\x00"
+  #     s.bit_put(1, 1) # => "\x02"
+  #     s.bit_put(1, 0) # => "\x00"
+  #
+  # With `offset` and `length`, writes the non-negative Integer `value` into the
+  # `length` bits beginning at `offset`; with a Range, writes it into the bits
+  # covered by `range`. The arguments before `value` are those of String#bit_get,
+  # which reads the same value back:
+  #
+  #     data = "\x00\x00"
+  #     data.bit_put(4, 8, 0xAF) # => "\xF0\x0A"
+  #     data.bit_get(4, 8)       # => 175
+  #     data = "\x00\x00"
+  #     data.bit_put(8.., 0xAA)  # => "\x00\xAA"
+  #
+  # A negative Range endpoint does not count from the end of `self`. Use an
+  # endless Range to write to the end:
+  #
+  #     data.bit_put(8..-1, 0xAA) # Raises IndexError
+  #
+  # The bits outside the region do not change:
+  #
+  #     data = "\xFF\xFF"
+  #     data.bit_put(4, 8, 0) # => "\x0F\xF0"
+  #
+  # The value must fit in the region. A value that needs more than `length` bits
+  # raises `RangeError` rather than being truncated, and so does a negative value;
+  # `self` does not change. Mask the value to write only its low bits, or to write
+  # a negative value as two's complement:
+  #
+  #     data = "\x00"
+  #     data.bit_put(0, 4, 0x1F)       # Raises RangeError
+  #     data.bit_put(0, 4, 0x1F & 0xF) # => "\x0F"
+  #     data.bit_put(4, 4, -1 & 0xF)   # => "\xFF"
+  #
+  # The entire region must lie within `self`; a region that extends beyond the end
+  # raises `IndexError` rather than being clamped, and `self` is never extended.
+  # An empty region accepts only the value `0` and writes nothing, but even an
+  # empty region raises `IndexError` when it begins beyond the end of `self`.
+  #
+  # The value has no width limit; a region wider than 64 bits takes a Bignum.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant, and the least significant bit of `value` goes to the first
+  # bit of the region. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant, and
+  # the first bit of the region takes the most significant of the `length` bits of
+  # `value`. This is the order of RFC bit diagrams and of other MSB-first packed
+  # formats:
+  #
+  #     s = "\x00"
+  #     s.bit_put(1, 1, lsb_first: false)             # => "\x40"
+  #     hdr = "\x00\x00\x00\x00"                      # a DNS header
+  #     hdr.bit_put(0, 16, 0x1234, lsb_first: false)  # => "\x12\x34\x00\x00"
+  #     hdr.bit_put(16, 16, 0x8180, lsb_first: false) # => "\x12\x34\x81\x80"
+  #
+  # The value is written to the bytes of `self` and is independent of string
+  # encoding. Raises `RangeError` if `value` is negative or does not fit in the
+  # region. Raises `IndexError` if `offset` is out of range, or if any part of the
+  # region lies outside `self`. Raises `ArgumentError` if `length` is negative.
+  # Raises `ArgumentError` if a bit position is too large to be represented.
+  # Raises `ArgumentError` if `lsb_first` is neither `true` nor `false`. Raises
+  # `FrozenError` if `self` is frozen, even when writing zero bits.
+  #
+  def bit_put: (int offset, int value, ?lsb_first: bool) -> self
+             | (int offset, int length, int value, ?lsb_first: bool) -> self
+             | (Range[int?] range, int value, ?lsb_first: bool) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_set(offset, lsb_first: true) -> self
+  #   - bit_set(offset, length, lsb_first: true) -> self
+  #   - bit_set(range, lsb_first: true) -> self
+  # -->
+  # Sets the bit at zero-based bit `offset` to 1; returns `self`:
+  #
+  #     s = "\x00"
+  #     s.bit_set(1) # => "\x02"
+  #     s            # => "\x02"
+  #
+  # With `length`, sets the `length` consecutive bits beginning at `offset`; with
+  # a Range, sets the bits covered by `range`:
+  #
+  #     s = "\x00\x00"
+  #     s.bit_set(4, 8)  # => "\xF0\x0F"
+  #     s = "\x00\x00"
+  #     s.bit_set(4..11) # => "\xF0\x0F"
+  #
+  # The entire region must lie within `self`; a region that extends beyond the end
+  # raises `IndexError` rather than being clamped. Writing zero bits is a no-op,
+  # but even an empty region raises `IndexError` when it begins beyond the end of
+  # `self`.
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     s = "\x00"
+  #     s.bit_set(1, lsb_first: false) # => "\x40"
+  #     s = "\x00\x00"
+  #     s.bit_set(4, 8, lsb_first: false) # => "\x0F\xF0"
+  #
+  # Raises `IndexError` if `offset` is out of range, or if any part of the region
+  # lies outside `self`. Raises `ArgumentError` if `length` is negative. Raises
+  # `ArgumentError` if a bit position is too large to be represented. Raises
+  # `ArgumentError` if `lsb_first` is neither `true` nor `false`. Raises
+  # `FrozenError` if `self` is frozen, even when writing zero bits.
+  #
+  def bit_set: (int offset, ?lsb_first: bool) -> self
+             | (int offset, int length, ?lsb_first: bool) -> self
+             | (Range[int?] range, ?lsb_first: bool) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bit_set?(offset, lsb_first: true) -> true, false, or nil
+  # -->
+  # Returns `true` or `false` for whether the bit at zero-based bit `offset` is
+  # set:
+  #
+  #     s = "\xAA" # 0b10101010
+  #     s.bit_set?(0) # => false
+  #     s.bit_set?(1) # => true
+  #
+  # Returns `nil` if `offset` is beyond the end of `self`:
+  #
+  #     s.bit_set?(8) # => nil
+  #
+  # By default, bits within each byte are numbered from least-significant to
+  # most-significant. If `lsb_first` is `false`, byte order is unchanged but bits
+  # within each byte are numbered from most-significant to least-significant:
+  #
+  #     s.bit_set?(0, lsb_first: false) # => true
+  #     s.bit_set?(1, lsb_first: false) # => false
+  #
+  # Raises `IndexError` if `offset` is negative. Raises `ArgumentError` if
+  # `offset` is too large to be represented. Raises `ArgumentError` if `lsb_first`
+  # is neither `true` nor `false`.
+  #
+  def bit_set?: (int offset, ?lsb_first: bool) -> bool?
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_and -> new_string
+  # -->
+  # Returns a new string whose bytes are the bitwise AND of `self` and `other`:
+  #
+  #     "\xF0".bitwise_and("\xCC") # => "\xC0"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The returned string has BINARY
+  # encoding.
+  #
+  def bitwise_and: (string other) -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_and! -> self
+  # -->
+  # Replaces each byte in `self` with the bitwise AND of that byte and the
+  # corresponding byte in `other`; returns `self`:
+  #
+  #     s = "\xF0"
+  #     s.bitwise_and!("\xCC") # => "\xC0"
+  #     s                      # => "\xC0"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The encoding of `self` is not changed.
+  #
+  def bitwise_and!: (string other) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_not -> string
+  # -->
+  # Returns a new string whose bytes are the bitwise complement of `self`:
+  #
+  #     "\x00\xAA".bitwise_not # => "\xFF\x55"
+  #
+  # The returned string has BINARY encoding.
+  #
+  def bitwise_not: () -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_not! -> self
+  # -->
+  # Replaces each byte in `self` with its bitwise complement; returns `self`:
+  #
+  #     s = "\x00\xAA"
+  #     s.bitwise_not! # => "\xFF\x55"
+  #     s              # => "\xFF\x55"
+  #
+  # The encoding of `self` is not changed.
+  #
+  def bitwise_not!: () -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_or -> new_string
+  # -->
+  # Returns a new string whose bytes are the bitwise OR of `self` and `other`:
+  #
+  #     "\xF0".bitwise_or("\x0C") # => "\xFC"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The returned string has BINARY
+  # encoding.
+  #
+  def bitwise_or: (string other) -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_or! -> self
+  # -->
+  # Replaces each byte in `self` with the bitwise OR of that byte and the
+  # corresponding byte in `other`; returns `self`:
+  #
+  #     s = "\xF0"
+  #     s.bitwise_or!("\x0C") # => "\xFC"
+  #     s                     # => "\xFC"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The encoding of `self` is not changed.
+  #
+  def bitwise_or!: (string other) -> self
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_xor -> new_string
+  # -->
+  # Returns a new string whose bytes are the bitwise XOR of `self` and `other`:
+  #
+  #     "\xF0".bitwise_xor("\xCC") # => "\x3C"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The returned string has BINARY
+  # encoding.
+  #
+  def bitwise_xor: (string other) -> String
+
+  # <!--
+  #   rdoc-file=string.c
+  #   - bitwise_xor! -> self
+  # -->
+  # Replaces each byte in `self` with the bitwise XOR of that byte and the
+  # corresponding byte in `other`; returns `self`:
+  #
+  #     s = "\xF0"
+  #     s.bitwise_xor!("\xCC") # => "\x3C"
+  #     s                      # => "\x3C"
+  #
+  # `other` is converted to a string using `to_str`. Raises `ArgumentError` if the
+  # two strings have different byte sizes. The encoding of `self` is not changed.
+  #
+  def bitwise_xor!: (string other) -> self
+
+  # <!--
+  #   rdoc-file=string.c
   #   - byteindex(object, offset = 0) -> integer or nil
   # -->
   # Returns the 0-based integer index of a substring of `self` specified by

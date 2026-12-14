@@ -105,6 +105,13 @@ class RactorInstanceTest < Test::Unit::TestCase
 
   testing "::Ractor"
 
+  def test_alive?
+    if_ruby("4.1"..) do
+      assert_send_type "() -> bool",
+                       Ractor.current, :alive?
+    end
+  end
+
   def test_default_port
     assert_send_type(
       "() -> ::Ractor::Port[untyped]",

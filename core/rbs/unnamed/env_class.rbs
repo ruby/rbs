@@ -226,6 +226,39 @@ module RBS
 
       # <!--
       #   rdoc-file=hash.c
+      #   - ENV.fetch_values(*names) -> array
+      #   - ENV.fetch_values(*names) {|name| ... } -> array
+      # -->
+      # With no block given,
+      # returns an array containing the values associated with the given `names`:
+      #     ENV.replace('foo' => '0', 'bar' => '1', 'baz' => '2')
+      # ENV.fetch_values('baz', 'foo')    # => ["2", "0"]
+      # ENV.fetch_values                  # => []
+      # ENV.fetch_values('foo', 'nosuch') # Raises KeyError: key not found: "nosuch"
+      #
+      # With a block given, returns an array whose size is the count of the given
+      # `names`:
+      # *   For each name found, the block is not called,
+      #      and the value for that name is added to the output array.
+      # *   For each name not found, the block is called,
+      #      and the block's return value is added to the output array.
+      # Examples:
+      #     # All found; block not called for any.
+      # ENV.fetch_values('baz', 'foo', 'foo') {|name| fail 'Cannot happen' }
+      # # => ["2", "0", "0"]
+      # # None found; block called for all.
+      # ENV.fetch_values('xxx', 'yyy', 'zzz') {|name| name.upcase }
+      # # => ["XXX", "YYY", "ZZZ"]
+      # # Mixture.
+      # ENV.fetch_values('xxx', 'baz', 'zzz', 'foo') {|name| name.upcase }
+      # # => ["XXX", "2", "ZZZ", "0"]
+      #
+      %a{annotate:rdoc:copy:ENV.fetch_values}
+      def fetch_values: (*String names) -> ::Array[String]
+                      | [X] (*String names) { (String name) -> X } -> ::Array[String | X]
+
+      # <!--
+      #   rdoc-file=hash.c
       #   - ENV[name] = value      -> value
       #   - ENV.store(name, value) -> value
       # -->

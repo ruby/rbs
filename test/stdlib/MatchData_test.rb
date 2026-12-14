@@ -173,6 +173,24 @@ class MatchDataInstanceTest < Test::Unit::TestCase
     test_size(method: :length)
   end
 
+  def test_integer_at
+    if_ruby("4.1"..) do
+      match = /(?<year>\d{4})-(?<month>\d{2})/.match('2026-12')
+
+      [1, 'year', :year].each do |backref|
+        assert_send_type  '(Integer | String | Symbol) -> Integer',
+                          match, :integer_at, backref
+        with_int(16) do |radix|
+          assert_send_type  '(Integer | String | Symbol, int) -> Integer',
+                            match, :integer_at, backref, radix
+        end
+      end
+
+      assert_send_type  '(Integer) -> nil',
+                        match, :integer_at, 3
+    end
+  end
+
   def test_named_captures
     assert_send_type '() -> Hash[String, String]',
                      INSTANCE, :named_captures
