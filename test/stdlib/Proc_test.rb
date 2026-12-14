@@ -169,6 +169,15 @@ class ProcInstanceTest < Test::Unit::TestCase
                       Proc.new(&Kernel.method(:print)), :source_location
   end
 
+  def test_source_range
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Ruby::SourceRange',
+                        proc{}, :source_range
+      assert_send_type  '() -> nil',
+                        Proc.new(&Kernel.method(:print)), :source_range
+    end
+  end
+
   def test_to_proc
     assert_send_type  '() -> ProcInstanceTest::MyProc',
                       MyProc.new{}, :to_proc
