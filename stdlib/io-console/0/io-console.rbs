@@ -10,6 +10,8 @@ class IO
 
       def echo?: () -> bool
 
+      def min: () -> Integer?
+
       def raw: (?min: int, ?time: int, ?intr: bool) -> self
 
       def raw!: (?min: int, ?time: int, ?intr: bool) -> self

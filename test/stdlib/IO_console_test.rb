@@ -150,4 +150,13 @@ class IOConsoleModeTest < Test::Unit::TestCase
                        mode, :echo=, false
     }
   end
+
+  def test_min
+    omit "IO::Console::Mode#min is not available" unless defined?(IO::Console::Mode) && IO::Console::Mode.method_defined?(:min)
+
+    mode { |mode|
+      assert_send_type "() -> Integer",
+                       mode, :min
+    }
+  end
 end
