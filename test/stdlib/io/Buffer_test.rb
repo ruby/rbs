@@ -120,6 +120,19 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
+  def test_eq
+    buf = IO::Buffer.for("test")
+
+    assert_send_type(
+      "(IO::Buffer) -> bool",
+      buf, :==, IO::Buffer.for("test")
+    )
+    assert_send_type(
+      "(String) -> bool",
+      buf, :==, "test"
+    )
+  end
+
   def test_clear
     buf = IO::Buffer.new
 

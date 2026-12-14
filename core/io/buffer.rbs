@@ -275,6 +275,19 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
+    #   - ==(other) -> true or false
+    # -->
+    # Returns whether `other` is an IO::Buffer with the same contents as the
+    # receiver.
+    #
+    #     IO::Buffer.for("abc") == IO::Buffer.for("abc") # => true
+    #     IO::Buffer.for("abc") == IO::Buffer.for("ab")  # => false
+    #     IO::Buffer.for("abc") == "abc"                 # => false
+    #
+    def ==: (untyped other) -> bool
+
+    # <!--
+    #   rdoc-file=io_buffer.c
     #   - source ^ mask -> io_buffer
     # -->
     # Generate a new buffer the same size as the source by applying the binary XOR
