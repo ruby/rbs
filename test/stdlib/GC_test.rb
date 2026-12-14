@@ -231,6 +231,21 @@ class GC_ProfilerSingletonTest < Test::Unit::TestCase
                       GC::Profiler, :clear
   end
 
+  def test_configure
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> nil',
+                        GC::Profiler, :configure
+      assert_send_type  '(max_records: ::Integer) -> nil',
+                        GC::Profiler, :configure, max_records: 100
+      assert_send_type  '(max_records: ::ToInt) -> nil',
+                        GC::Profiler, :configure, max_records: ToInt.new(100)
+      assert_send_type  '(max_records: nil) -> nil',
+                        GC::Profiler, :configure, max_records: nil
+    ensure
+      GC::Profiler.configure(max_records: 4096)
+    end
+  end
+
   def test_enabled?
     assert_send_type  '() -> bool',
                       GC::Profiler, :enabled?
