@@ -328,6 +328,16 @@ class IO
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
+  #   - io.hide_cursor             -> io
+  # -->
+  # Hides the cursor.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def hide_cursor: () -> self
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
   #   - io.iflush
   # -->
   # Flushes input buffer in kernel.
