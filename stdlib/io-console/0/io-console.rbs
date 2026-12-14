@@ -4,7 +4,7 @@ class IO
     VERSION: String
 
     class Mode
-      def echo=: (bool) -> bool
+      def echo=: (bool) -> self
 
       def raw: (?min: int, ?time: int, ?intr: bool) -> self
 
