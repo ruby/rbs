@@ -1548,6 +1548,21 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::SSL::SSLSocket"
 
+  def test_accept
+    tcp_server = TCPServer.new("127.0.0.1", 0)
+    client = OpenSSL::SSL::SSLSocket.new(TCPSocket.new("127.0.0.1", tcp_server.addr[1]))
+    server = OpenSSL::SSL::SSLSocket.new(tcp_server.accept, OpenSSLSSLFixtures.server_context)
+    connect = Thread.new { client.connect }
+
+    assert_send_type "(timeout: Integer) -> OpenSSL::SSL::SSLSocket",
+      server, :accept, timeout: 10
+  ensure
+    connect&.join
+    client&.close
+    server&.close
+    tcp_server&.close
+  end
+
   def test_add_certificate
     omit "OpenSSL::SSL::SSLSocket#add_certificate is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:add_certificate)
 
