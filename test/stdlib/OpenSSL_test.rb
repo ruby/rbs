@@ -53,6 +53,26 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
                      io, :getbyte
   end
 
+  def test_gets
+    assert_send_type "() -> String",
+                     OpenSSLBufferingTestIO.new, :gets
+    assert_send_type "(String) -> String",
+                     OpenSSLBufferingTestIO.new, :gets, "l"
+    assert_send_type "(Regexp) -> String",
+                     OpenSSLBufferingTestIO.new, :gets, /l/
+    assert_send_type "(String, Integer, chomp: bool) -> String",
+                     OpenSSLBufferingTestIO.new, :gets, "l", 2, chomp: true
+    assert_send_type "(Integer) -> String",
+                     OpenSSLBufferingTestIO.new, :gets, 2
+    assert_send_type "(nil, nil) -> String",
+                     OpenSSLBufferingTestIO.new, :gets, nil, nil
+
+    io = OpenSSLBufferingTestIO.new
+    io.instance_variable_set(:@rbuffer, +"")
+    assert_send_type "() -> nil",
+                     io, :gets
+  end
+
   def test_readbyte
     assert_send_type "() -> Integer",
                      OpenSSLBufferingTestIO.new, :readbyte
