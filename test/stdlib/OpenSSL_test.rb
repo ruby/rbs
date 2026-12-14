@@ -27,6 +27,17 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
   library "openssl"
   testing "::OpenSSL::Buffering"
 
+  def test_putc
+    omit "OpenSSL::Buffering#putc is not available" unless OpenSSL::Buffering.method_defined?(:putc)
+
+    assert_send_type "(String) -> String",
+                     OpenSSLBufferingTestIO.new, :putc, "a"
+    assert_send_type "(Integer) -> Integer",
+                     OpenSSLBufferingTestIO.new, :putc, 97
+    assert_send_type "(ToInt) -> ToInt",
+                     OpenSSLBufferingTestIO.new, :putc, ToInt.new(97)
+  end
+
   def test_read
     assert_send_type "(nil, nil) -> String?",
                      OpenSSLBufferingTestIO.new, :read, nil, nil
