@@ -83,7 +83,7 @@ class Class < Module
   # Assign the class to a constant (name starting uppercase) if you want to treat
   # it like a regular class.
   #
-  def initialize: (?Class superclass) ?{ (Class newclass) [self: Class] -> void } -> void
+  def self.new: (?Class superclass) ?{ (Class newclass) [self: Class] -> void } -> Class
 
   # <!--
   #   rdoc-file=object.c
