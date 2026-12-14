@@ -157,6 +157,13 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> bool", IPAddr.new("2001:db8::1"), :multicast?
   end
 
+  def test_to_bits
+    omit "IPAddr#to_bits is not available" unless IPAddr.method_defined?(:to_bits)
+
+    assert_send_type "() -> String", IPAddr.new("192.168.1.1"), :to_bits
+    assert_send_type "() -> String", IPAddr.new("3ffe:505:2::1"), :to_bits
+  end
+
   def test_to_json
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
