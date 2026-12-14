@@ -150,6 +150,13 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> bool", IPAddr.new("fe80::1"), :link_local_unicast?
   end
 
+  def test_multicast?
+    omit "IPAddr#multicast? is not available" unless IPAddr.method_defined?(:multicast?)
+
+    assert_send_type "() -> bool", IPAddr.new("224.0.0.1"), :multicast?
+    assert_send_type "() -> bool", IPAddr.new("2001:db8::1"), :multicast?
+  end
+
   def test_to_json
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
