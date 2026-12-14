@@ -2383,6 +2383,15 @@ module OpenSSL
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
+    #   - ungetbyte(c)
+    # -->
+    # Pushes byte *c* back onto the stream such that a subsequent buffered byte read
+    # will return it.
+    #
+    def ungetbyte: (Integer | string c) -> nil
+
+    # <!--
+    #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
     #   - ungetc(c)
     # -->
     # Pushes character *c* back onto the stream such that a subsequent buffered
