@@ -10165,7 +10165,7 @@ module OpenSSL
       # If *timeout* is specified, and if the handshake does not complete within
       # *timeout* seconds, IO::TimeoutError is raised.
       #
-      def connect: () -> self
+      def connect: (?timeout: IO::io_timeout) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb

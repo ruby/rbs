@@ -1573,6 +1573,21 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_connect
+    tcp_server = TCPServer.new("127.0.0.1", 0)
+    client = OpenSSL::SSL::SSLSocket.new(TCPSocket.new("127.0.0.1", tcp_server.addr[1]))
+    server = OpenSSL::SSL::SSLSocket.new(tcp_server.accept, OpenSSLSSLFixtures.server_context)
+    accept = Thread.new { server.accept }
+
+    assert_send_type "(timeout: Integer) -> OpenSSL::SSL::SSLSocket",
+      client, :connect, timeout: 10
+  ensure
+    accept&.join
+    client&.close
+    server&.close
+    tcp_server&.close
+  end
+
   def test_export_keying_material
     OpenSSLSSLFixtures.connected do |client, _server|
       assert_send_type "(String, Integer) -> String",
