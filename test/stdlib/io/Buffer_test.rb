@@ -427,6 +427,23 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     )
   end
 
+  def test_source
+    buf = IO::Buffer.new(4)
+
+    assert_send_type(
+      "() -> nil",
+      buf, :source
+    )
+    assert_send_type(
+      "() -> IO::Buffer::Storage",
+      buf.slice, :source
+    )
+    assert_send_type(
+      "() -> String",
+      IO::Buffer.for("test"), :source
+    )
+  end
+
   def test_to_s
     assert_send_type(
       "() -> String",
