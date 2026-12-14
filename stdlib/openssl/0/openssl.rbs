@@ -10245,6 +10245,18 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.max_version = OpenSSL::SSL::TLS1_2_VERSION
+      #   - ssl.max_version = :TLS1_2
+      #   - ssl.max_version = 0
+      #   - ssl.max_version = nil
+      # -->
+      # Sets the upper bound of the supported SSL/TLS protocol version range for this
+      # connection only. See #min_version= for details.
+      #
+      def max_version=: (tls_version? version) -> tls_version?
+
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
       #   - ssl.npn_protocol => String | nil
       # -->
       # Returns the protocol string that was finally selected by the client during the
