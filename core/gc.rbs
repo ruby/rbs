@@ -587,6 +587,8 @@ module GC
   #
   def self.stat: (?Hash[Symbol, untyped]? hash) -> Hash[Symbol, untyped]
                | (Symbol key) -> Integer
+               | (?Hash[Symbol, untyped]? hash, process: boolish) -> Hash[Symbol, untyped]
+               | (Symbol key, process: boolish) -> Integer
 
   # <!--
   #   rdoc-file=gc.rb

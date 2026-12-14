@@ -84,6 +84,17 @@ class GCSingletonTest < Test::Unit::TestCase
                       GC, :stat, nil
     assert_send_type  '(Symbol) -> Integer',
                       GC, :stat, :count
+
+    if_ruby("4.1"..) do
+      with_boolish do |boolish|
+        assert_send_type  '(process: boolish) -> Hash[Symbol, untyped]',
+                          GC, :stat, process: boolish
+        assert_send_type  '(Hash[Symbol, untyped], process: boolish) -> Hash[Symbol, untyped]',
+                          GC, :stat, {}, process: boolish
+        assert_send_type  '(Symbol, process: boolish) -> Integer',
+                          GC, :stat, :count, process: boolish
+      end
+    end
   end
 
   def test_stress_and_stress=
