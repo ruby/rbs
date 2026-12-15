@@ -113,7 +113,7 @@ module Zlib
     # dictionary) or the stream state is inconsistent, Z_DATA_ERROR if the given
     # dictionary doesn't match the expected one (incorrect adler32 value)
     #
-    def set_dictionary: (String dictionary) -> String
+    def set_dictionary: [T < string] (T dictionary) -> T
 
     private
 
