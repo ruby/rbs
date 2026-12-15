@@ -819,7 +819,7 @@ class Encoding::Converter < Object
   # want to handle these conversion errors, use
   # Encoding::Converter#primitive_convert.
   #
-  def convert: (String source) -> String
+  def convert: (string source) -> String
 
   # <!--
   #   rdoc-file=transcode.c
@@ -894,7 +894,7 @@ class Encoding::Converter < Object
   #     p ec.primitive_convert(src, dst)    #=> :finished
   #     puts "[#{dst.dump}, #{src.dump}]"   #=> ["\e$B$O$!$H\e(B?\e$B!#\e(B".force_encoding("ISO-2022-JP"), ""]
   #
-  def insert_output: (String) -> nil
+  def insert_output: (string) -> nil
 
   # <!--
   #   rdoc-file=transcode.c
@@ -1130,7 +1130,7 @@ class Encoding::Converter < Object
   #     p ec.putback               #=> "a\x00"
   #     p ec.putback               #=> ""          # no more bytes to put back
   #
-  def putback: (?Integer max_numbytes) -> String
+  def putback: (?int? max_numbytes) -> String
 
   # <!--
   #   rdoc-file=transcode.c
@@ -1156,7 +1156,7 @@ class Encoding::Converter < Object
   #     ec.replacement = "<undef>"
   #     p ec.convert("a \u3042 b")      #=> "a <undef> b"
   #
-  def replacement=: (String str) -> String
+  def replacement=: [T < string] (T str) -> T
 
   # <!--
   #   rdoc-file=transcode.c

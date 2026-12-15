@@ -552,12 +552,44 @@ class Encoding::ConverterTest < Test::Unit::TestCase
       "(String) -> String",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, "Foo"
     )
+    assert_send_type(
+      "(ToStr) -> ToStr",
+      Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, ToStr.new("Foo")
+    )
   end
 
   def test_source_encoding
     assert_send_type(
       "() -> Encoding",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :source_encoding
+    )
+  end
+
+  def test_convert_implicit_conversions
+    assert_send_type(
+      "(ToStr) -> String",
+      Encoding::Converter.new("UTF-8", "EUC-JP"), :convert, ToStr.new("abc")
+    )
+  end
+
+  def test_insert_output_implicit_conversions
+    ec = Encoding::Converter.new("UTF-8", "EUC-JP")
+    assert_send_type(
+      "(ToStr) -> nil",
+      ec, :insert_output, ToStr.new("a")
+    )
+  end
+
+  def test_putback_implicit_conversions
+    ec = Encoding::Converter.new("UTF-16LE", "UTF-8")
+    ec.primitive_convert(+"a\x00\x00\xd8", +"", nil, 10)
+    assert_send_type(
+      "(ToInt) -> String",
+      ec, :putback, ToInt.new(2)
+    )
+    assert_send_type(
+      "(nil) -> String",
+      ec, :putback, nil
     )
   end
 end
