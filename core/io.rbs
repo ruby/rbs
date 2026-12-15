@@ -1009,7 +1009,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def fcntl: (Integer integer_cmd, ?String | Integer argument) -> Integer
+  def fcntl: (int integer_cmd, ?(string | int | bool | nil) argument) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1255,7 +1255,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def ioctl: (Integer integer_cmd, String | Integer argument) -> Integer
+  def ioctl: (int integer_cmd, ?(string | int | bool | nil) argument) -> Integer
 
   # <!--
   #   rdoc-file=ext/etc/etc.c
