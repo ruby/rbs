@@ -585,6 +585,8 @@ class OpenSSLDigestTest < Test::Unit::TestCase
   def test_update
     assert_send_type "(String) -> OpenSSL::Digest",
       digest, :update, "cde"
+    assert_send_type "(ToStr) -> OpenSSL::Digest",
+      digest, :update, ToStr.new("cde")
   end
 
   private
@@ -704,6 +706,8 @@ class OpenSSLKDFSingletonTest < Test::Unit::TestCase
     l = 42
     assert_send_type "(String, salt: String, info: String, length: Integer, hash: String) -> String",
       OpenSSL::KDF, :hkdf, ikm, salt: salt, info: info, length: l, hash: hash
+    assert_send_type "(ToStr, salt: ToStr, info: ToStr, length: ToInt, hash: ToStr) -> String",
+      OpenSSL::KDF, :hkdf, ToStr.new(ikm), salt: ToStr.new(salt), info: ToStr.new(info), length: ToInt.new(l), hash: ToStr.new(hash)
   end
 
   def test_pbkdf2_hmac
@@ -716,6 +720,8 @@ class OpenSSLKDFSingletonTest < Test::Unit::TestCase
       OpenSSL::KDF, :pbkdf2_hmac, p, salt: s, iterations: c, length: dk_len, hash: "sha1"
     assert_send_type "(String, salt: String, iterations: Integer, length: Integer, hash: OpenSSL::Digest) -> String",
       OpenSSL::KDF, :pbkdf2_hmac, p, salt: s, iterations: c, length: dk_len, hash: OpenSSL::Digest::SHA1.new
+    assert_send_type "(ToStr, salt: ToStr, iterations: ToInt, length: ToInt, hash: ToStr) -> String",
+      OpenSSL::KDF, :pbkdf2_hmac, ToStr.new(p), salt: ToStr.new(s), iterations: ToInt.new(c), length: ToInt.new(dk_len), hash: ToStr.new("sha1")
   end
 
   def test_scrypt
@@ -728,6 +734,8 @@ class OpenSSLKDFSingletonTest < Test::Unit::TestCase
 
     assert_send_type "(String, salt: String, N: Integer, r: Integer, p: Integer, length: Integer) -> String",
       OpenSSL::KDF, :scrypt, pass, salt: salt, N: n, r: r, p: p, length: dklen
+    assert_send_type "(ToStr, salt: ToStr, N: ToInt, r: ToInt, p: ToInt, length: ToInt) -> String",
+      OpenSSL::KDF, :scrypt, ToStr.new(pass), salt: ToStr.new(salt), N: ToInt.new(n), r: ToInt.new(r), p: ToInt.new(p), length: ToInt.new(dklen)
   end
 end
 
@@ -1176,6 +1184,8 @@ class OpenSSLRandomSingletonTest < Test::Unit::TestCase
   def test_random_bytes
     assert_send_type "(Integer) -> String",
       OpenSSL::Random, :random_bytes, 4
+    assert_send_type "(ToInt) -> String",
+      OpenSSL::Random, :random_bytes, ToInt.new(4)
   end
 end
 
@@ -1660,6 +1670,11 @@ class OpenSSLX509CertificateTest < Test::Unit::TestCase
 
     assert_send_type "(OpenSSL::PKey::PKey, nil) -> OpenSSL::X509::Certificate",
       unsigned_cert(key), :sign, key, nil
+  end
+
+  def test_version_assign
+    assert_send_type "(ToInt) -> ToInt",
+      cert, :version=, ToInt.new(2)
   end
 
   private
