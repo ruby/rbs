@@ -1718,6 +1718,41 @@ class OpenSSLX509RequestTest < Test::Unit::TestCase
 end
 
 
+class OpenSSLX509CRLTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::X509::CRL"
+
+  def test_sign
+    key = OpenSSL::PKey::EC.generate("prime256v1")
+
+    assert_send_type "(OpenSSL::PKey::PKey, String) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, "SHA256"
+    assert_send_type "(OpenSSL::PKey::PKey, OpenSSL::Digest) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, OpenSSL::Digest.new("SHA256")
+  end
+
+  def test_sign_without_digest
+    omit "Signing without a digest requires openssl gem 3.3.0 or later" if Gem::Version.new(OpenSSL::VERSION) < Gem::Version.new("3.3.0")
+
+    key = OpenSSL::PKey.generate_key("ED25519")
+
+    assert_send_type "(OpenSSL::PKey::PKey, nil) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, nil
+  end
+
+  private
+
+  def unsigned_crl
+    OpenSSL::X509::CRL.new.tap do |crl|
+      crl.issuer = OpenSSL::X509::Name.parse("/CN=RBS")
+      crl.last_update = Time.now - 60
+      crl.next_update = Time.now + 3600
+    end
+  end
+end
+
+
 class OpenSSLX509ExtensionTest < Test::Unit::TestCase
   include TestHelper
   library "openssl"
