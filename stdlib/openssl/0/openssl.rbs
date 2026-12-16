@@ -12506,7 +12506,7 @@ module OpenSSL
       #   - sign(p1, p2)
       # -->
       #
-      def sign: (PKey::PKey key, Digest | String digest) -> String
+      def sign: (PKey::PKey key, Digest | String | nil digest) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509req.c
