@@ -11725,7 +11725,7 @@ module OpenSSL
       #   - cert.sign(key, digest) => self
       # -->
       #
-      def sign: (PKey::PKey key, String digest) -> String
+      def sign: (PKey::PKey key, Digest | String | nil digest) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509cert.c
