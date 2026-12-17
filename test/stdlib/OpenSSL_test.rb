@@ -1643,13 +1643,112 @@ class OpenSSLX509CertificateTest < Test::Unit::TestCase
       OpenSSLMiscFixtures.cert, :tbs_bytes
   end
 
+  def test_sign
+    key = OpenSSL::PKey::EC.generate("prime256v1")
+
+    assert_send_type "(OpenSSL::PKey::PKey, String) -> OpenSSL::X509::Certificate",
+      unsigned_cert(key), :sign, key, "SHA256"
+    assert_send_type "(OpenSSL::PKey::PKey, OpenSSL::Digest) -> OpenSSL::X509::Certificate",
+      unsigned_cert(key), :sign, key, OpenSSL::Digest.new("SHA256")
+  end
+
+  def test_sign_without_digest
+    omit "Signing without a digest requires openssl gem 3.3.0 or later" if Gem::Version.new(OpenSSL::VERSION) < Gem::Version.new("3.3.0")
+
+    # Keys such as Ed25519 and ML-DSA require nil as the digest.
+    key = OpenSSL::PKey.generate_key("ED25519")
+
+    assert_send_type "(OpenSSL::PKey::PKey, nil) -> OpenSSL::X509::Certificate",
+      unsigned_cert(key), :sign, key, nil
+  end
+
   private
+
+  def unsigned_cert(key)
+    OpenSSL::X509::Certificate.new.tap do |cert|
+      cert.version = 2
+      cert.serial = 1
+      cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=RBS")
+      cert.public_key = key
+      cert.not_before = Time.now - 60
+      cert.not_after = Time.now + 3600
+    end
+  end
 
   def cert
     key = OpenSSL::PKey::RSA.new 2048
     cert = OpenSSL::X509::Certificate.new
     cert.public_key = key.public_key
     cert
+  end
+end
+
+
+class OpenSSLX509RequestTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::X509::Request"
+
+  def test_sign
+    key = OpenSSL::PKey::EC.generate("prime256v1")
+
+    assert_send_type "(OpenSSL::PKey::PKey, String) -> OpenSSL::X509::Request",
+      unsigned_request(key), :sign, key, "SHA256"
+    assert_send_type "(OpenSSL::PKey::PKey, OpenSSL::Digest) -> OpenSSL::X509::Request",
+      unsigned_request(key), :sign, key, OpenSSL::Digest.new("SHA256")
+  end
+
+  def test_sign_without_digest
+    omit "Signing without a digest requires openssl gem 3.3.0 or later" if Gem::Version.new(OpenSSL::VERSION) < Gem::Version.new("3.3.0")
+
+    key = OpenSSL::PKey.generate_key("ED25519")
+
+    assert_send_type "(OpenSSL::PKey::PKey, nil) -> OpenSSL::X509::Request",
+      unsigned_request(key), :sign, key, nil
+  end
+
+  private
+
+  def unsigned_request(key)
+    OpenSSL::X509::Request.new.tap do |req|
+      req.subject = OpenSSL::X509::Name.parse("/CN=RBS")
+      req.public_key = key
+    end
+  end
+end
+
+
+class OpenSSLX509CRLTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::X509::CRL"
+
+  def test_sign
+    key = OpenSSL::PKey::EC.generate("prime256v1")
+
+    assert_send_type "(OpenSSL::PKey::PKey, String) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, "SHA256"
+    assert_send_type "(OpenSSL::PKey::PKey, OpenSSL::Digest) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, OpenSSL::Digest.new("SHA256")
+  end
+
+  def test_sign_without_digest
+    omit "Signing without a digest requires openssl gem 3.3.0 or later" if Gem::Version.new(OpenSSL::VERSION) < Gem::Version.new("3.3.0")
+
+    key = OpenSSL::PKey.generate_key("ED25519")
+
+    assert_send_type "(OpenSSL::PKey::PKey, nil) -> OpenSSL::X509::CRL",
+      unsigned_crl, :sign, key, nil
+  end
+
+  private
+
+  def unsigned_crl
+    OpenSSL::X509::CRL.new.tap do |crl|
+      crl.issuer = OpenSSL::X509::Name.parse("/CN=RBS")
+      crl.last_update = Time.now - 60
+      crl.next_update = Time.now + 3600
+    end
   end
 end
 
