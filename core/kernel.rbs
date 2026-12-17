@@ -1182,7 +1182,7 @@ module Kernel : BasicObject
   # For details on `format_string`, see [Format
   # Specifications](rdoc-ref:language/format_specifications.rdoc).
   #
-  def self?.format: (String format, *untyped args) -> String
+  def self?.format: (string format, *untyped args) -> String
 
   # <!--
   #   rdoc-file=object.c
@@ -1873,7 +1873,7 @@ module Kernel : BasicObject
   #
   # Not implemented on all platforms.
   #
-  def self?.syscall: (Integer num, *untyped args) -> untyped
+  def self?.syscall: (int num, *untyped args) -> untyped
 
   # <!--
   #   rdoc-file=file.c
