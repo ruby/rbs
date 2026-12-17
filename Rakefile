@@ -229,6 +229,7 @@ task :validate => :compile do
     if lib == "rbs"
       args << "-r" << "prism"
       args << "-r" << "logger"
+      args << "-r" << "tsort"
     end
 
     sh "#{ruby} #{rbs} #{args.join(' ')} validate"
