@@ -6,4 +6,5 @@ pub mod interner;
 pub mod interners;
 pub mod loader;
 pub mod node;
+pub mod resolver;
 pub mod type_name;
