@@ -258,4 +258,12 @@ class ThreadTest < Test::Unit::TestCase
     th&.set_trace_func(nil)
     th&.kill&.join
   end
+
+  def test_priority_assign
+    th = Thread.new { sleep }
+    assert_send_type "(ToInt) -> untyped",
+                     th, :priority=, ToInt.new(th.priority)
+  ensure
+    th&.kill&.join
+  end
 end
