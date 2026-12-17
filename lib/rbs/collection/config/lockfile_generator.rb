@@ -24,6 +24,7 @@ module RBS
           "cgi" => nil,
           "pstore" => nil,
           "json" => nil,
+          "tsort" => nil,
         }
 
         # Stdlibs in `ALUMNI_STDLIBS` whose gem name differs from the library name.
