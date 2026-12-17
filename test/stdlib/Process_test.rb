@@ -155,6 +155,12 @@ class ProcessSingletonTest < Test::Unit::TestCase
                      Process, :setrlimit, :CORE, ToInt.new(cur)
   end
 
+  def test_setpriority
+    prio = Process.getpriority(Process::PRIO_PROCESS, 0)
+    assert_send_type "(ToInt, ToInt, ToInt) -> Integer",
+                     Process, :setpriority, ToInt.new(Process::PRIO_PROCESS), ToInt.new(0), ToInt.new(prio)
+  end
+
   private
 
   def spawn_child(script = "exit", **opts)

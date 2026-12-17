@@ -1105,4 +1105,9 @@ class KernelInstanceTest < Test::Unit::TestCase
       end
     end
   end
+
+  def test_format_implicit_conversions
+    assert_send_type "(ToStr, String) -> String",
+                     JustKernel.new, :format, ToStr.new("%s"), "hello"
+  end
 end

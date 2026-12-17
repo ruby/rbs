@@ -586,7 +586,7 @@ class Thread < Object
   #     count1    #=> 622504
   #     count2    #=> 5832
   #
-  def priority=: (Integer priority) -> untyped
+  def priority=: (int priority) -> untyped
 
   # <!--
   #   rdoc-file=thread.c

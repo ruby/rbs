@@ -524,8 +524,8 @@ class Enumerator[unchecked out E, out R = void] < Object
   # `offset`
   # :   the starting index to use
   #
-  def with_index: (?Integer offset) { (E arg0, Integer arg1) -> untyped } -> R
-                | (?Integer offset) -> ::Enumerator[[ E, Integer ], R]
+  def with_index: (?int? offset) { (E arg0, Integer arg1) -> untyped } -> R
+                | (?int? offset) -> ::Enumerator[[ E, Integer ], R]
 
   # <!-- rdoc-file=enumerator.c -->
   # Iterates the given block for each element with an arbitrary object, `obj`, and

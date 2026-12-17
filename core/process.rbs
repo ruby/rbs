@@ -908,7 +908,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.initgroups: (String username, Integer gid) -> ::Array[Integer]
+  def self.initgroups: (string username, int gid) -> ::Array[Integer]
 
   # <!--
   #   rdoc-file=process.c
@@ -1087,7 +1087,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.setpriority: (Integer kind, Integer arg0, Integer priority) -> Integer
+  def self.setpriority: (int kind, int who, int priority) -> Integer
 
   # <!--
   #   rdoc-file=ruby.c

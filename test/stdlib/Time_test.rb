@@ -643,6 +643,8 @@ class TimeInstanceTest < Test::Unit::TestCase
                     Time.now, :xmlschema
     assert_send_type "(Integer) -> String",
                     Time.now, :xmlschema, 3
+    assert_send_type "(ToInt) -> String",
+                    Time.now, :xmlschema, ToInt.new(3)
   end
 
   def test_zone
@@ -699,5 +701,9 @@ class TimeInDateTest < Test::Unit::TestCase
 
   def test_to_datetime
     assert_send_type "() -> DateTime", Time.now, :to_datetime
+  end
+
+  def test_strftime_implicit_conversions
+    assert_send_type "(ToStr) -> String", Time.now, :strftime, ToStr.new("%Y")
   end
 end
