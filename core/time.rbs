@@ -1410,7 +1410,7 @@ class Time < Object
   # string `format`. See [Formats for Dates and
   # Times](rdoc-ref:strftime_formatting.rdoc).
   #
-  def strftime: (String arg0) -> String
+  def strftime: (string format) -> String
 
   # <!--
   #   rdoc-file=time.c
@@ -1698,7 +1698,7 @@ class Time < Object
   #
   # You must require 'time' to use this method.
   #
-  def xmlschema: (?Integer fraction_digits) -> String
+  def xmlschema: (?int fraction_digits) -> String
 
   # <!--
   #   rdoc-file=time.c
