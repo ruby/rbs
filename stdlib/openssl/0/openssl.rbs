@@ -447,107 +447,6 @@
 # If the server certificate is invalid or <code>context.ca_file</code> is not
 # set when verifying peers an OpenSSL::SSL::SSLError will be raised.
 #
-# ### Post-Quantum Cryptography
-#
-# Post-quantum cryptography (PQC) secures electronic information against attacks
-# by quantum computers. PQC is available in OpenSSL >= 3.5.0.
-#
-# Two aspects of a TLS connection can use PQC algorithms:
-#
-# *   Key exchange - ML-KEM specifying via OpenSSL::SSL::SSLContext#groups= and
-#     getting via OpenSSL::SSL::SSLSocket#group.
-# *   Signature - ML-DSA specifying via OpenSSL::SSL::SSLContext#sigalgs= and
-#     getting via OpenSSL::SSL::SSLSocket#sigalg and
-#     OpenSSL::SSL::SSLSocket#peer_sigalg.
-#
-# #### Multiple Key Exchanges (PQC and Classical) Server and Clients
-#
-# A server can be configured with both ML-KEM (PQC) and X25519 (classical) key
-# exchange groups, so that it can serve both PQC-capable and classical clients.
-# X25519MLKEM768 is a hybrid algorithm (X25519 + ML-KEM-768). OpenSSL
-# automatically selects the appropriate key exchange group based on the client's
-# capabilities.
-#
-#     require 'socket'
-#
-#     context = OpenSSL::SSL::SSLContext.new
-#     # Set the allowed TLS group with X25519MLKEM768 and X25519
-#     context.groups = 'X25519MLKEM768:X25519'
-#     context.add_certificate(cert, key)
-#
-#     tcp_server = TCPServer.new('localhost', 5000)
-#
-#     loop do
-#       tcp_connection = tcp_server.accept
-#       ssl_connection = OpenSSL::SSL::SSLSocket.new(tcp_connection, context)
-#       ssl_connection.accept
-#
-#       p ssl_connection.group
-#
-#       ssl_connection.close
-#       tcp_connection.close
-#     end
-#
-# A client connecting with X25519MLKEM768 key exchange group to the server:
-#
-#     context.groups = 'X25519MLKEM768'
-#     # After connecting:
-#     p ssl_client.group # => "X25519MLKEM768"
-#
-# A client connecting with X25519 key exchange group to the server:
-#
-#     context.groups = 'X25519'
-#     # After connecting:
-#     p ssl_client.group # => "X25519"
-#
-# #### Multiple Certificates (PQC and Classical) Server and Clients
-#
-# A server can be configured with both ML-DSA (PQC) and RSA (classical)
-# certificates, so that it can serve both PQC-capable and classical clients.
-# ML-DSA-65 is a variant of ML-DSA. OpenSSL automatically selects the
-# appropriate certificate based on the client's capabilities.
-#
-#     require 'socket'
-#
-#     # ML-DSA-65 server certificate and key
-#     mldsa_cert = OpenSSL::X509::Certificate.new(File.read('mldsa65_server_cert.pem'))
-#     mldsa_key = OpenSSL::PKey.read(File.read('mldsa65_server_key.pem'))
-#     # RSA server certificate and key
-#     rsa_cert = OpenSSL::X509::Certificate.new(File.read('rsa_server_cert.pem'))
-#     rsa_key = OpenSSL::PKey.read(File.read('rsa_server_key.pem'))
-#
-#     context = OpenSSL::SSL::SSLContext.new
-#     context.add_certificate(mldsa_cert, mldsa_key)
-#     context.add_certificate(rsa_cert, rsa_key)
-#
-#     tcp_server = TCPServer.new('localhost', 5000)
-#
-#     loop do
-#       tcp_connection = tcp_server.accept
-#       ssl_connection = OpenSSL::SSL::SSLSocket.new(tcp_connection, context)
-#       ssl_connection.accept
-#
-#       p ssl_connection.sigalg
-#       p ssl_connection.peer_sigalg
-#
-#       ssl_connection.close
-#       tcp_connection.close
-#     end
-#
-# A client connecting with ML-DSA signature to the server:
-#
-#     context.sigalgs = 'mldsa65'
-#     context.ca_file = 'mldsa65_ca_cert.pem'
-#     # After connecting:
-#     p ssl_client.peer_sigalg # => "mldsa65"
-#
-# A client connecting with RSA signature to the server:
-#
-#     context.sigalgs = 'rsa_pss_rsae_sha256'
-#     context.ca_file = 'rsa_ca_cert.pem'
-#     # After connecting:
-#     p ssl_client.peer_sigalg # => "rsa_pss_rsae_sha256"
-#
 module OpenSSL
   # <!--
   #   rdoc-file=ext/openssl/lib/openssl/digest.rb
@@ -5985,10 +5884,14 @@ module OpenSSL
   # digest they previously computed. The signature is valid if and only if the
   # decrypted signature is equal to this message digest.
   #
-  # All keys are represented by OpenSSL::PKey::PKey, which provides the operations
-  # common to all algorithms, such as PKey#sign and PKey#verify for digital
-  # signatures. Some algorithms have a subclass that provides algorithm-specific
-  # methods. See OpenSSL::PKey::PKey for the list.
+  # The PKey module offers support for three popular public/private key
+  # algorithms:
+  # *   RSA (OpenSSL::PKey::RSA)
+  # *   DSA (OpenSSL::PKey::DSA)
+  # *   Elliptic Curve Cryptography (OpenSSL::PKey::EC)
+  # Each of these implementations is in fact a sub-class of the abstract PKey
+  # class which offers the interface for supporting digital signatures in the form
+  # of PKey#sign and PKey#verify.
   #
   # ## Diffie-Hellman Key Exchange
   #
@@ -6065,17 +5968,19 @@ module OpenSSL
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkey.c
-    #   - OpenSSL::PKey.read(input [, pwd ]) -> PKey
-    #   - OpenSSL::PKey.read(input) { pwd } -> PKey
+    #   - OpenSSL::PKey.read(string [, pwd ]) -> PKey
+    #   - OpenSSL::PKey.read(io [, pwd ]) -> PKey
     # -->
-    # Reads a DER- or PEM-encoded private key, public key, or key parameters from
-    # *input* and returns it as an OpenSSL::PKey::PKey or one of its subclasses.
+    # Reads a DER or PEM encoded string from *string* or *io* and returns an
+    # instance of the appropriate PKey class.
     #
     # ### Parameters
-    # *   *input* is a String or an IO object. If it is an IO object, its entire
-    #     content is read.
-    # *   *pwd* is the password for an encrypted private key. If neither *pwd* nor a
-    #     block is provided, OpenSSL may prompt for the password on the terminal.
+    # *   *string* is a DER- or PEM-encoded string containing an arbitrary private
+    #     or public key.
+    # *   *io* is an instance of IO containing a DER- or PEM-encoded arbitrary
+    #     private or public key.
+    # *   *pwd* is an optional password in case *string* or *io* is an encrypted PEM
+    #     resource.
     #
     def self?.read: (String | IO pem, ?String password) -> PKey
 
@@ -6412,7 +6317,7 @@ module OpenSSL
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Raised when a PKey operation fails.
+    # Raised when errors occur during PKey#sign or PKey#verify.
     #
     # Before version 4.0.0, OpenSSL::PKey::PKeyError had the following subclasses.
     # These subclasses have been removed and the constants are now defined as
@@ -6812,7 +6717,7 @@ module OpenSSL
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Raised when a PKey operation fails.
+    # Raised when errors occur during PKey#sign or PKey#verify.
     #
     # Before version 4.0.0, OpenSSL::PKey::PKeyError had the following subclasses.
     # These subclasses have been removed and the constants are now defined as
@@ -7529,7 +7434,7 @@ module OpenSSL
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Raised when a PKey operation fails.
+    # Raised when errors occur during PKey#sign or PKey#verify.
     #
     # Before version 4.0.0, OpenSSL::PKey::PKeyError had the following subclasses.
     # These subclasses have been removed and the constants are now defined as
@@ -7544,19 +7449,11 @@ module OpenSSL
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Represents a private key, a public key, or key parameters of a public key
-    # algorithm.
-    #
-    # Keys of the following algorithms are instances of the corresponding subclass,
-    # which provides algorithm-specific methods:
-    #
-    # *   OpenSSL::PKey::DH
+    # An abstract class that bundles signature creation (PKey#sign) and validation
+    # (PKey#verify) that is common to all implementations except OpenSSL::PKey::DH
+    # *   OpenSSL::PKey::RSA
     # *   OpenSSL::PKey::DSA
     # *   OpenSSL::PKey::EC
-    # *   OpenSSL::PKey::RSA
-    #
-    # Keys of other algorithms, such as Ed25519 or ML-KEM, are direct instances of
-    # OpenSSL::PKey::PKey.
     #
     class PKey
       # <!--
@@ -7568,9 +7465,9 @@ module OpenSSL
       #
       # ## Example
       #     x509 = OpenSSL::X509::Certificate.new(pem_encoded_certificate)
-      #     privkey = OpenSSL::PKey.read(pem_encoded_private_key)
+      #     rsa_key = OpenSSL::PKey::RSA.new(pem_encoded_private_key)
       #
-      #     privkey.compare?(x509.public_key) #=> true or false
+      #     rsa_key.compare?(x509.public_key) => true | false
       #
       def compare?: (PKey another_pkey) -> bool
 
@@ -7900,18 +7797,16 @@ module OpenSSL
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
-      #   - PKey.new
+      #   - PKeyClass.new -> self
       # -->
-      # OpenSSL::PKey::PKey cannot be instantiated directly.
-      #
-      # Use OpenSSL::PKey.read to load an existing key, or OpenSSL::PKey.generate_key
-      # to generate a new one.
+      # Because PKey is an abstract class, actually calling this method explicitly
+      # will raise a NotImplementedError.
       #
       def initialize: () -> void
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Raised when a PKey operation fails.
+    # Raised when errors occur during PKey#sign or PKey#verify.
     #
     # Before version 4.0.0, OpenSSL::PKey::PKeyError had the following subclasses.
     # These subclasses have been removed and the constants are now defined as
@@ -8408,7 +8303,7 @@ module OpenSSL
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_pkey.c -->
-    # Raised when a PKey operation fails.
+    # Raised when errors occur during PKey#sign or PKey#verify.
     #
     # Before version 4.0.0, OpenSSL::PKey::PKeyError had the following subclasses.
     # These subclasses have been removed and the constants are now defined as
@@ -9011,26 +8906,12 @@ module OpenSSL
       def alpn_select_cb=: (^(Array[String]) -> String? alpn_select_callback) -> void
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
-      # The path to a file containing PEM-format CA certificates.
-      #
-      # This attribute is mutually exclusive with #cert_store. See also
-      # OpenSSL::X509::Store#add_file.
-      #
-      # Setting both is deprecated and will be rejected in a future version of
-      # Ruby/OpenSSL. Currently, the certificates are added to the supplied cert_store
-      # object.
+      # The path to a file containing a PEM-format CA certificate
       #
       def ca_file: () -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
-      # The path to a file containing PEM-format CA certificates.
-      #
-      # This attribute is mutually exclusive with #cert_store. See also
-      # OpenSSL::X509::Store#add_file.
-      #
-      # Setting both is deprecated and will be rejected in a future version of
-      # Ruby/OpenSSL. Currently, the certificates are added to the supplied cert_store
-      # object.
+      # The path to a file containing a PEM-format CA certificate
       #
       def ca_file=: (String ca_file) -> String
 
@@ -9039,26 +8920,12 @@ module OpenSSL
       #
       # Files are looked up by subject's X509 name's hash value.
       #
-      # This attribute is mutually exclusive with #cert_store. See also
-      # OpenSSL::X509::Store#add_path.
-      #
-      # Setting both is deprecated and will be rejected in a future version of
-      # Ruby/OpenSSL. Currently, the certificates are added to the supplied cert_store
-      # object.
-      #
       def ca_path: () -> String?
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # The path to a directory containing CA certificates in PEM format.
       #
       # Files are looked up by subject's X509 name's hash value.
-      #
-      # This attribute is mutually exclusive with #cert_store. See also
-      # OpenSSL::X509::Store#add_path.
-      #
-      # Setting both is deprecated and will be rejected in a future version of
-      # Ruby/OpenSSL. Currently, the certificates are added to the supplied cert_store
-      # object.
       #
       def ca_path=: (String ca_path) -> String
 
@@ -9166,8 +9033,7 @@ module OpenSSL
       # For a TLS server, the list is sent to the client as part of the
       # CertificateRequest message.
       #
-      # See also the man page SSL_CTX_set1_client_sigalgs_list(3), and #sigalgs= for
-      # the server authentication equivalent.
+      # See also #sigalgs= for the server authentication equivalent.
       #
       def client_sigalgs=: (String sigalgs) -> String
 
@@ -9798,11 +9664,7 @@ module OpenSSL
       # determine the set of shared signature algorithms. OpenSSL will pick the most
       # appropriate one from it.
       #
-      # See also the man page SSL_CTX_set1_sigalgs_list(3), and #client_sigalgs= for
-      # the client authentication equivalent.
-      #
-      # ### Example
-      #     ctx.sigalgs = "ECDSA+SHA256:RSA+SHA256"
+      # See also #client_sigalgs= for the client authentication equivalent.
       #
       def sigalgs=: (String sigalgs) -> String
 
@@ -10006,8 +9868,6 @@ module OpenSSL
       # If an argument is given, #ssl_version= is called with the value. Note that
       # this form is deprecated. New applications should use #min_version= and
       # #max_version= as necessary.
-      #
-      # For DTLS contexts, use SSLContext.dtls instead.
       #
       def initialize: () -> void
                     | %a{deprecated: Use OpenSSL::SSL::SSLContext#min_version= and #max_version= instead} (tls_version version) -> void
