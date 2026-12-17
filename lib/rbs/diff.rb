@@ -54,13 +54,13 @@ module RBS
         builder.build_instance(@type_name).methods
       rescue => e
         RBS.logger.warn("#{path}: (#{e.class}) #{e.message}")
-        {} #: Hash[Symbol, Definition::Method]
+        Definition::MethodTable.new
       end
       singleton_methods = begin
         builder.build_singleton(@type_name).methods
       rescue => e
         RBS.logger.warn("#{path}: (#{e.class}) #{e.message}")
-        {} #: Hash[Symbol, Definition::Method]
+        Definition::MethodTable.new
       end
 
       constant_children = begin
