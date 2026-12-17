@@ -9806,6 +9806,22 @@ module OpenSSL
       #
       def sigalgs=: (String sigalgs) -> String
 
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ctx.srtp_profiles = "profile1:profile2:..."
+      # -->
+      # Sets the list of SRTP protection profiles for the "use_srtp" extension (RFC
+      # 5764) for this context. The list is only used by DTLS connections. The profile
+      # selected during the handshake is returned by DTLSSocket#srtp_profile.
+      #
+      # See also the man page SSL_CTX_set_tlsext_use_srtp(3).
+      #
+      # ### Example
+      #     ctx = OpenSSL::SSL::SSLContext.dtls
+      #     ctx.srtp_profiles = "SRTP_AEAD_AES_128_GCM:SRTP_AES128_CM_SHA1_80"
+      #
+      def srtp_profiles=: (String profiles) -> String
+
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Maximum session lifetime in seconds.
       #

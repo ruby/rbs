@@ -1662,6 +1662,13 @@ class OpenSSLSSLSSLContextTest < Test::Unit::TestCase
       OpenSSL::SSL::SSLContext.new, :sigalgs=, "ECDSA+SHA256"
   end
 
+  def test_srtp_profiles=
+    omit "OpenSSL::SSL::SSLContext#srtp_profiles= is not available" unless OpenSSL::SSL::SSLContext.method_defined?(:srtp_profiles=)
+
+    assert_send_type "(String) -> String",
+      OpenSSL::SSL::SSLContext.dtls, :srtp_profiles=, "SRTP_AEAD_AES_128_GCM:SRTP_AES128_CM_SHA1_80"
+  end
+
   def test_tmp_dh=
     dh = OpenSSL::PKey.generate_parameters("DH", "group" => "ffdhe2048")
     assert_send_type "(OpenSSL::PKey::DH) -> OpenSSL::PKey::DH",
