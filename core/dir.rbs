@@ -160,6 +160,10 @@
 class Dir
   include Enumerable[String]
 
+  # The type of a directory entry that `Dir.scan` and `Dir#scan` return
+  type entry_type = :file | :directory | :characterSpecial | :blockSpecial
+                  | :fifo | :link | :socket | :unknown
+
   # <!--
   #   rdoc-file=dir.rb
   #   - Dir.new(dirpath) -> dir
@@ -615,6 +619,49 @@ class Dir
   #
   alias self.rmdir self.delete
 
+  # <!--
+  #   rdoc-file=dir.c
+  #   - Dir.scan(dirpath) -> entries
+  #   - Dir.scan(dirpath, encoding: 'UTF-8') -> entries
+  #   - Dir.scan(dirpath) {|entry_name, entry_type| ... } -> nil
+  #   - Dir.scan(dirpath, encoding: 'UTF-8') {|entry_name, entry_type| ... } -> nil
+  # -->
+  # Scans the entries in the directory at `dirpath`, except for <code>'.'</code>
+  # and <code>'..'</code>.
+  #
+  # With no block given, returns `entries`, an array of 2-element arrays. Each
+  # nested array contains an entry name and its type:
+  #
+  #     Dir.scan('/example') # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  # With a block given, calls the block with each entry name and its type; returns
+  # `nil`:
+  #
+  #     entries = []
+  #     Dir.scan('/example') do |entry_name, entry_type|
+  #       entries << [entry_name, entry_type]
+  #     end # => nil
+  #     entries # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  # The type symbol is one of <code>:file</code>, <code>:directory</code>,
+  # <code>:characterSpecial</code>, <code>:blockSpecial</code>,
+  # <code>:fifo</code>, <code>:link</code>, <code>:socket</code>, or
+  # <code>:unknown</code>.
+  #
+  # The given `encoding` is used as the external encoding for each entry name:
+  #
+  #     Dir.scan('/example').first.first.encoding
+  #     # => #<Encoding:UTF-8>
+  #     Dir.scan('/example', encoding: 'US-ASCII').first.first.encoding
+  #     # => #<Encoding:US-ASCII>
+  #
+  # See [String Encoding](rdoc-ref:encodings.rdoc@String+Encoding).
+  #
+  # Raises an exception if the directory does not exist.
+  #
+  def self.scan: (path dirname, ?encoding: encoding?) -> Array[[String, entry_type]]
+               | (path dirname, ?encoding: encoding?) { (String entry_name, entry_type entry_type) -> void } -> nil
+
   # <!-- rdoc-file=dir.c -->
   # Removes the directory at `dirpath` from the underlying file system:
   #
@@ -828,6 +875,32 @@ class Dir
   #     dir.pos     # => 0
   #
   def rewind: () -> self
+
+  # <!--
+  #   rdoc-file=dir.c
+  #   - scan -> entries
+  #   - scan {|entry_name, entry_type| ... } -> nil
+  # -->
+  # Scans the entries in `self`, except for <code>'.'</code> and
+  # <code>'..'</code>.
+  #
+  # With no block given, returns `entries`, an array of 2-element arrays. Each
+  # nested array contains an entry name and its type:
+  #
+  #     dir = Dir.new('/example')
+  #     dir.scan # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  # With a block given, calls the block with each entry name and its type; returns
+  # `nil`:
+  #
+  #     entries = []
+  #     dir.scan do |entry_name, entry_type|
+  #       entries << [entry_name, entry_type]
+  #     end # => nil
+  #     entries # => [["config.h", :file], ["lib", :directory], ["main.rb", :file]]
+  #
+  def scan: () -> Array[[String, entry_type]]
+          | () { (String entry_name, entry_type entry_type) -> void } -> nil
 
   # <!--
   #   rdoc-file=dir.c

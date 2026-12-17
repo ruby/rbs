@@ -304,6 +304,22 @@ class UnboundMethod
 
   # <!--
   #   rdoc-file=proc.c
+  #   - meth.source_range  -> Ruby::SourceRange or nil
+  # -->
+  # Returns a Ruby::SourceRange for this method, or `nil` if this method was not
+  # defined in Ruby (i.e. native) or has no source path.
+  #
+  # The returned Ruby::SourceRange includes the source path, absolute path when
+  # available, and the start and end line and byte-column coordinates.
+  #
+  # See
+  # https://github.com/ruby/spec/blob/master/core/method/shared/source_range.rb
+  # for the location of start/end line/column in various cases.
+  #
+  def source_range: () -> Ruby::SourceRange?
+
+  # <!--
+  #   rdoc-file=proc.c
   #   - meth.super_method  -> method
   # -->
   # Returns a `Method` of superclass which would be called when super is used or

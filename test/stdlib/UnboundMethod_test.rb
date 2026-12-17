@@ -97,6 +97,15 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
                       ParamMeths.instance_method(:leading_optional), :source_location
   end
 
+  def test_source_range
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Ruby::SourceRange',
+                        ParamMeths.instance_method(:leading_optional), :source_range
+      assert_send_type  '() -> nil',
+                        UMETH, :source_range
+    end
+  end
+
   def test_super_method
     assert_send_type  '() -> UnboundMethod?',
                       UMETH, :super_method

@@ -224,6 +224,24 @@ class DirSingletonTest < Test::Unit::TestCase
     assert_send_type "() -> ::String",
                      Dir, :pwd
   end
+
+  def test_scan
+    if_ruby("4.1"..) do
+      assert_send_type "(::ToPath) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, ToPath.new(__dir__)
+      assert_send_type "(::String, encoding: ::Encoding) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: Encoding::UTF_8
+      assert_send_type "(::String, encoding: ::ToStr) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: ToStr.new("UTF-8")
+      assert_send_type "(::String, encoding: nil) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: nil
+
+      assert_send_type "(::ToPath) { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir, :scan, ToPath.new(__dir__) do 3 end
+      assert_send_type "(::String, encoding: nil) { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir, :scan, __dir__, encoding: nil do 3 end
+    end
+  end
 end
 
 class DirInstanceTest < Test::Unit::TestCase
@@ -309,6 +327,15 @@ class DirInstanceTest < Test::Unit::TestCase
   def test_rewind
     assert_send_type "() -> ::Dir",
                      Dir.new(__dir__), :rewind
+  end
+
+  def test_scan
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir.new(__dir__), :scan
+      assert_send_type "() { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir.new(__dir__), :scan do 3 end
+    end
   end
 
   def test_seek

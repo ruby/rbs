@@ -53,4 +53,117 @@ module Ruby
   # The running version of ruby
   #
   VERSION: ::String
+
+  # <!-- rdoc-file=proc.c -->
+  # An object representing a range of Ruby source code.
+  #
+  # Source ranges are returned by Proc#source_range, Method#source_range, and
+  # UnboundMethod#source_range, as well as
+  # Thread::Backtrace::Location#source_range. They include the source path,
+  # absolute path when available, start line, start byte column, end line, and end
+  # byte column.
+  #
+  # The primary purpose of this class is to implement <code>Prism.find</code>
+  # precisely and cleanly on all Ruby implementations, in a way which does not
+  # depend on implementation details like `node_id`. For that we need the
+  # start/end line/column and the absolute_path, which is exactly what this class
+  # provides.
+  #
+  # The user of <code>Prism.find</code> can then tweak the result as desired to,
+  # for example, include heredocs as mentioned in Ruby::SourceRange#end_line. Or
+  # for Proc#source_range to include the method to which the block is passed.
+  #
+  # Note that the returned source range is not always an evaluable fragment by
+  # itself, notably because heredocs can go beyond the `end` of the method and for
+  # blocks because the range starts at `{`/`do`.
+  #
+  class SourceRange
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.absolute_path  -> String or nil
+    # -->
+    # Returns the absolute source path for the callable associated with this source
+    # range, or `nil` if the source has no absolute path, such as eval'd code.
+    #
+    def absolute_path: () -> String?
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.end_column  -> Integer
+    # -->
+    # Returns the 0-indexed byte column where this source range ends.
+    #
+    # Note that this does not include a potential heredoc that spans beyond the
+    # callable's end, for example:
+    #
+    #     proc { <<~HEREDOC }.source_range.end_column # => 19
+    #       heredoc
+    #       contents
+    #     HEREDOC
+    #
+    # To get the location of the final HEREDOC you can use
+    # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line
+    # and end_column.
+    #
+    def end_column: () -> Integer
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.end_line  -> Integer
+    # -->
+    # Returns the 1-indexed line number where this source range ends.
+    #
+    # Note that this does not include a potential heredoc that spans beyond the
+    # callable's end, for example:
+    #
+    #     proc { <<~HEREDOC }.source_range.end_line # => 1
+    #       heredoc
+    #       contents
+    #     HEREDOC
+    #
+    # To get the location of the final HEREDOC you can use
+    # +Prism.find(Proc|Method|UnboundMethod)+ and then compute the maximum end_line
+    # and end_column.
+    #
+    def end_line: () -> Integer
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.inspect  -> String
+    # -->
+    # Returns a human-readable string with the #absolute_path if available,
+    # otherwise the #path, and the start and end coordinates.
+    #
+    def inspect: () -> String
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.path  -> String
+    # -->
+    # Returns the source path for the callable associated with this source range.
+    # This is the same path returned as the first element of #source_location.
+    #
+    def path: () -> String
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.start_column  -> Integer
+    # -->
+    # Returns the 0-indexed byte column where this source range starts.
+    #
+    #     -> {}.source_range.start_column     # => 0 # the '->'
+    #     l = -> {}.source_range.start_column # => 4 # the '->'
+    #     proc {}.source_range.start_column   # => 5 # the '{'
+    #     method(def m = 42).source_range.start_column # => 7 # the 'def'
+    #
+    def start_column: () -> Integer
+
+    # <!--
+    #   rdoc-file=proc.c
+    #   - source_range.start_line  -> Integer
+    # -->
+    # Returns the 1-indexed line number where this source range starts.
+    #
+    def start_line: () -> Integer
+  end
 end

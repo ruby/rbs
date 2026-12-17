@@ -706,6 +706,18 @@ class Enumerator::Lazy[out E, out R = void] < Enumerator[E, R]
 
   # <!--
   #   rdoc-file=enumerator.c
+  #   - lazy.each_with_index {|(*args), idx| block }
+  #   - lazy.each_with_index
+  # -->
+  # Equals to <code>with_index(0)</code>.
+  #
+  # See Enumerator#with_index.
+  #
+  def each_with_index: () { (E, Integer) -> void } -> R
+                     | () -> Enumerator::Lazy[[ E, Integer ]]
+
+  # <!--
+  #   rdoc-file=enumerator.c
   #   - lzy.eager -> enum
   # -->
   # Returns a non-lazy Enumerator converted from the lazy enumerator.
@@ -850,6 +862,28 @@ class Enumerator::Lazy[out E, out R = void] < Enumerator[E, R]
   # Like Enumerable#take_while, but chains operation to be lazy-evaluated.
   #
   def take_while: () { (E) -> boolish } -> Enumerator::Lazy[E]
+
+  # <!--
+  #   rdoc-file=enumerator.c
+  #   - lazy.tap_each { |item| ... } -> lazy_enumerator
+  # -->
+  # Passes each element through to the block for side effects only, without
+  # modifying the element or affecting the enumeration. Returns a new lazy
+  # enumerator.
+  #
+  # This is useful for debugging or logging inside lazy chains, without breaking
+  # laziness or misusing `map`.
+  #
+  #     (1..).lazy
+  #           .tap_each { |x| puts "got #{x}" }
+  #           .select(&:even?)
+  #           .first(3)
+  #     # prints: got 1, got 2, ..., got 6
+  #     # returns: [2, 4, 6]
+  #
+  # Similar in intent to Java's Stream#peek.
+  #
+  def tap_each: () { (E item) -> void } -> Enumerator::Lazy[E]
 
   # <!--
   #   rdoc-file=enumerator.c

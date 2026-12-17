@@ -44,6 +44,26 @@ module GC
 
     # <!--
     #   rdoc-file=gc/default/default.c
+    #   - GC::Profiler.configure(max_records: 4096) -> nil
+    # -->
+    # Configures how many raw profile records are retained by GC::Profiler.raw_data.
+    #
+    # The profiler keeps at most `max_records` records in a bounded ring buffer.
+    # When the buffer is full, newer GC records overwrite the oldest retained
+    # records.  The default limit is 4096 records.
+    #
+    # Pass `nil` to restore the historical unbounded behavior:
+    #
+    #     GC::Profiler.configure(max_records: nil)
+    #
+    # Changing `max_records` clears existing raw profile data.  This method does not
+    # enable or disable the profiler; use GC::Profiler.enable and
+    # GC::Profiler.disable for that.
+    #
+    def self.configure: (?max_records: int?) -> nil
+
+    # <!--
+    #   rdoc-file=gc/default/default.c
     #   - GC::Profiler.disable      -> nil
     # -->
     # Stops the GC profiler.
@@ -186,7 +206,7 @@ module GC
     # <code>:HAVE_FINALIZE</code>
     # :
     #
-    def self.raw_data: () -> Array[Hash[Symbol, untyped]]?
+    def self.raw_data: (?limit: int?, ?since: int?) -> Array[Hash[Symbol, untyped]]?
 
     # <!--
     #   rdoc-file=gc/default/default.c

@@ -1435,6 +1435,26 @@ class Thread::Backtrace::Location
   #     loc.path #=> caller_locations.rb
   #
   def path: () -> String?
+
+  # <!--
+  #   rdoc-file=vm_backtrace.c
+  #   - location.source_range  -> Ruby::SourceRange
+  # -->
+  # Returns the Ruby::SourceRange for the Ruby expression associated with this
+  # backtrace location.
+  #
+  # On CRuby, this method re-reads and re-parses the source file to determine the
+  # range. File errors encountered while reading the source are propagated.
+  # RuntimeError is raised if required source location information is unavailable,
+  # or if the source has changed.
+  #
+  # RubyVM.keep_script_lines = true can be used to retain source files in memory
+  # and avoid re-reading them from the filesystem.
+  #
+  # Locations from eval'd code are only available with RubyVM.keep_script_lines =
+  # true.
+  #
+  def source_range: () -> Ruby::SourceRange
 end
 
 # <!-- rdoc-file=thread_sync.rb -->

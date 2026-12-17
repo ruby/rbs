@@ -931,6 +931,21 @@ class Proc
 
   # <!--
   #   rdoc-file=proc.c
+  #   - prc.source_range  -> Ruby::SourceRange or nil
+  # -->
+  # Returns a Ruby::SourceRange for this proc, or `nil` if this proc was not
+  # defined in Ruby (i.e. native) or has no source path.
+  #
+  # The returned Ruby::SourceRange includes the source path, absolute path when
+  # available, and the start and end line and byte-column coordinates.
+  #
+  # See https://github.com/ruby/spec/blob/master/core/proc/source_range_spec.rb
+  # for the location of start/end line/column in various cases.
+  #
+  def source_range: () -> Ruby::SourceRange?
+
+  # <!--
+  #   rdoc-file=proc.c
   #   - prc.to_proc -> proc
   # -->
   # Part of the protocol for converting objects to Proc objects. Instances of

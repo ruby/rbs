@@ -164,6 +164,15 @@ class MethodInstanceTest < Test::Unit::TestCase
                       method(:__id__), :source_location
   end
 
+  def test_source_range
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Ruby::SourceRange',
+                        METHOD, :source_range
+      assert_send_type  '() -> nil',
+                        method(:__id__), :source_range
+    end
+  end
+
   def test_super_method
     has_super = Object.new
     def has_super.display = nil
