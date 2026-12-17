@@ -187,7 +187,7 @@ class Data
   #   rdoc-file=struct.c
   #   - self == other -> true or false
   # -->
-  # Returns  `true` if `other` is the same class as `self`, and all members are
+  # Returns whether `other` is the same class as `self`, and all members are
   # equal.
   #
   # Examples:
@@ -244,8 +244,8 @@ class Data
   #     Measure = Data.define(:amount, :unit)
   #
   #     distance = Measure[10, 'km']
-  #     distance.deconstruct_keys(nil) #=> {:amount=>10, :unit=>"km"}
-  #     distance.deconstruct_keys([:amount]) #=> {:amount=>10}
+  #     distance.deconstruct_keys(nil) #=> {amount: 10, unit: "km"}
+  #     distance.deconstruct_keys([:amount]) #=> {amount: 10}
   #
   #     # usage
   #     case distance
@@ -352,7 +352,7 @@ class Data
   #     distance = Measure[10, 'km']
   #
   #     distance.to_h
-  #     #=> {:amount=>10, :unit=>"km"}
+  #     #=> {amount: 10, unit: "km"}
   #
   # Like Enumerable#to_h, if the block is provided, it is expected to produce
   # key-value pairs to construct a hash:

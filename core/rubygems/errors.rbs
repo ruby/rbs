@@ -90,8 +90,11 @@
 #
 # -The RubyGems Team
 #
-# <!-- rdoc-file=lib/rubygems/version.rb -->
-# Workaround for directly loading Gem::Version in some cases
+# <!-- rdoc-file=lib/rubygems/util/atomic_file_writer.rb -->
+# Based on ActiveSupport's AtomicFile implementation Copyright (c) David
+# Heinemeier Hansson
+# https://github.com/rails/rails/blob/main/activesupport/lib/active_support/core
+# _ext/file/atomic.rb Licensed under the MIT License
 #
 module Gem
   # <!-- rdoc-file=lib/rubygems/errors.rb -->

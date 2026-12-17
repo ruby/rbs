@@ -599,6 +599,17 @@ class ArrayInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '() -> Enumerator[Rational, Integer?]',
                       [1r, 2r, 3r], method
+
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(Rational, offset: int) -> Integer',
+                          [1r, 2r, 3r], method, 2r, offset: offset
+        assert_send_type  '(offset: int) { (Rational) -> boolish } -> Integer',
+                          [1r, 2r, 3r], method, offset: offset do true end
+        assert_send_type  '(offset: int) -> Enumerator[Rational, Integer?]',
+                          [1r, 2r, 3r], method, offset: offset
+      end
+    end
   end
 
   def test_index
@@ -972,6 +983,17 @@ class ArrayInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '() -> Enumerator[Rational, Integer?]',
                       [1r, 2r, 3r], :rindex
+
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(Rational, offset: int) -> Integer',
+                          [1r, 2r, 3r], :rindex, 2r, offset: offset
+        assert_send_type  '(offset: int) { (Rational) -> boolish } -> Integer',
+                          [1r, 2r, 3r], :rindex, offset: offset do true end
+        assert_send_type  '(offset: int) -> Enumerator[Rational, Integer?]',
+                          [1r, 2r, 3r], :rindex, offset: offset
+      end
+    end
   end
 
   def test_rotate

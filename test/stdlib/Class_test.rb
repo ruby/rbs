@@ -9,6 +9,17 @@ class ClassSingletonTest < Test::Unit::TestCase
     assert_send_type "() -> untyped",
                      Class, :new
   end
+
+  def test_new
+    assert_send_type "() -> Class",
+                     Class, :new
+    assert_send_type "() { (Class) [self: Class] -> void } -> Class",
+                     Class, :new do end
+    assert_send_type "(Class) -> Class",
+                     Class, :new, String
+    assert_send_type "(Class) { (Class) [self: Class] -> void } -> Class",
+                     Class, :new, String do end
+  end
 end
 
 class ClassInstanceTest < Test::Unit::TestCase
@@ -33,24 +44,6 @@ class ClassInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '(*untyped, **untyped) { (?) -> untyped } -> untyped',
                       big_init, :new, 1, 2, a: 3, 'b' => 4 do |x, y, &z| 3 end
-  end
-
-  def test_initialize
-    # Class#initialize was removed in Ruby 4.1 and Class.allocate raises TypeError
-    # https://github.com/ruby/ruby/commit/0adee861cb586a011fc4c77eb00758cb3f2cfd93
-    if_ruby(..."4.1") do
-      assert_send_type "() -> void",
-                       Class.allocate, :initialize
-
-      assert_send_type "() { (Class) [self: Class] -> void } -> void",
-                       Class.allocate, :initialize do end
-
-      assert_send_type "(Class) -> void",
-                       Class.allocate, :initialize, String
-
-      assert_send_type "(Class) { (Class) [self: Class] -> void } -> void",
-                       Class.allocate, :initialize, String do end
-    end
   end
 
   def test_superclass

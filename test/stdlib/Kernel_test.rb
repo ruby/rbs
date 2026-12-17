@@ -222,6 +222,17 @@ class KernelSingletonTest < Test::Unit::TestCase
   end
 
 
+  def test_autoload_relative
+    if_ruby("4.1"..) do
+      with_interned :TestModuleForAutoloadRelative do |const|
+        with_path 'does_not_exist.rb' do |path|
+          assert_send_type '(interned, path) -> nil',
+                           Kernel, :autoload_relative, const, path
+        end
+      end
+    end
+  end
+
   def test_autoload?
     with_interned :TestModuleForAutoloadP do |const|
       assert_send_type '(interned) -> nil',

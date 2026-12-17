@@ -83,7 +83,7 @@ class Class < Module
   # Assign the class to a constant (name starting uppercase) if you want to treat
   # it like a regular class.
   #
-  def initialize: (?Class superclass) ?{ (Class newclass) [self: Class] -> void } -> void
+  def self.new: (?Class superclass) ?{ (Class newclass) [self: Class] -> void } -> Class
 
   # <!--
   #   rdoc-file=object.c
@@ -116,6 +116,9 @@ class Class < Module
   # Returns the object for which the receiver is the singleton class.
   #
   # Raises an TypeError if the class is not a singleton class.
+  #
+  # Raises a Ractor::IsolationError if the attached object is not shareable and
+  # belongs to another Ractor.
   #
   #     class Foo; end
   #

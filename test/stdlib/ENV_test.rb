@@ -28,4 +28,17 @@ class ENVTest < Test::Unit::TestCase
     assert_send_type "(String name, Symbol default) -> Symbol",
                      ENV, :fetch, "ENVTest", :default
   end
+
+  def test_fetch_values
+    if_ruby("4.1"..) do
+      ENV["ENVTest"] = "value"
+
+      assert_send_type "(*String) -> Array[String]",
+                       ENV, :fetch_values, "ENVTest", "ENVTest"
+      assert_send_type "(*String) { (String) -> Symbol } -> Array[String | Symbol]",
+                       ENV, :fetch_values, "ENVTest", "ENVTestNoSuchKey" do :default end
+    ensure
+      ENV.delete("ENVTest")
+    end
+  end
 end

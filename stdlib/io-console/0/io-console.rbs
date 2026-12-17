@@ -53,6 +53,9 @@ class IO
   # -->
   # Yields while console input events are queued.
   #
+  # Deprecated because it discards queued input events other than window buffer
+  # size changes.  Use IO#console_input_events instead to preserve all events.
+  #
   # This method is Windows only.
   #
   # You must require 'io/console' to use this method.
@@ -225,7 +228,7 @@ class IO
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
-  #   - io.getch(min: nil, time: nil, intr: nil) -> char
+  #   - io.getch(min: nil, time: nil, intr: nil) -> char or nil
   # -->
   # Reads and returns a character in raw mode.
   #
@@ -394,7 +397,7 @@ class IO
   #   rdoc-file=ext/io/console/console.c
   #   - io.ttyname       -> string or nil
   # -->
-  # Returns name of associated terminal (tty) if `io` is not a tty. Returns `nil`
+  # Returns name of associated terminal (tty) if `io` is a tty. Returns `nil`
   # otherwise.
   #
   def ttyname: () -> String?

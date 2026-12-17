@@ -1,6 +1,7 @@
 require_relative "test_helper"
 require 'tempfile'
 require 'etc'
+require 'fcntl'
 
 require "io/wait"
 
@@ -1077,6 +1078,31 @@ class IOWaitTest < Test::Unit::TestCase
       assert_send_type(
         "() -> Encoding",
         f, :set_encoding_by_bom
+      )
+    end
+  end
+
+  def test_fcntl
+    IO.pipe do |r, _w|
+      assert_send_type(
+        "(Integer) -> Integer",
+        r, :fcntl, Fcntl::F_GETFL
+      )
+      assert_send_type(
+        "(Integer, nil) -> Integer",
+        r, :fcntl, Fcntl::F_GETFL, nil
+      )
+      assert_send_type(
+        "(Integer, Integer) -> Integer",
+        r, :fcntl, Fcntl::F_GETFL, 0
+      )
+      assert_send_type(
+        "(Integer, true) -> Integer",
+        r, :fcntl, Fcntl::F_SETFD, true
+      )
+      assert_send_type(
+        "(Integer, false) -> Integer",
+        r, :fcntl, Fcntl::F_SETFD, false
       )
     end
   end

@@ -52,8 +52,8 @@
 # See:
 #
 # *   https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html
-# *   https://github.com/rdp/ruby_tutorials_core/wiki/Ruby-Talk-FAQ#-why-are-rub
-#     ys-floats-imprecise
+# *   https://github.com/rdp/ruby_tutorials_core/wiki/Ruby-Talk-FAQ#user-content
+#     --why-are-rubys-floats-imprecise
 # *   https://en.wikipedia.org/wiki/Floating_point#Accuracy_problems
 #
 # Note that precise storage and computation of rational numbers is possible
@@ -73,9 +73,9 @@
 #
 # First, what's elsewhere. Class Float:
 #
-# *   Inherits from [class Numeric](rdoc-ref:Numeric@What-27s+Here) and [class
-#     Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
+# *   Inherits from [class Numeric](rdoc-ref:Numeric@Whats+Here) and [class
+#     Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Comparable](rdoc-ref:Comparable@Whats+Here).
 #
 # Here, class Float provides methods for:
 #
@@ -322,7 +322,7 @@ class Float < Numeric
   #   rdoc-file=numeric.c
   #   - self == other -> true or false
   # -->
-  # Returns `true` if `other` has the same value as `self`, `false` otherwise:
+  # Returns whether `other` is numerically equal to `self`:
   #
   #     2.0 == 2              # => true
   #     2.0 == 2.0            # => true
@@ -337,7 +337,7 @@ class Float < Numeric
   def ==: (untyped) -> bool
 
   # <!-- rdoc-file=numeric.c -->
-  # Returns `true` if `other` has the same value as `self`, `false` otherwise:
+  # Returns whether `other` is numerically equal to `self`:
   #
   #     2.0 == 2              # => true
   #     2.0 == 2.0            # => true
@@ -355,7 +355,8 @@ class Float < Numeric
   #   rdoc-file=numeric.c
   #   - self > other -> true or false
   # -->
-  # Returns `true` if `self` is numerically greater than `other`:
+  # Returns whether the value of `self` is greater than the value of `other`;
+  # `other` must be numeric, but may not be Complex:
   #
   #     2.0 > 1              # => true
   #     2.0 > 1.0            # => true
@@ -371,7 +372,8 @@ class Float < Numeric
   #   rdoc-file=numeric.c
   #   - self >= other -> true or false
   # -->
-  # Returns `true` if `self` is numerically greater than or equal to `other`:
+  # Returns whether the value of `self` is greater than or equal to the value of
+  # `other`; `other` must be numeric, but may not be Complex:
   #
   #     2.0 >= 1              # => true
   #     2.0 >= 1.0            # => true
@@ -436,8 +438,8 @@ class Float < Numeric
   # When `ndigits` is non-positive,
   # returns an Integer based on a computed granularity:
   # *   The granularity is <code>10 ** ndigits.abs</code>.
-  # *   The returned value is the largest multiple of the granularity
-  #      that is less than or equal to `self`.
+  # *   The returned value is the smallest multiple of the granularity
+  #      that is greater than or equal to `self`.
   # Examples with positive `self`:
   # ndigits|Granularity|12345.6789.ceil(ndigits)
   # -------|-----------|------------------------

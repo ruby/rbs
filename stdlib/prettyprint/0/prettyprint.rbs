@@ -313,8 +313,10 @@ class PrettyPrint
   # It is passed to be similar to a PrettyPrint object itself, by responding to:
   # *   #text
   # *   #breakable
+  # *   #fill_breakable
   # *   #nest
   # *   #group
+  # *   #group_sub
   # *   #flush
   # *   #first?
   #

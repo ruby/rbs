@@ -20,6 +20,9 @@
 # <code>:bulk_threshold</code>
 # :   See #bulk_threshold
 #
+# <code>:cooldown</code>
+# :   See #cooldown
+#
 # <code>:verbose</code>
 # :   See #verbose
 #
@@ -37,6 +40,15 @@
 #
 # <code>:ipv4_fallback_enabled</code>
 # :   See #ipv4_fallback_enabled
+#
+# <code>:global_gem_cache</code>
+# :   See #global_gem_cache
+#
+# <code>:use_psych</code>
+# :   See #use_psych
+#
+# <code>:credential_store</code>
+# :   See #credential_store
 #
 # <code>:gemhome</code>
 # :   See #home

@@ -1,4 +1,11 @@
 # <!-- rdoc-file=error.c -->
+# Raised when an abstract method is called without being implemented by a
+# subclass.
+#
+class AbstractMethodError < ScriptError
+end
+
+# <!-- rdoc-file=error.c -->
 # Raised when the arguments are wrong and there isn't a more specific Exception
 # class.
 #

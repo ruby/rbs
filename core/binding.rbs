@@ -34,17 +34,28 @@ class Binding
 
   # <!--
   #   rdoc-file=proc.c
-  #   - binding.eval(string [, filename [,lineno]])  -> obj
+  #   - binding.eval(string, filename = default_filename, lineno = 1) -> obj
   # -->
-  # Evaluates the Ruby expression(s) in *string*, in the *binding*'s context.  If
-  # the optional *filename* and *lineno* parameters are present, they will be used
-  # when reporting syntax errors.
+  # Evaluates the Ruby expression(s) in `string` in the context of `self`. Returns
+  # the result of the last expression:
   #
-  #     def get_binding(param)
-  #       binding
-  #     end
+  #     def get_binding(param) = binding
   #     b = get_binding("hello")
   #     b.eval("param")   #=> "hello"
+  #
+  # If the optional `filename` is given, it will be used as the filename of the
+  # evaluation (for `__FILE__` and errors). Otherwise, it will default to
+  # <code>(eval at __FILE__:__LINE__)</code> where `__FILE__` and `__LINE__` are
+  # the filename and line number of the caller, respectively:
+  #
+  #     b.eval("puts __FILE__") # => "(eval at test.rb:4)"
+  #     b.eval("puts __FILE__", "foobar.rb") # => "foobar.rb"
+  #
+  # If the optional `lineno` is given, it will be used as the line number of the
+  # evaluation (for `__LINE__` and errors). Otherwise, it will default to 1:
+  #
+  #     b.eval("puts __LINE__") # => 1
+  #     b.eval("puts __LINE__", "foobar.rb", 10) # => 10
   #
   def eval: (string src, ?string filename, ?int lineno) -> untyped
 

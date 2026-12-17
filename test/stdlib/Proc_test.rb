@@ -144,16 +144,27 @@ class ProcInstanceTest < Test::Unit::TestCase
                       [].method(:push).to_proc, :parameters
   end
 
+  def test_refined
+    if_ruby("4.1"..) do
+      refinement = Module.new do
+        refine(String) { def refined_test_method = 1 }
+      end
+
+      assert_send_type  '(Module) -> Proc',
+                        proc { }, :refined, refinement
+      assert_send_type  '() -> Proc',
+                        proc { }, :refined
+    end
+  end
+
   def test_ruby2_keywords
     assert_send_type '() -> ProcInstanceTest::MyProc',
                      MyProc.new{}, :ruby2_keywords
   end
 
   def test_source_location
-    if_ruby(..."4.1") do
-      assert_send_type  '() -> [String, Integer]',
-                        proc{}, :source_location
-    end
+    assert_send_type  '() -> [String, Integer]',
+                      proc{}, :source_location
     assert_send_type  '() -> nil',
                       Proc.new(&Kernel.method(:print)), :source_location
   end

@@ -147,6 +147,15 @@ class IntegerInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_bit_count
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Integer',
+                        0b101010, :bit_count
+      assert_send_type  '() -> Integer',
+                        2**100 - 1, :bit_count
+    end
+  end
+
   def test_bit_length
     assert_send_type  '() -> Integer',
                       38, :bit_length

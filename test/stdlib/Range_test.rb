@@ -189,6 +189,27 @@ class RangeInstanceTest < Test::Unit::TestCase
     ) { |x| (2 - x).to_r }
   end
 
+  def test_clamp
+    if_ruby("4.1"..) do
+      assert_send_type(
+        "(::Integer, ::Integer) -> ::Range[::Integer]",
+        (1..10), :clamp, 3, 7
+      )
+      assert_send_type(
+        "(nil, ::Integer) -> ::Range[::Integer]",
+        (1..10), :clamp, nil, 7
+      )
+      assert_send_type(
+        "(::Range[::Integer]) -> ::Range[::Integer]",
+        (1..10), :clamp, 3...7
+      )
+      assert_send_type(
+        "(::Range[::Integer?]) -> ::Range[::Integer]",
+        (1..10), :clamp, (3..)
+      )
+    end
+  end
+
   def test_overlap?
     assert_send_type(
       "(::Range[::Integer]) -> bool",

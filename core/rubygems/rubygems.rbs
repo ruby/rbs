@@ -90,8 +90,11 @@
 #
 # -The RubyGems Team
 #
-# <!-- rdoc-file=lib/rubygems/version.rb -->
-# Workaround for directly loading Gem::Version in some cases
+# <!-- rdoc-file=lib/rubygems/util/atomic_file_writer.rb -->
+# Based on ActiveSupport's AtomicFile implementation Copyright (c) David
+# Heinemeier Hansson
+# https://github.com/rails/rails/blob/main/activesupport/lib/active_support/core
+# _ext/file/atomic.rb Licensed under the MIT License
 #
 module Gem
   interface _HashLike[K, V]
@@ -582,7 +585,9 @@ module Gem
   #   rdoc-file=lib/rubygems.rb
   #   - load_plugins()
   # -->
-  # Find rubygems plugin files in the standard location and load them
+  # Find rubygems plugin files in the standard location and load them. At most one
+  # stub is loaded per gem: a stub in the running Ruby's ABI directory wins over a
+  # root stub of the same name, since it was installed specifically for this Ruby.
   #
   def self.load_plugins: () -> Array[String]
 
@@ -1102,7 +1107,7 @@ module Gem
   #   rdoc-file=lib/rubygems.rb
   #   - write_binary(path, data)
   # -->
-  # Safely write a file in binary mode on all platforms.
+  # Atomically write a file in binary mode on all platforms.
   #
   def self.write_binary: (String path, String data) -> Integer
 end
