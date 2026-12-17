@@ -675,7 +675,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def advise: (:normal | :sequential | :random | :willneed | :dontneed | :noreuse advise, ?Integer offset, ?Integer len) -> nil
+  def advise: (:normal | :sequential | :random | :willneed | :dontneed | :noreuse advise, ?int? offset, ?int? len) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -1359,7 +1359,7 @@ class IO < Object
   #
   # Related: IO#seek, IO#tell.
   #
-  def pos=: (Integer new_position) -> Integer
+  def pos=: (int new_position) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1425,7 +1425,7 @@ class IO < Object
   # For details on `format_string`, see [Format
   # Specifications](rdoc-ref:language/format_specifications.rdoc).
   #
-  def printf: (String format_string, *untyped objects) -> nil
+  def printf: (string format_string, *untyped objects) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -1984,7 +1984,7 @@ class IO < Object
   #
   # Related: IO#pos=, IO#tell.
   #
-  def seek: (Integer amount, ?Integer | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
+  def seek: (int amount, ?int | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2109,7 +2109,7 @@ class IO < Object
   #
   # This method should not be used with other stream-reader methods.
   #
-  def sysread: (Integer maxlen, ?String? outbuf) -> String
+  def sysread: (int maxlen, ?string? outbuf) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2120,7 +2120,7 @@ class IO < Object
   # *   Uses low-level system functions.
   # *   Returns the new position.
   #
-  def sysseek: (Integer amount, ?Integer | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
+  def sysseek: (int amount, ?int | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2283,7 +2283,7 @@ class IO < Object
   #     f.read              # => "BCDE012"
   #     f.close
   #
-  def ungetbyte: (String | Integer | nil object) -> nil
+  def ungetbyte: (string | Integer | nil object) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -2412,7 +2412,7 @@ class IO < Object
   # Behaves like IO.read, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  def self.binread: (path name, ?Integer? length, ?Integer offset) -> String
+  def self.binread: (path name, ?int? length, ?int? offset) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2421,7 +2421,7 @@ class IO < Object
   # Behaves like IO.write, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  def self.binwrite: (path name, _ToS string, ?Integer offset, ?mode: String mode, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
+  def self.binwrite: (path name, _ToS string, ?int? offset, ?mode: String mode, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2867,7 +2867,7 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.read: %a{implicitly-returns-nil} (path name, ?Integer? length, ?Integer? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?open_args: array[untyped]) -> String
+  def self.read: %a{implicitly-returns-nil} (path name, ?int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?open_args: array[untyped]) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -3146,7 +3146,7 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.write: (path path, _ToS data, ?Integer offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
+  def self.write: (path path, _ToS data, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
