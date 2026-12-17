@@ -21,6 +21,10 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :binread, File.expand_path(__FILE__), 3, 0
     assert_send_type "(String, Integer?, Integer) -> String",
                      IO, :binread, File.expand_path(__FILE__), nil, 3
+    with_int(3) do |len|
+      assert_send_type "(String, int, nil) -> String",
+                       IO, :binread, File.expand_path(__FILE__), len, nil
+    end
   end
 
   def test_binwrite
@@ -42,6 +46,10 @@ class IOSingletonTest < Test::Unit::TestCase
                        IO, :binwrite, filename, content, flags: File::CREAT, perm: 0o644
       assert_send_type "(String, String, open_args: Array[String]) -> Integer",
                        IO, :binwrite, filename, content, open_args: ["w"]
+      assert_send_type "(String, String, nil, mode: ToStr) -> Integer",
+                       IO, :binwrite, filename, content, nil, mode: ToStr.new("a")
+      assert_send_type "(String, String, ToInt, mode: ToInt) -> Integer",
+                       IO, :binwrite, filename, content, ToInt.new(0), mode: ToInt.new(File::WRONLY | File::APPEND)
     end
   end
 
@@ -62,6 +70,10 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :read, File.expand_path(__FILE__), encoding: ToStr.new("UTF-8")
     assert_send_type "(String, Integer, Integer) -> nil",
                      IO, :read, File.expand_path(__FILE__), 3, File.size(__FILE__)
+    with_int(3) do |len|
+      assert_send_type "(String, int, int, mode: ToStr) -> String",
+                       IO, :read, File.expand_path(__FILE__), len, ToInt.new(0), mode: ToStr.new("r")
+    end
   end
 
   def test_write
@@ -83,6 +95,10 @@ class IOSingletonTest < Test::Unit::TestCase
                        IO, :write, filename, content, flags: File::CREAT, perm: 0o644
       assert_send_type "(String, String, open_args: Array[String]) -> Integer",
                        IO, :write, filename, content, open_args: ["w"]
+      assert_send_type "(String, String, nil, mode: ToStr) -> Integer",
+                       IO, :write, filename, content, nil, mode: ToStr.new("a")
+      assert_send_type "(String, String, ToInt) -> Integer",
+                       IO, :write, filename, content, ToInt.new(0)
     end
   end
 
@@ -160,6 +176,10 @@ class IOSingletonTest < Test::Unit::TestCase
                        IO, :copy_stream, src_name, dst_name, 1, 0
       assert_send_type "(String, String, Integer?, Integer) -> Integer",
                        IO, :copy_stream, src_name, dst_name, nil, 1
+      assert_send_type "(Pathname, Pathname, ToInt, nil) -> Integer",
+                       IO, :copy_stream, Pathname(src_name), Pathname(dst_name), ToInt.new(1), nil
+      assert_send_type "(String, String, nil, ToInt) -> Integer",
+                       IO, :copy_stream, src_name, dst_name, nil, ToInt.new(0)
 
       File.open(dst_name, "w") do |dst_io|
         assert_send_type "(String, IO) -> Integer",
@@ -897,6 +917,10 @@ class IOInstanceTest < Test::Unit::TestCase
         assert_send_type "(Integer, :#{whence}) -> Integer",
                          io, :seek, 0, whence
       end
+      with_int(0) do |offset|
+        assert_send_type '(int, int) -> Integer',
+                         io, :seek, offset, ToInt.new(IO::SEEK_SET)
+      end
     end
   end
 
@@ -909,6 +933,10 @@ class IOInstanceTest < Test::Unit::TestCase
       %i[SET CUR END].each do |whence|
         assert_send_type "(Integer, :#{whence}) -> Integer",
                          io, :sysseek, 0, whence
+      end
+      with_int(0) do |offset|
+        assert_send_type '(int, int) -> Integer',
+                         io, :sysseek, offset, ToInt.new(IO::SEEK_SET)
       end
     end
   end
@@ -932,6 +960,8 @@ class IOInstanceTest < Test::Unit::TestCase
                        io, :ungetbyte, 0x41
       assert_send_type '(nil) -> nil',
                        io, :ungetbyte, nil
+      assert_send_type '(ToStr) -> nil',
+                       io, :ungetbyte, ToStr.new("a")
     end
   end
 
@@ -971,6 +1001,42 @@ class IOInstanceTest < Test::Unit::TestCase
     end
   rescue NotImplementedError
     omit "Not implemented"
+  end
+
+  def test_pos_assign
+    IO.open(IO.sysopen(File.expand_path(__FILE__))) do |io|
+      with_int(0) do |pos|
+        assert_send_type "(int) -> Integer",
+                         io, :pos=, pos
+      end
+    end
+  end
+
+  def test_printf
+    Dir.mktmpdir do |dir|
+      File.open(File.join(dir, "printf"), "w") do |io|
+        assert_send_type "(ToStr, String) -> nil",
+                         io, :printf, ToStr.new("%s"), "hello"
+      end
+    end
+  end
+
+  def test_reopen
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "reopen")
+      File.write(path, "hello")
+      File.open(IO::NULL) do |io|
+        assert_send_type "(Pathname, ToStr) -> IO",
+                         io, :reopen, Pathname(path), ToStr.new("r")
+      end
+    end
+  end
+
+  def test_sysread_implicit_conversions
+    IO.open(IO.sysopen(File.expand_path(__FILE__))) do |io|
+      assert_send_type "(ToInt, ToStr) -> String",
+                       io, :sysread, ToInt.new(4), ToStr.new(+"")
+    end
   end
 end
 
