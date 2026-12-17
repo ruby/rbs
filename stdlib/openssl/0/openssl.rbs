@@ -8870,6 +8870,17 @@ module OpenSSL
       #
       def mtu=: (int mtu) -> int
 
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.srtp_profile -> String or nil
+      # -->
+      # Returns the name of the SRTP protection profile that was selected during the
+      # handshake, or `nil` if no profile was selected.
+      #
+      # See also the man page SSL_get_selected_srtp_profile(3).
+      #
+      def srtp_profile: () -> String?
+
       private
 
       def initialize: (untyped io, ?SSLContext context, ?sync_close: boolish) -> void

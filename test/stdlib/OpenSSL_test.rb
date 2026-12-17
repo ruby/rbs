@@ -1964,6 +1964,15 @@ class OpenSSLSSLDTLSSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_srtp_profile
+    omit "OpenSSL::SSL::DTLSSocket#srtp_profile is not available" if defined?(OpenSSL::SSL::DTLSSocket) && !OpenSSL::SSL::DTLSSocket.method_defined?(:srtp_profile)
+
+    dtls_socket do |dtls|
+      assert_send_type "() -> nil",
+        dtls, :srtp_profile
+    end
+  end
+
   private
 
   def dtls_socket
