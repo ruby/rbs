@@ -28,6 +28,18 @@ class EnumeratorTest < Test::Unit::TestCase
   def test_plus
     assert_send_type "(Array[Integer]) -> Enumerator::Chain[Integer]", (1..3).each, :+, [4, 5]
   end
+
+  def test_with_index
+    enum = [1, 2, 3].each
+    assert_send_type "(ToInt) -> Enumerator[[Integer, Integer], Array[Integer]]",
+                     enum, :with_index, ToInt.new(1)
+    assert_send_type "(nil) -> Enumerator[[Integer, Integer], Array[Integer]]",
+                     enum, :with_index, nil
+    assert_send_type "(ToInt) { (Integer, Integer) -> void } -> Array[Integer]",
+                     enum, :with_index, ToInt.new(1) do |i, j| end
+    assert_send_type "(nil) { (Integer, Integer) -> void } -> Array[Integer]",
+                     enum, :with_index, nil do |i, j| end
+  end
 end
 
 class EnumeratorSingletonTest < Test::Unit::TestCase
