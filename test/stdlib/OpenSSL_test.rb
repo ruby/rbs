@@ -1955,6 +1955,15 @@ class OpenSSLSSLDTLSSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_mtu=
+    dtls_socket do |dtls|
+      assert_send_type "(Integer) -> Integer",
+        dtls, :mtu=, 1200
+      assert_send_type "(ToInt) -> ToInt",
+        dtls, :mtu=, ToInt.new(1200)
+    end
+  end
+
   private
 
   def dtls_socket

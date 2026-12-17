@@ -8857,6 +8857,19 @@ module OpenSSL
       #
       def handle_events: () -> nil
 
+      # <!--
+      #   rdoc-file=ext/openssl/ossl_ssl.c
+      #   - ssl.mtu = integer
+      # -->
+      # Sets the MTU for the connection. Handshake messages are sent in datagrams of
+      # at most this size in bytes, not including the IP and UDP headers.
+      # OpenSSL::SSL::OP_NO_QUERY_MTU must also be set in SSLContext#options, or
+      # OpenSSL discards the value when the handshake starts.
+      #
+      # See also the man page SSL_set_mtu(3).
+      #
+      def mtu=: (int mtu) -> int
+
       private
 
       def initialize: (untyped io, ?SSLContext context, ?sync_close: boolish) -> void
