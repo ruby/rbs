@@ -27,7 +27,7 @@ gem "irb"
 
 group :libs do
   # Bundled gems required by tests
-  gem "bigdecimal" # test/stdlib/json/JSONBigDecimal_test.rb
+  gem "bigdecimal" # test/stdlib/Timeout_test.rb
   gem "dbm" # test/stdlib/DBM_test.rb
   gem "mutex_m" # test/rbs/collection/config_test.rb expects the gem-bundled signatures to be found
 end

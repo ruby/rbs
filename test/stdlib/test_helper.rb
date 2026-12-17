@@ -92,37 +92,9 @@ class Writer
   end
 end
 
-class ToJson
-end
-
 class Rand < RBS::UnitTest::Convertibles::BlankSlate
   def rand(max)
     max - 1
-  end
-end
-
-class JsonWrite
-  def write(_str)
-  end
-
-  def flush = nil
-end
-
-class JsonToWritableIO
-  def to_io
-    JsonWrite.new
-  end
-end
-
-class JsonRead
-  def read
-    "42"
-  end
-end
-
-class JsonToReadableIO
-  def to_io
-    JsonRead.new
   end
 end
 
