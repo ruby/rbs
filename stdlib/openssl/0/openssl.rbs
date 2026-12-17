@@ -4698,7 +4698,7 @@ module OpenSSL
       # specified in either of Integer or Time object. If they are Integer, it is
       # treated as the relative seconds from the current time.
       #
-      def add_status: (CertificateId certificate_id, ocsp_status status, int? reason, int? revocation_time, ?int | Time this_update, ?int | Time next_update, ?Array[X509::Extension] extensions) -> self
+      def add_status: (CertificateId certificate_id, ocsp_status status, int? reason, Integer | Time | nil revocation_time, ?Integer | Time this_update, ?Integer | Time next_update, ?Array[X509::Extension] extensions) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
