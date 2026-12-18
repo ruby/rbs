@@ -154,6 +154,8 @@ module Zlib
   def self.deflate: (String) -> String
                   | (String, Integer) -> String
 
+  alias self.dump self.deflate
+
   # <!--
   #   rdoc-file=ext/zlib/zlib.c
   #   - Zlib.gunzip(src) -> String
@@ -221,6 +223,8 @@ module Zlib
   # See also Zlib.deflate
   #
   def self.inflate: (String) -> String
+
+  alias self.load self.inflate
 
   # <!--
   #   rdoc-file=ext/zlib/zlib.c

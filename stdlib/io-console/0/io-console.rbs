@@ -1,10 +1,31 @@
 %a{annotate:rdoc:skip}
 class IO
-  class ConsoleMode
-    def echo=: (bool) -> bool
-    def raw: (?min: int, ?time: int, ?intr: bool) -> self
-    def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+  module Console
+    VERSION: String
+
+    class Mode
+      def echo: () -> bool
+
+      def echo=: (bool) -> self
+
+      def echo?: () -> bool
+
+      def min: () -> Integer?
+
+      def min=: (int? min) -> int?
+
+      def raw: (?min: int, ?time: int, ?intr: bool) -> self
+
+      def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+
+      def time: () -> Rational?
+
+      def time=: (Numeric? time) -> Numeric?
+    end
   end
+
+  %a{deprecated: Use IO::Console::Mode instead}
+  class ConsoleMode = IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -60,6 +81,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
+  %a{deprecated: Use IO#console_input_events instead}
   def check_winsize_changed: () { () -> void } -> self
 
   # <!--
@@ -74,13 +96,40 @@ class IO
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
+  #   - io.console_input_events([max_events], timeout: nil)   -> array
+  # -->
+  # Reads up to `max_events` console input events, preserving their order. The
+  # default is one event.  Blocks until at least one event is available, or for
+  # `timeout` seconds if specified.  Returns an empty Array on timeout.
+  #
+  # Each event is returned as a Hash.  The <code>:type</code> and remaining keys
+  # are:
+  #
+  # *   <code>:key</code> : <code>:key_down</code>, <code>:repeat_count</code>,
+  #     <code>:virtual_key_code</code>, <code>:virtual_scan_code</code>,
+  #     <code>:unicode_char</code>, and <code>:control_key_state</code>.
+  # *   <code>:mouse</code> : <code>:position</code> ([row, column]),
+  #     <code>:button_state</code>, <code>:control_key_state</code>, and
+  #     <code>:event_flags</code>.
+  # *   <code>:window_buffer_size</code> : <code>:size</code> ([rows, columns]).
+  # *   <code>:menu</code> : <code>:command_id</code>.
+  # *   <code>:focus</code> : <code>:set_focus</code>.
+  #
+  # This method is Windows only.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def console_input_events: (?Integer? max_events, ?timeout: Numeric?) -> Array[Hash[Symbol, untyped]]
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
   #   - io.console_mode       -> mode
   # -->
   # Returns a data represents the current console mode.
   #
   # You must require 'io/console' to use this method.
   #
-  def console_mode: () -> IO::ConsoleMode
+  def console_mode: () -> IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -90,7 +139,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def console_mode=: (IO::ConsoleMode mode) -> IO::ConsoleMode
+  def console_mode=: (IO::Console::Mode mode) -> IO::Console::Mode
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -279,6 +328,16 @@ class IO
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
+  #   - io.hide_cursor             -> io
+  # -->
+  # Hides the cursor.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def hide_cursor: () -> self
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
   #   - io.iflush
   # -->
   # Flushes input buffer in kernel.
@@ -286,6 +345,16 @@ class IO
   # You must require 'io/console' to use this method.
   #
   def iflush: () -> self
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
+  #   - io.input_pending?          -> true or false
+  # -->
+  # Returns whether input can be read without blocking.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def input_pending?: () -> bool
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -392,6 +461,16 @@ class IO
   # You must require 'io/console' to use this method.
   #
   def scroll_forward: (int) -> self
+
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
+  #   - io.show_cursor             -> io
+  # -->
+  # Shows the cursor.
+  #
+  # You must require 'io/console' to use this method.
+  #
+  def show_cursor: () -> self
 
   # <!--
   #   rdoc-file=ext/io/console/console.c

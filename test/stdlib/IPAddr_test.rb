@@ -96,6 +96,15 @@ class IPAddrSingletonTest < Test::Unit::TestCase
     assert_send_type "(Integer, Integer) -> IPAddr",
                      IPAddr, :new, 1, Socket::AF_INET6
   end
+
+  def test_netmask
+    omit "IPAddr.netmask is not available" unless IPAddr.respond_to?(:netmask)
+
+    assert_send_type "(Integer, Integer) -> String",
+                     IPAddr, :netmask, 24, Socket::AF_INET
+    assert_send_type "(Integer, Integer) -> String",
+                     IPAddr, :netmask, 64, Socket::AF_INET6
+  end
 end
 
 class IPAddrInstanceTest < Test::Unit::TestCase
@@ -127,9 +136,51 @@ class IPAddrInstanceTest < Test::Unit::TestCase
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :cidr
   end
 
+  def test_link_local_multicast?
+    omit "IPAddr#link_local_multicast? is not available" unless IPAddr.method_defined?(:link_local_multicast?)
+
+    assert_send_type "() -> bool", IPAddr.new("224.0.0.1"), :link_local_multicast?
+    assert_send_type "() -> bool", IPAddr.new("ff02::1"), :link_local_multicast?
+  end
+
+  def test_link_local_unicast?
+    omit "IPAddr#link_local_unicast? is not available" unless IPAddr.method_defined?(:link_local_unicast?)
+
+    assert_send_type "() -> bool", IPAddr.new("169.254.0.1"), :link_local_unicast?
+    assert_send_type "() -> bool", IPAddr.new("fe80::1"), :link_local_unicast?
+  end
+
+  def test_multicast?
+    omit "IPAddr#multicast? is not available" unless IPAddr.method_defined?(:multicast?)
+
+    assert_send_type "() -> bool", IPAddr.new("224.0.0.1"), :multicast?
+    assert_send_type "() -> bool", IPAddr.new("2001:db8::1"), :multicast?
+  end
+
+  def test_to_bits
+    omit "IPAddr#to_bits is not available" unless IPAddr.method_defined?(:to_bits)
+
+    assert_send_type "() -> String", IPAddr.new("192.168.1.1"), :to_bits
+    assert_send_type "() -> String", IPAddr.new("3ffe:505:2::1"), :to_bits
+  end
+
+  def test_to_hex
+    omit "IPAddr#to_hex is not available" unless IPAddr.method_defined?(:to_hex)
+
+    assert_send_type "() -> String", IPAddr.new("192.168.1.1"), :to_hex
+    assert_send_type "() -> String", IPAddr.new("3ffe:505:2::1"), :to_hex
+  end
+
   def test_to_json
     assert_send_type "() -> String", IPAddr.new("192.168.2.0/24"), :to_json
     assert_send_type "(nil) -> String", IPAddr.new("192.168.2.0/24"), :to_json, nil
+  end
+
+  def test_unspecified?
+    omit "IPAddr#unspecified? is not available" unless IPAddr.method_defined?(:unspecified?)
+
+    assert_send_type "() -> bool", IPAddr.new("0.0.0.0"), :unspecified?
+    assert_send_type "() -> bool", IPAddr.new("::1"), :unspecified?
   end
 
   def test_wildcard_mask

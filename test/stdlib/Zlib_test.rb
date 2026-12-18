@@ -84,6 +84,15 @@ class ZlibSingletonTest < Test::Unit::TestCase
                       Zlib, :deflate, "hello", 1
   end
 
+  def test_dump
+    omit "Zlib.dump is not available" unless Zlib.respond_to?(:dump)
+
+    assert_send_type  "(::String) -> ::String",
+                      Zlib, :dump, "hello"
+    assert_send_type  "(::String, ::Integer) -> ::String",
+                      Zlib, :dump, "hello", 1
+  end
+
   def test_gunzip
     gzipped_hello = "\x1F\x8B\b\x00\x12f)_\x00\x03\xCBH\xCD\xC9\xF1\a\x00N\x86~\r\x05\x00\x00\x00"
     assert_send_type  "(::String) -> ::String",
@@ -105,6 +114,14 @@ class ZlibSingletonTest < Test::Unit::TestCase
     deflated_hello =  "x\x9C\xCBH\xCD\xC9\xC9\a\x00\x06,\x02\x15"
     assert_send_type  "(::String) -> ::String",
                       Zlib, :inflate, deflated_hello
+  end
+
+  def test_load
+    omit "Zlib.load is not available" unless Zlib.respond_to?(:load)
+
+    deflated_hello =  "x\x9C\xCBH\xCD\xC9\xC9\a\x00\x06,\x02\x15"
+    assert_send_type  "(::String) -> ::String",
+                      Zlib, :load, deflated_hello
   end
 
   def test_zlib_version

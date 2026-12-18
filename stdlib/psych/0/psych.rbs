@@ -715,4 +715,7 @@ module Psych
 
   class DisallowedClass < ::Psych::Exception
   end
+
+  class DisallowedInstanceVariables < ::Psych::Exception
+  end
 end
