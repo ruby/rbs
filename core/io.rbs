@@ -2901,7 +2901,8 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.read: %a{implicitly-returns-nil} (path name, ?int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+  def self.read: (path name, ?nil length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+               | %a{implicitly-returns-nil} (path name, int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
 
   # <!--
   #   rdoc-file=io.c

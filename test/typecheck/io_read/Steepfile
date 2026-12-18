@@ -1,0 +1,8 @@
+D = Steep::Diagnostic
+
+target :test do
+  signature "."
+  check "."
+  implicitly_returns_nil!
+  configure_code_diagnostics(D::Ruby.all_error)
+end
