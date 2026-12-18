@@ -1156,7 +1156,7 @@ class Encoding::Converter < Object
   #     ec.replacement = "<undef>"
   #     p ec.convert("a \u3042 b")      #=> "a <undef> b"
   #
-  def replacement=: [T < string] (T str) -> T
+  def replacement=: (string str) -> void
 
   # <!--
   #   rdoc-file=transcode.c

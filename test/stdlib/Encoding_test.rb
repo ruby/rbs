@@ -549,11 +549,11 @@ class Encoding::ConverterTest < Test::Unit::TestCase
 
   def test_replacement=
     assert_send_type(
-      "(String) -> String",
+      "(String) -> void",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, "Foo"
     )
     assert_send_type(
-      "(ToStr) -> ToStr",
+      "(ToStr) -> void",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, ToStr.new("Foo")
     )
   end
