@@ -49,7 +49,7 @@ GEM
     erb (6.0.7)
     extconf_compile_commands_json (0.0.7)
     ffi (1.17.4)
-    fileutils (1.8.1)
+    fileutils (1.8.2)
     io-console (0.9.5)
     irb (1.19.0)
       pp (>= 0.6.0)
