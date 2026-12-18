@@ -2647,7 +2647,7 @@ module OpenSSL
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_SET_TAG and a
     # NULL buffer.
     #
-    def auth_tag_len=: [T < int] (T) -> T
+    def auth_tag_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2765,7 +2765,7 @@ module OpenSSL
     # See also the "AEAD Interface" section of the man page EVP_EncryptInit(3). This
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_SET_IVLEN.
     #
-    def iv_len=: [T < int] (T) -> T
+    def iv_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2803,7 +2803,7 @@ module OpenSSL
     #
     # See EVP_CIPHER_CTX_set_key_length for further information.
     #
-    def key_len=: [T < int] (T) -> T
+    def key_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2826,7 +2826,7 @@ module OpenSSL
     #
     # See EVP_CIPHER_CTX_set_padding for further information.
     #
-    def padding=: [T < int] (T) -> T
+    def padding=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -6915,7 +6915,7 @@ module OpenSSL
         #
         # See the OpenSSL documentation for EC_GROUP_set_asn1_flag().
         #
-        def asn1_flag=: [T < int] (T) -> T
+        def asn1_flag=: (int) -> void
 
         # <!--
         #   rdoc-file=ext/openssl/ossl_pkey_ec.c
@@ -9013,7 +9013,7 @@ module OpenSSL
       #
       # See the manpage of SSL_CTX_set_security_level(3) for details.
       #
-      def security_level=: [T < int] (T sec_level) -> T
+      def security_level=: (int sec_level) -> void
 
       # <!-- rdoc-file=ext/openssl/lib/openssl/ssl.rb -->
       # A callback invoked during the server-side handshake when the client sends the
@@ -9109,7 +9109,7 @@ module OpenSSL
       # SESSION_CACHE_* constants to set.  See SSL_CTX_set_session_cache_mode(3) for
       # details.
       #
-      def session_cache_mode=: [T < int] (T) -> T
+      def session_cache_mode=: (int) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -9127,7 +9127,7 @@ module OpenSSL
       # Sets the session cache size.  Returns the previously valid session cache size.
       #  Zero is used to represent an unlimited session cache size.
       #
-      def session_cache_size=: [T < int] (T) -> T
+      def session_cache_size=: (int) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -10680,7 +10680,7 @@ module OpenSSL
       # Sets the version number for this Request. This should be `1` for compliant
       # servers.
       #
-      def version=: [T < int] (T) -> T
+      def version=: (int) -> void
 
       private
 
@@ -11467,7 +11467,7 @@ module OpenSSL
       #   - version=(p1)
       # -->
       #
-      def version=: [T < int] (T) -> T
+      def version=: (int) -> void
 
       private
 
@@ -11813,7 +11813,7 @@ module OpenSSL
       #   - cert.version = integer => integer
       # -->
       #
-      def version=: [T < int] (T) -> T
+      def version=: (int) -> void
 
       private
 
@@ -12581,7 +12581,7 @@ module OpenSSL
       #   - version=(p1)
       # -->
       #
-      def version=: [T < int] (T version) -> T
+      def version=: (int version) -> void
 
       private
 
@@ -12825,7 +12825,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_purpose(3).
       #
-      def purpose=: [T < int] (T purpose) -> T
+      def purpose=: (int purpose) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -12868,7 +12868,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_trust(3).
       #
-      def trust=: [T < int] (T trust) -> T
+      def trust=: (int trust) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -12988,7 +12988,7 @@ module OpenSSL
       #
       # See also the man page X509_STORE_CTX_set_error(3).
       #
-      def error=: [T < int] (T error) -> T
+      def error=: (int error) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -13035,7 +13035,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_purpose(3).
       #
-      def purpose=: [T < int] (T purpose) -> T
+      def purpose=: (int purpose) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -13056,7 +13056,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_trust(3).
       #
-      def trust=: [T < int] (T trust) -> T
+      def trust=: (int trust) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c

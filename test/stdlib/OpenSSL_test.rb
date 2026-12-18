@@ -1673,7 +1673,7 @@ class OpenSSLX509CertificateTest < Test::Unit::TestCase
   end
 
   def test_version_assign
-    assert_send_type "(ToInt) -> ToInt",
+    assert_send_type "(ToInt) -> void",
       cert, :version=, ToInt.new(2)
   end
 
