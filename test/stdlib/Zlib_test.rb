@@ -166,7 +166,7 @@ class ZlibGzipReaderTest < Test::Unit::TestCase
 
   def test_lineno_assign
     gz = Zlib::GzipReader.new(StringIO.new(Zlib.gzip("hello")))
-    assert_send_type "(ToInt) -> ToInt",
+    assert_send_type "(ToInt) -> void",
                      gz, :lineno=, ToInt.new(10)
   ensure
     gz&.close
