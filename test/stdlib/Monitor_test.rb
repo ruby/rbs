@@ -7,34 +7,31 @@ class MonitorInstanceTest < Test::Unit::TestCase
   library 'monitor'
   testing "::Monitor"
 
-  def test_enter
+  def test_mon_enter
     assert_send_type "() -> nil",
-                     Monitor.new, :enter
+                     Monitor.new, :mon_enter
   end
 
-  def test_exit
+  def test_mon_exit
     m = Monitor.new
     m.enter
     assert_send_type "() -> nil",
-                     m, :exit
+                     m, :mon_exit
   end
 
-  def test_new_cond
-    m = Monitor.new
-    assert_send_type '() -> ::MonitorMixin::ConditionVariable',
-                     m, :new_cond
-  end
-
-  def test_synchronize
-    m = Monitor.new
+  def test_mon_synchronize
     assert_send_type '() { () -> String } -> String',
-                     m, :synchronize do 'foo' end
+                     Monitor.new, :mon_synchronize do 'foo' end
   end
 
-  def test_try_enter
-    m = Monitor.new
+  def test_mon_try_enter
     assert_send_type '() -> bool',
-                     m, :try_enter
+                     Monitor.new, :mon_try_enter
+  end
+
+  def test_try_mon_enter
+    assert_send_type '() -> bool',
+                     Monitor.new, :try_mon_enter
   end
 end
 
