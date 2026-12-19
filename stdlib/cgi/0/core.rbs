@@ -569,7 +569,7 @@ class CGI
     #
     # `val` must be a boolean.
     #
-    def secure=: [A] (boolish val) -> void
+    def secure=: (boolish val) -> void
 
     # <!--
     #   rdoc-file=lib/cgi/cookie.rb

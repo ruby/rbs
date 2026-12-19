@@ -479,7 +479,7 @@ module OpenSSL
   # Turns on or off debug mode. With debug mode, all errors added to the OpenSSL
   # error queue will be printed to stderr.
   #
-  def self.debug=: [U] (boolish) -> void
+  def self.debug=: (boolish) -> void
 
   # <!--
   #   rdoc-file=ext/openssl/ossl.c
@@ -516,7 +516,7 @@ module OpenSSL
   #     OpenSSL.fips_mode = true   # turn FIPS mode on
   #     OpenSSL.fips_mode = false  # and off again
   #
-  def self.fips_mode=: [U] (boolish) -> void
+  def self.fips_mode=: (boolish) -> void
 
   # <!--
   #   rdoc-file=ext/openssl/ossl.c
@@ -993,7 +993,7 @@ module OpenSSL
       # as e.g. OCTET STRINGS or BIT STRINGS may leverage this functionality (cf.
       # ITU-T X.690).
       #
-      def indefinite_length=: [U] (boolish) -> void
+      def indefinite_length=: (boolish) -> void
 
       # <!-- rdoc-file=ext/openssl/ossl_asn1.c -->
       # Never `nil`. A boolean value indicating whether the encoding uses indefinite
@@ -1119,7 +1119,7 @@ module OpenSSL
     class Boolean < OpenSSL::ASN1::Primitive
       def value: () -> bool
 
-      def value=: [U] (boolish) -> void
+      def value=: (boolish) -> void
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_asn1.c -->
@@ -5470,7 +5470,7 @@ module OpenSSL
     #   - detached=(p1)
     # -->
     #
-    def detached=: [U] (boolish) -> void
+    def detached=: (boolish) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkcs7.c
@@ -9433,7 +9433,7 @@ module OpenSSL
       # In order to make this work, verify_mode must be set to VERIFY_PEER and the
       # server hostname must be given by OpenSSL::SSL::SSLSocket#hostname=.
       #
-      def verify_hostname=: [U] (boolish) -> void
+      def verify_hostname=: (boolish) -> void
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Session verification mode.
@@ -9623,7 +9623,7 @@ module OpenSSL
       # can therefore prevent the server from accepting new connections indefinitely.
       # For this reason, SSLServer is deprecated.
       #
-      def start_immediately=: [U] (boolish) -> void
+      def start_immediately=: (boolish) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
@@ -9999,7 +9999,7 @@ module OpenSSL
       # Whether to close the underlying socket as well, when the SSL/TLS connection is
       # shut down. This defaults to `false`.
       #
-      def sync_close=: [U] (boolish) -> void
+      def sync_close=: (boolish) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
@@ -10582,7 +10582,7 @@ module OpenSSL
       # Specify whether the response shall contain the timestamp authority's
       # certificate or not. The default value is `true`.
       #
-      def cert_requested=: [U] (boolish) -> void
+      def cert_requested=: (boolish) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ts.c
@@ -11848,7 +11848,7 @@ module OpenSSL
       #   - critical=(p1)
       # -->
       #
-      def critical=: [U] (boolish) -> void
+      def critical=: (boolish) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509ext.c
@@ -12911,7 +12911,7 @@ module OpenSSL
       # -->
       # General callback for OpenSSL verify
       #
-      def verify_callback=: [U] (^(bool preverify_ok, StoreContext store_ctx) -> boolish) -> void
+      def verify_callback=: (^(bool preverify_ok, StoreContext store_ctx) -> boolish) -> void
 
       private
 
