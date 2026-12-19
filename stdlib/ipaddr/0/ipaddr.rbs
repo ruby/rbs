@@ -374,7 +374,7 @@ class IPAddr
   # -->
   # Sets the prefix length in bits
   #
-  def prefix=: (Integer prefix) -> self
+  def prefix=: (Integer prefix) -> void
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -516,7 +516,7 @@ class IPAddr
   # Returns the IPv6 zone identifier, if present. Raises InvalidAddressError if
   # not an IPv6 address.
   #
-  def zone_id=: (String? zid) -> String?
+  def zone_id=: (String? zid) -> void
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb

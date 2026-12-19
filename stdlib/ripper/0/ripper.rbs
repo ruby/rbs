@@ -1595,7 +1595,7 @@ class Ripper
   # -->
   # Set yydebug.
   #
-  def yydebug=: (bool) -> bool
+  def yydebug=: (bool) -> void
 
   private
 

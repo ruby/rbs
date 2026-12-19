@@ -254,7 +254,7 @@ module Gem
   # Use the given configuration object (which implements the ConfigFile protocol)
   # as the standard configuration object.
   #
-  def self.configuration=: (ConfigFile config) -> ConfigFile
+  def self.configuration=: (ConfigFile config) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems/defaults.rb
@@ -386,7 +386,7 @@ module Gem
   # RubyGems update by setting this to error message printed to end-users on gem
   # update --system instead of actual update.
   #
-  def self.disable_system_update_message=: (String?) -> String?
+  def self.disable_system_update_message=: (String?) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems.rb
@@ -517,7 +517,7 @@ module Gem
   # -->
   # Set the default RubyGems API host.
   #
-  def self.host=: (String host) -> String
+  def self.host=: (String host) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems.rb
@@ -690,7 +690,7 @@ module Gem
   # 'GEM_SPEC_CACHE' Keys for the `env` hash should be Strings, and values of the
   # hash should be Strings or `nil`.
   #
-  def self.paths=: (_HashLike[String, String?] env) -> Array[String]
+  def self.paths=: (_HashLike[String, String?] env) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems/defaults.rb
@@ -727,7 +727,7 @@ module Gem
   # -->
   # Set array of platforms this RubyGems supports (primarily for testing).
   #
-  def self.platforms=: (Array[String | Platform] platforms) -> Array[String | Platform]
+  def self.platforms=: (Array[String | Platform] platforms) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems.rb
@@ -987,7 +987,7 @@ module Gem
   # DOC: This comment is not documentation about the method itself, it's more of a
   # code comment about the implementation.
   #
-  def self.sources=: (SourceList? new_sources) -> SourceList?
+  def self.sources=: (SourceList? new_sources) -> void
 
   # <!--
   #   rdoc-file=lib/rubygems.rb

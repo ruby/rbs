@@ -1514,7 +1514,7 @@ class Regexp
   #     Regexp.timeout = 1
   #     /^a*b?a*$/ =~ "a" * 100000 + "x" #=> regexp match timeout (RuntimeError)
   #
-  def self.timeout=: [T < _ToF] (T timeout) -> T
+  def self.timeout=: [T < _ToF] (T timeout) -> void
 
   # <!--
   #   rdoc-file=re.c
