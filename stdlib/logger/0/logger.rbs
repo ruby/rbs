@@ -426,8 +426,8 @@ class Logger
   #     [Time#strftime](rdoc-ref:Time#strftime).
   # *   `nil`: the logger uses `'%Y-%m-%dT%H:%M:%S.%6N'`.
   #
-  def datetime_format=: (String datetime_format) -> String
-                      | (nil datetime_format) -> nil
+  def datetime_format=: (String datetime_format) -> void
+                      | (nil datetime_format) -> void
 
   # <!--
   #   rdoc-file=lib/logger.rb
@@ -571,8 +571,8 @@ class Logger
   #     I, [2022-05-13T13:16:29.637488 #8492]  INFO -- mung: "hello \n ''"
   #     I, [2022-05-13T13:16:29.637610 #8492]  INFO -- mung: "\f\x00\xFF\\\""
   #
-  def formatter=: (_Formatter) -> _Formatter
-                | (nil) -> nil
+  def formatter=: (_Formatter) -> void
+                | (nil) -> void
 
   # <!--
   #   rdoc-file=lib/logger.rb
@@ -624,7 +624,7 @@ class Logger
   #
   # Logger#sev_threshold= is an alias for Logger#level=.
   #
-  def level=: (Integer | interned severity) -> Integer
+  def level=: (Integer | interned severity) -> void
 
   # <!--
   #   rdoc-file=lib/logger.rb

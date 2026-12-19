@@ -811,7 +811,7 @@ module RubyVM::YJIT
   # -->
   # Set the maximum amount of time YJIT is allowed to spend compiling.
   #
-  def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
+  def self.max_compile_time_ns=: (int max_compile_time_ns) -> void
 
   # <!--
   #   rdoc-file=yjit.rb

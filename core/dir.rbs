@@ -844,7 +844,7 @@ class Dir
   #     dir.pos = 30 # => 30
   #     dir.pos      # => 5
   #
-  def pos=: [U < _ToInt] (U pos) -> U
+  def pos=: [U < _ToInt] (U pos) -> void
 
   # <!--
   #   rdoc-file=dir.c
