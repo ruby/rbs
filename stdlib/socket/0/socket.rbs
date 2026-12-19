@@ -3911,7 +3911,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.ip_pktinfo(addr, ifindex, spec_dst)
   #     #=> #<Socket::AncillaryData: INET IP PKTINFO 127.0.0.1 ifindex:0 spec_dst:127.0.0.1>
   #
-  def self.ip_pktinfo: (Addrinfo addr, Integer ifindex, ?Addrinfo spec_dst) -> instance
+  def self.ip_pktinfo: (Addrinfo addr, int ifindex, ?Addrinfo spec_dst) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/ancdata.c
@@ -3926,7 +3926,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.ipv6_pktinfo(addr, ifindex)
   #     #=> #<Socket::AncillaryData: INET6 IPV6 PKTINFO ::1 ifindex:0>
   #
-  def self.ipv6_pktinfo: (Addrinfo addr, Integer ifindex) -> instance
+  def self.ipv6_pktinfo: (Addrinfo addr, int ifindex) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/ancdata.c
@@ -4180,7 +4180,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.new(:INET6, :IPV6, :PKTINFO, "")
   #     #=> #<Socket::AncillaryData: INET6 IPV6 PKTINFO "">
   #
-  def initialize: (interned | Integer family, interned | Integer cmsg_level, interned | Integer cmsg_data, String cmsg_data) -> untyped
+  def initialize: (interned | Integer family, interned | Integer cmsg_level, interned | Integer cmsg_type, string cmsg_data) -> untyped
 end
 
 # <!-- rdoc-file=ext/socket/option.c -->
@@ -4198,7 +4198,7 @@ class Socket::Option
   #     sockopt = Socket::Option.new(:INET, :SOCKET, :KEEPALIVE, [1].pack("i"))
   #     p sockopt #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
   #
-  def initialize: (interned | Integer family, interned | Integer level, interned | Integer optname, String data) -> void
+  def initialize: (interned | Integer family, interned | Integer level, interned | Integer optname, string data) -> void
 
   # <!--
   #   rdoc-file=ext/socket/option.c
@@ -4283,7 +4283,7 @@ class Socket::Option
   #     p Socket::Option.linger(true, 10)
   #     #=> #<Socket::Option: UNSPEC SOCKET LINGER on 10sec>
   #
-  def self.linger: (boolish | Integer onoff, Integer secs) -> instance
+  def self.linger: (boolish | Integer onoff, int secs) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/option.c

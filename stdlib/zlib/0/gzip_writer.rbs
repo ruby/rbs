@@ -72,7 +72,7 @@ module Zlib
     # -->
     # Specify the comment (`str`) in the gzip header.
     #
-    def comment=: (String arg0) -> void
+    def comment=: (string comment) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -102,7 +102,7 @@ module Zlib
     # compression started. Setting a value of 0 indicates no time stamp is
     # available.
     #
-    def mtime=: (Time | Integer) -> void
+    def mtime=: (Time | _ToI | int) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -110,7 +110,7 @@ module Zlib
     # -->
     # Specify the original name (`str`) in the gzip header.
     #
-    def orig_name=: (String arg0) -> void
+    def orig_name=: (string orig_name) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c

@@ -108,7 +108,7 @@ module Zlib
     # just only after a Zlib::NeedDict exception was raised.  See zlib.h for
     # details.
     #
-    def set_dictionary: (String p1) -> String
+    def set_dictionary: [T < string] (T dictionary) -> T
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -122,7 +122,7 @@ module Zlib
     # Raises a Zlib::InProgressError exception if called while the stream is being
     # inflated.
     #
-    def sync: (String string) -> bool
+    def sync: (string string) -> bool
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
