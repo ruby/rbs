@@ -551,6 +551,31 @@ class TestHTTPRequest < Test::Unit::TestCase
   end
 end
 
+class NetHTTPQuerySingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "net-http", "uri"
+  testing "singleton(::Net::HTTP::Query)"
+
+  def setup
+    super
+    omit "Net::HTTP::Query is not available" unless defined?(Net::HTTP::Query)
+  end
+
+  def test_constants
+    assert_const_type "String", "Net::HTTP::Query::METHOD"
+    assert_const_type "bool", "Net::HTTP::Query::REQUEST_HAS_BODY"
+    assert_const_type "bool", "Net::HTTP::Query::RESPONSE_HAS_BODY"
+  end
+
+  def test_new
+    assert_send_type "(URI::Generic) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, URI("http://example.com/posts")
+    assert_send_type "(String, Hash[String, String]) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, "/posts", { "Content-Type" => "application/json" }
+  end
+end
+
 class TestSingletonNetHTTPResponse < Test::Unit::TestCase
   include TestHelper
 
