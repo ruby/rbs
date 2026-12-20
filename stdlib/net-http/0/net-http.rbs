@@ -3977,7 +3977,7 @@ module Net
 
     def error!: () -> untyped
 
-    def error_type: () -> (Net::HTTPError | Net::HTTPServerException | Net::HTTPRetriableError | Net::HTTPFatalError)
+    def error_type: () -> (singleton(Net::HTTPError) | singleton(Net::HTTPClientException) | singleton(Net::HTTPRetriableError) | singleton(Net::HTTPFatalError))
 
     # <!--
     #   rdoc-file=lib/net/http/response.rb
@@ -5568,11 +5568,13 @@ module Net
     include Net::HTTPExceptions
   end
 
-  %a{deprecated: Use Net::HTTPClientException instead}
-  class HTTPServerException < ProtoServerError
-    # We cannot use the name "HTTPServerError", it is the name of the response.
+  class HTTPClientException < ProtoServerError
     include Net::HTTPExceptions
   end
+
+  # We cannot use the name "HTTPServerError", it is the name of the response.
+  %a{deprecated: Use Net::HTTPClientException instead}
+  class HTTPServerException = HTTPClientException
 
   class HTTPFatalError < ProtoFatalError
     include Net::HTTPExceptions

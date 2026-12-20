@@ -192,7 +192,7 @@ module Zlib
     # -->
     # Specify line number of the last row read from this file.
     #
-    def lineno=: (Integer arg0) -> Integer
+    def lineno=: (int lineno) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c

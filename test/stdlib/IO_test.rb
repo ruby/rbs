@@ -305,6 +305,10 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :pipe, "UTF-8", "ISO-8859-1", invalid: :replace, undef: :replace, replace: "?" do |r, w| r.close; w.close; 1 end
     assert_send_type "(String, newline: :universal) { ([IO, IO]) -> Integer } -> Integer",
                      IO, :pipe, "UTF-8:ISO-8859-1", newline: :universal do |r, w| r.close; w.close; 1 end
+    assert_send_type "(binmode: bool) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, binmode: true do |r, w| r.close; w.close; 1 end
+    assert_send_type "(textmode: bool) { ([IO, IO]) -> Integer } -> Integer",
+                     IO, :pipe, textmode: true do |r, w| r.close; w.close; 1 end
   end
 
   def test_select

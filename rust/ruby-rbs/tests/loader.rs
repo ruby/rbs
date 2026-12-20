@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use ruby_rbs::ast::{Declaration, Directive};
 use ruby_rbs::environment::{Environment, SourceKind};
 use ruby_rbs::loader::{EnvironmentLoader, LoadError};
+use ruby_rbs::resolver::TypeNameResolver;
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -198,4 +199,28 @@ fn library_dirs_skip_underscore_directories() {
             path: dir.path().join("gem1/1.2.3"),
         }
     );
+}
+
+#[test]
+fn type_name_resolver_built_from_core_resolves_aliases_to_their_targets() {
+    let loader = EnvironmentLoader::new(Some(repo_root().join("core")));
+    let env = Environment::from_loader(&loader).unwrap();
+    let interners = env.interners();
+    let display = |name| interners.type_names.display(name, &interners.strings);
+    let mut resolver = TypeNameResolver::build(&env);
+
+    for (alias, expected) in [
+        ("::ConditionVariable", "::Thread::ConditionVariable"),
+        ("::Mutex", "::Thread::Mutex"),
+        ("::Queue", "::Thread::Queue"),
+        ("::SizedQueue", "::Thread::SizedQueue"),
+    ] {
+        let name = env
+            .class_alias_entries()
+            .map(|entry| entry.as_single().name)
+            .find(|&name| display(name) == alias)
+            .unwrap_or_else(|| panic!("missing alias {alias}"));
+        let target = resolver.resolve_namespace(interners, name, &[]).unwrap();
+        assert_eq!(display(target), expected, "{alias}");
+    }
 }

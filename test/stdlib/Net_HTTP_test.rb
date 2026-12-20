@@ -614,4 +614,9 @@ class TestInstanceNetHTTPResponse < Test::Unit::TestCase
     assert_send_type "() -> String",
                      Foo.success, :entity
   end
+
+  def test_error_type
+    assert_send_type "() -> singleton(Net::HTTPClientException)",
+                     Net::HTTPNotFound.new("1.1", "404", "Not Found"), :error_type
+  end
 end

@@ -220,3 +220,23 @@ class PrettyPrintTest < Test::Unit::TestCase
                       initialize_with_block, :flush
   end
 end
+
+class PrettyPrintSingleLineTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "prettyprint"
+  testing "::PrettyPrint::SingleLine"
+
+  def test_fill_breakable
+    omit "PrettyPrint::SingleLine#fill_breakable is not available" unless PrettyPrint::SingleLine.method_defined?(:fill_breakable)
+
+    assert_send_type  "() -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable
+    assert_send_type  "(String) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ","
+    assert_send_type  "(String, Integer) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", 1
+    assert_send_type  "(String, nil) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", nil
+  end
+end
