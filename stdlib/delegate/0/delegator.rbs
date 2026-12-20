@@ -36,8 +36,6 @@
 class Delegator < BasicObject
   def self.const_missing: (Symbol n) -> untyped
 
-  def self.delegating_block: (Symbol mid) -> Proc
-
   def self.public_api: () -> untyped
 
   # <!--
