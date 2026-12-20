@@ -403,6 +403,21 @@ class NetInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_request_query
+    omit "Net::HTTP#request_query is not available" unless Net::HTTP.method_defined?(:request_query)
+
+    with_server("localhost") do |uri|
+      assert_send_type "(String, String) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus"
+      assert_send_type "(String, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" }
+      assert_send_type "(String, String) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus" do |response| response end
+      assert_send_type "(String, String, Hash[String, String]) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" } do |response| response end
+    end
+  end
+
   def test_request
     with_server("localhost") do |uri|
       assert_send_type "(String, String) -> Net::HTTPResponse",

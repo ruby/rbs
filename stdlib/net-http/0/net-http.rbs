@@ -1952,6 +1952,38 @@ module Net
 
     # <!--
     #   rdoc-file=lib/net/http.rb
+    #   - request_query(path, data, initheader = nil) { |response| ... }
+    # -->
+    # Sends a QUERY request to the server; returns an instance of a subclass of
+    # Net::HTTPResponse.
+    #
+    # The request is based on the Net::HTTP::Query object created from string
+    # `path`, string `body`, and initial headers hash `initheader`.
+    #
+    #     http = Net::HTTP.new(hostname)
+    #     http.query('/todos/1', 'xyzzy')
+    #     # => #<Net::HTTPOK 200 OK readbody=true>
+    #
+    # With no block given, returns the response object:
+    #
+    #     http = Net::HTTP.new(hostname)
+    #     http.request_query('/todos') # => #<Net::HTTPOK 200 OK readbody=true>
+    #
+    # With a block given, calls the block with the response object and returns the
+    # response object:
+    #
+    #     http.request_query('/todos') do |res|
+    #       p res
+    #     end # => #<Net::HTTPOK 200 OK readbody=true>
+    #
+    # Output:
+    #
+    #     #<Net::HTTPOK 200 OK readbody=false>
+    #
+    def request_query: (String path, String data, ?headers initheader) ?{ (Net::HTTPResponse response) -> void } -> Net::HTTPResponse
+
+    # <!--
+    #   rdoc-file=lib/net/http.rb
     #   - get2(path, initheader = nil)
     # -->
     #
