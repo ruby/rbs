@@ -64,6 +64,10 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :read, File.expand_path(__FILE__), 3, 0
     assert_send_type "(String, Integer, nil) -> String",
                      IO, :read, File.expand_path(__FILE__), 3, nil
+    assert_send_type "(String, nil) -> String",
+                     IO, :read, File.expand_path(__FILE__), nil
+    assert_send_type "(String, nil, Integer) -> String",
+                     IO, :read, File.expand_path(__FILE__), nil, File.size(__FILE__)
     assert_send_type "(String, open_args: Array[String]) -> String",
                      IO, :read, File.expand_path(__FILE__), open_args: ["r"]
     assert_send_type "(String, encoding: ToStr) -> String",
