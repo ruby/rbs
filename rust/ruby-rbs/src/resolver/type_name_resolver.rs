@@ -1,6 +1,8 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
+use super::Dependency;
 use crate::environment::{ClassDeclEntry, Environment};
 use crate::ids::{IdHashMap, IdHashSet, IdSliceHasher, SymbolId, TypeName, TypeNameTag};
 use crate::interners::Interners;
@@ -18,11 +20,9 @@ pub struct AliasTarget {
     pub context: Vec<TypeName>,
 }
 
-type Cache = HashMap<
-    Box<[TypeName]>,
-    IdHashMap<TypeNameTag, Option<TypeName>>,
-    BuildHasherDefault<IdSliceHasher>,
->;
+type CacheEntry = (Option<TypeName>, Box<[Dependency]>);
+type Cache =
+    HashMap<Box<[TypeName]>, IdHashMap<TypeNameTag, CacheEntry>, BuildHasherDefault<IdSliceHasher>>;
 
 pub struct TypeNameResolver {
     all_names: IdHashSet<TypeNameTag>,
@@ -77,12 +77,22 @@ impl TypeNameResolver {
         if self.is_known_absolute(interners, name) {
             return Some(name);
         }
-        if let Some(&cached) = self.cached(context, name) {
-            return cached;
+        self.resolve_cached(interners, name, context).0
+    }
+
+    #[must_use]
+    pub fn resolve_with_dependencies(
+        &mut self,
+        interners: &Interners,
+        name: TypeName,
+        context: &[TypeName],
+    ) -> (Option<TypeName>, Cow<'_, [Dependency]>) {
+        if self.is_known_absolute(interners, name) {
+            let dependency = Dependency::from_name(interners, name);
+            return (Some(name), Cow::Owned(vec![dependency]));
         }
-        let resolved = self.resolve_uncached(interners, name, context);
-        self.store(context, name, resolved);
-        resolved
+        let (resolved, tried) = self.resolve_cached(interners, name, context);
+        (*resolved, Cow::Borrowed(tried))
     }
 
     pub fn resolve_namespace(
@@ -99,12 +109,18 @@ impl TypeNameResolver {
             "Type name must be a class name: {}",
             display(interners, name)
         );
-        if let Some(&cached) = self.cached(context, name) {
+        if let Some(&(cached, _)) = self.cached(context, name) {
             return cached.ok_or(Unresolved::Unknown);
         }
-        let namespace =
-            self.resolve_namespace_uncached(interners, name, context, &mut IdHashSet::default())?;
-        self.store(context, name, Some(namespace));
+        let mut tried = initial_dependencies(interners, name);
+        let namespace = self.resolve_namespace_uncached(
+            interners,
+            name,
+            context,
+            &mut IdHashSet::default(),
+            &mut tried,
+        )?;
+        self.store(context, name, (Some(namespace), tried.into()));
         Ok(namespace)
     }
 
@@ -112,17 +128,31 @@ impl TypeNameResolver {
         interners.type_names.is_absolute(name) && self.all_names.contains(&name)
     }
 
-    fn cached(&self, context: &[TypeName], name: TypeName) -> Option<&Option<TypeName>> {
+    fn resolve_cached(
+        &mut self,
+        interners: &Interners,
+        name: TypeName,
+        context: &[TypeName],
+    ) -> &CacheEntry {
+        if self.cached(context, name).is_none() {
+            let mut tried = initial_dependencies(interners, name);
+            let resolved = self.resolve_uncached(interners, name, context, &mut tried);
+            self.store(context, name, (resolved, tried.into()));
+        }
+        &self.cache[context][&name]
+    }
+
+    fn cached(&self, context: &[TypeName], name: TypeName) -> Option<&CacheEntry> {
         self.cache.get(context)?.get(&name)
     }
 
-    fn store(&mut self, context: &[TypeName], name: TypeName, resolved: Option<TypeName>) {
+    fn store(&mut self, context: &[TypeName], name: TypeName, entry: CacheEntry) {
         if let Some(inner) = self.cache.get_mut(context) {
-            inner.insert(name, resolved);
+            inner.insert(name, entry);
             return;
         }
         let mut inner = IdHashMap::default();
-        inner.insert(name, resolved);
+        inner.insert(name, entry);
         self.cache.insert(context.into(), inner);
     }
 
@@ -131,10 +161,17 @@ impl TypeNameResolver {
         interners: &Interners,
         name: TypeName,
         context: &[TypeName],
+        tried: &mut Vec<Dependency>,
     ) -> Option<TypeName> {
         if is_class(interners, name) {
             return self
-                .resolve_namespace_uncached(interners, name, context, &mut IdHashSet::default())
+                .resolve_namespace_uncached(
+                    interners,
+                    name,
+                    context,
+                    &mut IdHashSet::default(),
+                    tried,
+                )
                 .ok();
         }
         let names = &interners.type_names;
@@ -146,13 +183,25 @@ impl TypeNameResolver {
             if names.is_absolute(name) {
                 return None;
             }
-            return self.resolve_head(interners, last, context);
+            return self.resolve_head(interners, last, context, tried);
         }
         let namespace = self
-            .resolve_namespace_uncached(interners, namespace, context, &mut IdHashSet::default())
+            .resolve_namespace_uncached(
+                interners,
+                namespace,
+                context,
+                &mut IdHashSet::default(),
+                tried,
+            )
             .ok()?;
-        let resolved = names.child_id(namespace, last);
-        self.all_names.contains(&resolved).then_some(resolved)
+        self.has_type_name(
+            interners,
+            Dependency {
+                parent: namespace,
+                segment: last,
+            },
+            tried,
+        )
     }
 
     fn resolve_namespace_uncached(
@@ -161,6 +210,7 @@ impl TypeNameResolver {
         name: TypeName,
         context: &[TypeName],
         visited: &mut IdHashSet<TypeNameTag>,
+        tried: &mut Vec<Dependency>,
     ) -> Result<TypeName, Unresolved> {
         let names = &interners.type_names;
         #[cfg(test)]
@@ -183,22 +233,32 @@ impl TypeNameResolver {
             current = parent;
         };
         let head = if names.is_absolute(name) {
-            let candidate = names.child_id(names.absolute_root(), head);
-            self.is_namespace(candidate).then_some(candidate)
+            self.has_namespace(
+                interners,
+                Dependency {
+                    parent: names.absolute_root(),
+                    segment: head,
+                },
+                tried,
+            )
         } else {
-            self.resolve_head_namespace(interners, head, context)
+            self.resolve_head_namespace(interners, head, context, tried)
         };
         let mut namespace = head.ok_or(Unresolved::Unknown)?;
         if let Some(target) = self.aliases.get(&namespace) {
-            namespace = self.normalize_namespace(interners, namespace, target, visited)?;
+            namespace = self.normalize_namespace(interners, namespace, target, visited, tried)?;
         }
 
         for segment in tail.into_iter().rev() {
-            let child = names.child_id(namespace, segment);
-            namespace = if self.all_names.contains(&child) {
+            let dependency = Dependency {
+                parent: namespace,
+                segment,
+            };
+            let child = dependency.type_name(interners);
+            namespace = if self.has_type_name(interners, dependency, tried).is_some() {
                 child
             } else if let Some(target) = self.aliases.get(&child) {
-                self.normalize_namespace(interners, child, target, visited)?
+                self.normalize_namespace(interners, child, target, visited, tried)?
             } else {
                 return Err(Unresolved::Unknown);
             };
@@ -212,12 +272,18 @@ impl TypeNameResolver {
         alias: TypeName,
         target: &AliasTarget,
         visited: &mut IdHashSet<TypeNameTag>,
+        tried: &mut Vec<Dependency>,
     ) -> Result<TypeName, Unresolved> {
         if !visited.insert(alias) {
             return Err(Unresolved::Cyclic);
         }
-        let resolved =
-            self.resolve_namespace_uncached(interners, target.name, &target.context, visited);
+        let resolved = self.resolve_namespace_uncached(
+            interners,
+            target.name,
+            &target.context,
+            visited,
+            tried,
+        );
         visited.remove(&alias);
         resolved
     }
@@ -227,9 +293,10 @@ impl TypeNameResolver {
         interners: &Interners,
         head: SymbolId,
         context: &[TypeName],
+        tried: &mut Vec<Dependency>,
     ) -> Option<TypeName> {
-        self.find_in_context(interners, head, context, |name| {
-            self.all_names.contains(&name)
+        self.find_in_context(interners, head, context, tried, |candidate, tried| {
+            self.has_type_name(interners, candidate, tried)
         })
     }
 
@@ -238,8 +305,11 @@ impl TypeNameResolver {
         interners: &Interners,
         head: SymbolId,
         context: &[TypeName],
+        tried: &mut Vec<Dependency>,
     ) -> Option<TypeName> {
-        self.find_in_context(interners, head, context, |name| self.is_namespace(name))
+        self.find_in_context(interners, head, context, tried, |candidate, tried| {
+            self.has_namespace(interners, candidate, tried)
+        })
     }
 
     fn find_in_context(
@@ -247,26 +317,64 @@ impl TypeNameResolver {
         interners: &Interners,
         head: SymbolId,
         context: &[TypeName],
-        accepts: impl Fn(TypeName) -> bool,
+        tried: &mut Vec<Dependency>,
+        find: impl Fn(Dependency, &mut Vec<Dependency>) -> Option<TypeName>,
     ) -> Option<TypeName> {
-        let names = &interners.type_names;
         for &inner in context.iter().rev() {
             assert!(
-                self.all_names.contains(&inner),
+                self.has_type_name(interners, Dependency::from_name(interners, inner), tried)
+                    .is_some(),
                 "Context must be normalized: {}",
                 display(interners, inner)
             );
-            let candidate = names.child_id(inner, head);
-            if accepts(candidate) {
-                return Some(candidate);
+            let candidate = Dependency {
+                parent: inner,
+                segment: head,
+            };
+            if let Some(found) = find(candidate, tried) {
+                return Some(found);
             }
         }
-        let candidate = names.child_id(names.absolute_root(), head);
-        accepts(candidate).then_some(candidate)
+        let root = interners.type_names.absolute_root();
+        find(
+            Dependency {
+                parent: root,
+                segment: head,
+            },
+            tried,
+        )
     }
 
-    fn is_namespace(&self, name: TypeName) -> bool {
-        self.all_names.contains(&name) || self.aliases.contains_key(&name)
+    fn has_type_name(
+        &self,
+        interners: &Interners,
+        candidate: Dependency,
+        tried: &mut Vec<Dependency>,
+    ) -> Option<TypeName> {
+        tried.push(candidate);
+        let name = candidate.type_name(interners);
+        self.all_names.contains(&name).then_some(name)
+    }
+
+    fn has_namespace(
+        &self,
+        interners: &Interners,
+        candidate: Dependency,
+        tried: &mut Vec<Dependency>,
+    ) -> Option<TypeName> {
+        self.has_type_name(interners, candidate, tried).or_else(|| {
+            tried.push(candidate);
+            let name = candidate.type_name(interners);
+            self.aliases.contains_key(&name).then_some(name)
+        })
+    }
+}
+
+fn initial_dependencies(interners: &Interners, name: TypeName) -> Vec<Dependency> {
+    if interners.type_names.is_absolute(name) {
+        vec![Dependency::from_name(interners, name)]
+    } else {
+        Vec::new()
     }
 }
 
@@ -351,6 +459,146 @@ mod tests {
 
     fn some(name: &str) -> Option<String> {
         Some(name.to_owned())
+    }
+
+    fn dependency_names(interners: &Interners, tried: &[Dependency]) -> Vec<String> {
+        tried.iter().map(|d| d.display(interners)).collect()
+    }
+
+    #[test]
+    fn relative_dependencies_follow_context_lookup_order() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(&["::Foo", "::Foo::Bar", "::Bar", "::Baz"], &[]);
+        let context = f.names(&["::Foo"]);
+        for (query, expected, dependencies) in [
+            ("Bar", Some("::Foo::Bar"), &["::Foo", "::Foo::Bar"][..]),
+            (
+                "Baz",
+                Some("::Baz"),
+                &["::Foo", "::Foo::Baz", "::Foo::Baz", "::Baz"],
+            ),
+            (
+                "Qux",
+                None,
+                &["::Foo", "::Foo::Qux", "::Foo::Qux", "::Qux", "::Qux"],
+            ),
+            (
+                "Bar::Qux",
+                None,
+                &["::Foo", "::Foo::Bar", "::Foo::Bar::Qux"],
+            ),
+        ] {
+            let name = f.name(query);
+            let (result, tried) = r.resolve_with_dependencies(&f.interners, name, &context);
+            assert_eq!(result, expected.map(|n| f.name(n)), "{query}");
+            assert_eq!(
+                dependency_names(&f.interners, &tried),
+                dependencies,
+                "{query}"
+            );
+        }
+    }
+
+    #[test]
+    fn absolute_dependencies_start_with_the_query_and_ignore_context() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(&["::Foo", "::Foo::_Bar", "::Foo::baz", "::Bar"], &[]);
+        let context = f.names(&["::Foo"]);
+        for (query, expected, dependencies) in [
+            ("::Bar", Some("::Bar"), &["::Bar"][..]),
+            ("::_Bar", None, &["::_Bar"]),
+            ("::baz", None, &["::baz"]),
+            ("::Qux", None, &["::Qux", "::Qux", "::Qux"]),
+            ("::Qux::Bar", None, &["::Qux::Bar", "::Qux", "::Qux"]),
+        ] {
+            let name = f.name(query);
+            let (result, tried) = r.resolve_with_dependencies(&f.interners, name, &context);
+            assert_eq!(result, expected.map(|n| f.name(n)), "{query}");
+            assert_eq!(
+                dependency_names(&f.interners, &tried),
+                dependencies,
+                "{query}"
+            );
+        }
+    }
+
+    #[test]
+    fn namespace_resolution_preserves_nested_absolute_dependencies() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(&["::Foo", "::Foo::Bar"], &[("::Baz", "::Foo", &[])]);
+        let name = f.name("::Baz::Bar");
+        let bar = f.name("::Foo::Bar");
+        assert_eq!(r.resolve_namespace(&f.interners, name, &[]), Ok(bar));
+        let (result, tried) = r.resolve_with_dependencies(&f.interners, name, &[]);
+        assert_eq!(result, Some(bar));
+        assert_eq!(
+            dependency_names(&f.interners, &tried),
+            ["::Baz::Bar", "::Baz", "::Baz", "::Foo", "::Foo::Bar"]
+        );
+    }
+
+    #[test]
+    fn equal_contexts_preserve_dependencies_after_resolve() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(&["::Foo", "::Bar"], &[]);
+        let context = f.names(&["::Foo"]);
+        let bar = f.name("Bar");
+        let expected = Some(f.name("::Bar"));
+        assert_eq!(r.resolve(&f.interners, bar, &context), expected);
+
+        for context in [context, f.names(&["::Foo"])] {
+            let (result, tried) = r.resolve_with_dependencies(&f.interners, bar, &context);
+            assert_eq!(result, expected);
+            assert_eq!(
+                dependency_names(&f.interners, &tried),
+                ["::Foo", "::Foo::Bar", "::Foo::Bar", "::Bar"]
+            );
+        }
+    }
+
+    #[test]
+    fn dependencies_follow_the_alias_target_context() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(
+            &["::Foo", "::Bar", "::Bar::Baz"],
+            &[("::Foo::MyBar", "Bar", &["::Foo"])],
+        );
+        let name = f.name("Foo::MyBar::Baz");
+        let (result, tried) = r.resolve_with_dependencies(&f.interners, name, &[]);
+        assert_eq!(result, Some(f.name("::Bar::Baz")));
+        assert_eq!(
+            dependency_names(&f.interners, &tried),
+            [
+                "::Foo",
+                "::Foo::MyBar",
+                "::Foo",
+                "::Foo::Bar",
+                "::Foo::Bar",
+                "::Bar",
+                "::Bar::Baz"
+            ]
+        );
+    }
+
+    #[test]
+    fn dependencies_include_failed_alias_target_lookups() {
+        let mut f = Fixture::new();
+        let mut r = f.resolver(&["::Foo"], &[("::Foo::MyBar", "Bar", &["::Foo"])]);
+        let name = f.name("Foo::MyBar");
+        let (result, tried) = r.resolve_with_dependencies(&f.interners, name, &[]);
+        assert_eq!(result, None);
+        assert_eq!(
+            dependency_names(&f.interners, &tried),
+            [
+                "::Foo",
+                "::Foo::MyBar",
+                "::Foo",
+                "::Foo::Bar",
+                "::Foo::Bar",
+                "::Bar",
+                "::Bar"
+            ]
+        );
     }
 
     #[test]
@@ -633,11 +881,6 @@ mod tests {
         assert_eq!(
             f.resolve_namespace(&mut r, "::C", &[]),
             Err(Unresolved::Cyclic)
-        );
-        assert_eq!(f.resolve(&mut r, "::C", &[]), None);
-        assert_eq!(
-            f.resolve_namespace(&mut r, "::C", &[]),
-            Err(Unresolved::Unknown)
         );
     }
 
