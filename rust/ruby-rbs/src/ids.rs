@@ -151,8 +151,33 @@ impl Hasher for IdHasher {
     }
 }
 
+// IdHasher cannot hash a slice of ids: it keeps only the last u64 written and
+// panics on the usize length prefix.
+#[derive(Default)]
+pub(crate) struct IdSliceHasher(u64);
+
+impl Hasher for IdSliceHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+
+    fn write(&mut self, _bytes: &[u8]) {
+        unreachable!("IdSliceHasher only hashes Id<T> slices")
+    }
+}
+
 /// `HashMap` keyed by `Id<T>` that skips re-hashing; see [`IdHasher`].
 pub(crate) type IdHashMap<T, V> = std::collections::HashMap<Id<T>, V, BuildHasherDefault<IdHasher>>;
+
+pub(crate) type IdHashSet<T> = std::collections::HashSet<Id<T>, BuildHasherDefault<IdHasher>>;
 
 /// Insertion-ordered like Ruby's `Hash`; `Environment` consumers depend on
 /// that order for deterministic results.
