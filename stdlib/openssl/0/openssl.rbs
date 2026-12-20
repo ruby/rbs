@@ -773,7 +773,7 @@ module OpenSSL
     #     der = File.binread('asn1data')
     #     asn1 = OpenSSL::ASN1.decode(der)
     #
-    def self.decode: (String | _ToDer der) -> ASN1Data
+    def self.decode: (string | _ToDer der) -> ASN1Data
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_asn1.c
@@ -787,7 +787,7 @@ module OpenSSL
     #     ders = File.binread('asn1data_seq')
     #     asn1_ary = OpenSSL::ASN1.decode_all(ders)
     #
-    def self.decode_all: (String | _ToDer der) -> Array[ASN1Data]
+    def self.decode_all: (string | _ToDer der) -> Array[ASN1Data]
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_asn1.c
@@ -812,7 +812,7 @@ module OpenSSL
     #       puts "Header length: #{header_len} Tag: #{tag} Tag class: #{tag_class} Constructed: #{constructed}"
     #     end
     #
-    def self.traverse: (String | _ToDer der) { ([::Integer, ::Integer, ::Integer, ::Integer, bool, tag_class, ::Integer]) -> void } -> void
+    def self.traverse: (string | _ToDer der) { ([::Integer, ::Integer, ::Integer, ::Integer, bool, tag_class, ::Integer]) -> void } -> void
 
     BIT_STRING: Integer
 
@@ -1295,7 +1295,7 @@ module OpenSSL
       #
       # Returns `true` if successful. Raises an OpenSSL::ASN1::ASN1Error if it fails.
       #
-      def self.register: (String object_id, String short_name, String ong_name) -> bool
+      def self.register: (string object_id, string short_name, string ong_name) -> bool
 
       def value: () -> String
 
@@ -1533,7 +1533,7 @@ module OpenSSL
     # *   *add* - BN
     # *   *rem* - BN
     #
-    def self.generate_prime: (::Integer bits, ?boolish safe, ?bn add, ?bn rem) -> instance
+    def self.generate_prime: (int bits, ?boolish safe, ?bn add, ?bn rem) -> instance
 
     def self.pseudo_rand: (*untyped) -> untyped
 
@@ -2592,7 +2592,7 @@ module OpenSSL
     # See also the "AEAD Interface" section of the man page EVP_EncryptInit(3). This
     # method internally calls EVP_CipherUpdate() with the output buffer set to NULL.
     #
-    def auth_data=: (String) -> String
+    def auth_data=: (string) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2609,7 +2609,7 @@ module OpenSSL
     # See also the "AEAD Interface" section of the man page EVP_EncryptInit(3). This
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_GET_TAG.
     #
-    def auth_tag: (?Integer tag_len) -> String
+    def auth_tag: (?int tag_len) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2631,7 +2631,7 @@ module OpenSSL
     # See also the "AEAD Interface" section of the man page EVP_EncryptInit(3). This
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_SET_TAG.
     #
-    def auth_tag=: (String) -> String
+    def auth_tag=: (string) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2647,7 +2647,7 @@ module OpenSSL
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_SET_TAG and a
     # NULL buffer.
     #
-    def auth_tag_len=: (Integer) -> Integer
+    def auth_tag_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2744,7 +2744,7 @@ module OpenSSL
     #
     # See also the man page EVP_CipherInit_ex(3).
     #
-    def iv=: (String iv) -> String
+    def iv=: (string iv) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2765,7 +2765,7 @@ module OpenSSL
     # See also the "AEAD Interface" section of the man page EVP_EncryptInit(3). This
     # method internally calls EVP_CIPHER_CTX_ctrl() with EVP_CTRL_AEAD_SET_IVLEN.
     #
-    def iv_len=: (Integer) -> Integer
+    def iv_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2780,7 +2780,7 @@ module OpenSSL
     #
     # See also the man page EVP_CipherInit_ex(3).
     #
-    def key=: (String key) -> String
+    def key=: (string key) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2803,7 +2803,7 @@ module OpenSSL
     #
     # See EVP_CIPHER_CTX_set_key_length for further information.
     #
-    def key_len=: (Integer) -> Integer
+    def key_len=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2826,7 +2826,7 @@ module OpenSSL
     #
     # See EVP_CIPHER_CTX_set_padding for further information.
     #
-    def padding=: (Integer) -> Integer
+    def padding=: (int) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_cipher.c
@@ -2845,7 +2845,7 @@ module OpenSSL
     # *   *digest* is a Digest object that defaults to 'MD5'
     #
     %a{deprecated: Use OpenSSL::KDF instead}
-    def pkcs5_keyivgen: (String pass, ?String salt, ?Integer iterations, ?String digest) -> void
+    def pkcs5_keyivgen: (string pass, ?string? salt, ?int? iterations, ?string? digest) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/cipher.rb
@@ -2894,7 +2894,7 @@ module OpenSSL
     # **NOTE**: When decrypting using an AEAD cipher, the integrity of the output is
     # not verified until #final has been called.
     #
-    def update: (String data, ?String buffer) -> String
+    def update: (string data, ?string buffer) -> String
 
     private
 
@@ -3050,7 +3050,7 @@ module OpenSSL
     #     config['default']
     #       #=> {"foo"=>"bar"}
     #
-    def []: (String section) -> Hash[String, String]
+    def []: (string section) -> Hash[String, String]
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/config.rb
@@ -3141,7 +3141,7 @@ module OpenSSL
     #     config.get_value('default','foo')
     #       #=> "bar"
     #
-    def get_value: (String section, String key) -> String?
+    def get_value: (string section, string key) -> String?
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_config.c
@@ -3402,7 +3402,7 @@ module OpenSSL
     #     digest << 'Second input' # equivalent to digest.update('Second input')
     #     result = digest.digest
     #
-    def update: (String data) -> self
+    def update: (string data) -> self
 
     private
 
@@ -3431,7 +3431,7 @@ module OpenSSL
     #     digest = OpenSSL::Digest.new('sha256')
     #     digest.update('digestdata')
     #
-    def initialize: (String name, ?String data) -> void
+    def initialize: (string name, ?string data) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_digest.c
@@ -3550,7 +3550,7 @@ module OpenSSL
     #
     # See OpenSSL::Engine.engines for the currently loaded engines.
     #
-    def self.by_id: (String name) -> instance
+    def self.by_id: (string name) -> instance
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3579,7 +3579,7 @@ module OpenSSL
     # loaded. Otherwise, the given *name*, as a String,  is loaded if available to
     # your runtime, and returns true. If *name* is not found, then nil is returned.
     #
-    def self.load: (?String name) -> (true | nil)
+    def self.load: (?string name) -> (true | nil)
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3595,7 +3595,7 @@ module OpenSSL
     #     e.cipher("RC4")
     #      => #<OpenSSL::Cipher:0x007fc5cacc3048>
     #
-    def cipher: (String cipher) -> Cipher
+    def cipher: (string cipher) -> Cipher
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3613,7 +3613,7 @@ module OpenSSL
     #
     # Raises an EngineError if the command fails.
     #
-    def ctrl_cmd: (String cmd, ?String value) -> self
+    def ctrl_cmd: (string cmd, ?string value) -> self
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3630,7 +3630,7 @@ module OpenSSL
     #     e.digest("zomg")
     #       #=> OpenSSL::Engine::EngineError: no such digest `zomg'
     #
-    def digest: (String digest) -> Digest
+    def digest: (string digest) -> Digest
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3671,7 +3671,7 @@ module OpenSSL
     #
     # An EngineError is raised of the OpenSSL::PKey is unavailable.
     #
-    def load_private_key: (?String id, ?String data) -> PKey::PKey
+    def load_private_key: (?string id, ?string data) -> PKey::PKey
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3681,7 +3681,7 @@ module OpenSSL
     #
     # An EngineError is raised of the OpenSSL::PKey is unavailable.
     #
-    def load_public_key: (?String id, ?String data) -> PKey::PKey
+    def load_public_key: (?string id, ?string data) -> PKey::PKey
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_engine.c
@@ -3716,7 +3716,7 @@ module OpenSSL
     #
     # See also <openssl/engine.h>
     #
-    def set_default: (Integer flag) -> bool
+    def set_default: (int flag) -> bool
 
     METHOD_ALL: Integer
 
@@ -3950,7 +3950,7 @@ module OpenSSL
     #     instance.update(second_chunk)
     #     #=> de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9
     #
-    def update: (String data) -> self
+    def update: (string data) -> self
 
     private
 
@@ -3980,7 +3980,7 @@ module OpenSSL
     #     instance == other_instance
     #     #=> true
     #
-    def initialize: (String key, String | Digest digest) -> void
+    def initialize: (string key, string | Digest digest) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_hmac.c
@@ -4100,7 +4100,7 @@ module OpenSSL
     #     p OpenSSL::KDF.hkdf(ikm, salt: salt, info: info, length: 42, hash: "SHA256").unpack1("H*")
     #     # => "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
     #
-    def self.hkdf: (String ikm, salt: String, info: String, length: Integer, hash: String) -> String
+    def self.hkdf: (string ikm, salt: string, info: string, length: int, hash: string) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_kdf.c
@@ -4139,7 +4139,7 @@ module OpenSSL
     # :   The hash algorithm used with HMAC for the PRF. May be a String
     #     representing the algorithm name, or an instance of OpenSSL::Digest.
     #
-    def self.pbkdf2_hmac: (String pass, salt: String, iterations: Integer, length: Integer, hash: String | Digest) -> String
+    def self.pbkdf2_hmac: (string pass, salt: string, iterations: int, length: int, hash: string | Digest) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_kdf.c
@@ -4188,7 +4188,7 @@ module OpenSSL
     #     dk = OpenSSL::KDF.scrypt(pass, salt: salt, N: 2**14, r: 8, p: 1, length: 32)
     #     p dk #=> "\xDA\xE4\xE2...\x7F\xA1\x01T"
     #
-    def self.scrypt: (String pass, salt: String, N: Integer, r: Integer, p: Integer, length: Integer) -> String
+    def self.scrypt: (string pass, salt: string, N: int, r: int, p: int, length: int) -> String
 
     private
 
@@ -4293,7 +4293,7 @@ module OpenSSL
       # Sets the challenge to be associated with the SPKI. May be used by the server,
       # e.g. to prevent replay.
       #
-      def challenge=: (String) -> String
+      def challenge=: (string) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ns_spki.c
@@ -4380,7 +4380,7 @@ module OpenSSL
       # ### Parameters
       # *   *request* - optional raw request, either in PEM or DER format.
       #
-      def initialize: (?String request) -> void
+      def initialize: (?string request) -> void
     end
 
     # <!-- rdoc-file=ext/openssl/ossl_ns_spki.c -->
@@ -4669,7 +4669,7 @@ module OpenSSL
       # Adds *nonce* to this response.  If no nonce was provided a random nonce will
       # be added.
       #
-      def add_nonce: (?String nonce) -> self
+      def add_nonce: (?string nonce) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -4698,7 +4698,7 @@ module OpenSSL
       # specified in either of Integer or Time object. If they are Integer, it is
       # treated as the relative seconds from the current time.
       #
-      def add_status: (CertificateId certificate_id, ocsp_status status, Integer? reason, Integer? revocation_time, ?Integer | Time this_update, ?Integer | Time next_update, ?Array[X509::Extension] extensions) -> self
+      def add_status: (CertificateId certificate_id, ocsp_status status, int? reason, Integer | Time | nil revocation_time, ?Integer | Time this_update, ?Integer | Time next_update, ?Array[X509::Extension] extensions) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -4743,7 +4743,7 @@ module OpenSSL
       # OpenSSL::OCSP::RESPID_KEY
       # :   use signer's public key hash as responderID
       #
-      def sign: (X509::Certificate cert, PKey::PKey key, ?Array[X509::Certificate] certs, ?Integer flags, ?Digest digest) -> self
+      def sign: (X509::Certificate cert, PKey::PKey key, ?Array[X509::Certificate] certs, ?int flags, ?Digest digest) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -4774,7 +4774,7 @@ module OpenSSL
       # Verifies the signature of the response using the given *certificates* and
       # *store*. This works in the similar way as OpenSSL::OCSP::Request#verify.
       #
-      def verify: (Array[X509::Certificate] certs, X509::Store store, ?Integer flags) -> bool
+      def verify: (Array[X509::Certificate] certs, X509::Store store, ?int flags) -> bool
 
       private
 
@@ -4785,7 +4785,7 @@ module OpenSSL
       # Creates a new BasicResponse. If *der_string* is given, decodes *der_string* as
       # DER.
       #
-      def initialize: (?String der) -> void
+      def initialize: (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -4878,7 +4878,7 @@ module OpenSSL
       # certificate ID or generates certificate ID from the object that responds to
       # the to_der method.
       #
-      def initialize: (String | ASN1::_ToDer der) -> void
+      def initialize: (string | ASN1::_ToDer der) -> void
                     | (X509::Certificate subject, X509::Certificate issuer, ?Digest digest) -> void
 
       # <!--
@@ -4919,7 +4919,7 @@ module OpenSSL
       # The nonce is used to prevent replay attacks but some servers do not support
       # it.
       #
-      def add_nonce: (?String nonce) -> self
+      def add_nonce: (?string nonce) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -4975,7 +4975,7 @@ module OpenSSL
       # OpenSSL::OCSP::NOCERTS
       # :   Don't include any certificates in the request. *certs* will be ignored.
       #
-      def sign: (X509::Certificate cert, PKey::PKey key, ?Array[X509::Certificate] certs, ?Integer flags, ?Digest digest) -> self
+      def sign: (X509::Certificate cert, PKey::PKey key, ?Array[X509::Certificate] certs, ?int flags, ?Digest digest) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5005,7 +5005,7 @@ module OpenSSL
       # Note that `false` is returned if the request does not have a signature. Use
       # #signed? to check whether the request is signed or not.
       #
-      def verify: (Array[X509::Certificate] certs, X509::Store store, ?Integer flags) -> bool
+      def verify: (Array[X509::Certificate] certs, X509::Store store, ?int flags) -> bool
 
       private
 
@@ -5017,7 +5017,7 @@ module OpenSSL
       # Creates a new OpenSSL::OCSP::Request.  The request may be created empty or
       # from a *request_der* string.
       #
-      def initialize: (?String der) -> void
+      def initialize: (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5038,7 +5038,7 @@ module OpenSSL
       # -->
       # Creates an OpenSSL::OCSP::Response from *status* and *basic_response*.
       #
-      def self.create: (Integer status, ?BasicResponse response) -> instance
+      def self.create: (int status, ?BasicResponse response) -> instance
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5082,7 +5082,7 @@ module OpenSSL
       # Creates a new OpenSSL::OCSP::Response.  The response may be created empty or
       # from a *response_der* string.
       #
-      def initialize: (?String der) -> void
+      def initialize: (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5137,7 +5137,7 @@ module OpenSSL
       # response to be considered valid. The *maxsec* parameter can be used to limit
       # the age of responses.
       #
-      def check_validity: (?Integer nsec, ?Integer maxsec) -> bool
+      def check_validity: (?int nsec, ?int maxsec) -> bool
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5251,7 +5251,7 @@ module OpenSSL
     #
     # See the OpenSSL documentation for PKCS12_create().
     #
-    def self.create: (String pass, String name, PKey::PKey key, X509::Certificate cert, ?Array[X509::Certificate]? ca, ?String? key_pbe, ?String? cert_pbe, ?Integer? key_iter, ?Integer? mac_iter, ?Integer? keytype) -> instance
+    def self.create: (string pass, string name, PKey::PKey key, X509::Certificate cert, ?Array[X509::Certificate]? ca, ?string? key_pbe, ?string? cert_pbe, ?int? key_iter, ?int? mac_iter, ?int? keytype) -> instance
 
     def ca_certs: () -> Array[X509::Certificate]?
 
@@ -5293,7 +5293,7 @@ module OpenSSL
     # *   *str* - Must be a DER encoded PKCS12 string.
     # *   *pass* - string
     #
-    def initialize: (?String der, ?String pass) -> void
+    def initialize: (?string der, ?string pass) -> void
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkcs12.c
@@ -5349,7 +5349,7 @@ module OpenSSL
     #
     # See also the man page PKCS7_encrypt(3).
     #
-    def self.encrypt: (X509::Certificate certs, String data, ?Cipher cipher, ?Integer flags) -> instance
+    def self.encrypt: (X509::Certificate certs, string data, ?Cipher cipher, ?int flags) -> instance
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkcs7.c
@@ -5363,14 +5363,14 @@ module OpenSSL
     #   - PKCS7.sign(cert, key, data, [, certs [, flags]]) => pkcs7
     # -->
     #
-    def self.sign: (X509::Certificate certs, PKey::PKey key, String data, ?OpenSSL::Cipher cipher, ?Integer flags) -> instance
+    def self.sign: (X509::Certificate certs, PKey::PKey key, string data, ?OpenSSL::Cipher cipher, ?int flags) -> instance
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkcs7.c
     #   - PKCS7.write_smime(pkcs7 [, data [, flags]]) => string
     # -->
     #
-    def self.write_smime: (instance pkcs7, ?String data, ?Integer flags) -> String
+    def self.write_smime: (instance pkcs7, ?string data, ?int flags) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkcs7.c
@@ -5751,7 +5751,7 @@ module OpenSSL
     # -->
     # See the OpenSSL documentation for EVP_PKEY_new_raw_private_key()
     #
-    def self?.new_raw_private_key: (String algo, String string) -> PKey
+    def self?.new_raw_private_key: (string algo, string string) -> PKey
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -5759,7 +5759,7 @@ module OpenSSL
     # -->
     # See the OpenSSL documentation for EVP_PKEY_new_raw_public_key()
     #
-    def self?.new_raw_public_key: (String algo, String string) -> PKey
+    def self?.new_raw_public_key: (string algo, string string) -> PKey
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -6915,7 +6915,7 @@ module OpenSSL
         #
         # See the OpenSSL documentation for EC_GROUP_set_asn1_flag().
         #
-        def asn1_flag=: (Integer) -> Integer
+        def asn1_flag=: (int) -> void
 
         # <!--
         #   rdoc-file=ext/openssl/ossl_pkey_ec.c
@@ -7024,7 +7024,7 @@ module OpenSSL
         # -->
         # See the OpenSSL documentation for EC_GROUP_set_seed()
         #
-        def seed=: (String seed) -> String
+        def seed=: (string seed) -> String
 
         # <!--
         #   rdoc-file=ext/openssl/ossl_pkey_ec.c
@@ -7076,7 +7076,7 @@ module OpenSSL
         # parameters.
         #
         def initialize: (self group) -> void
-                      | (String pem_or_der_encoded) -> void
+                      | (string pem_or_der_encoded) -> void
                       | (ec_method ec_method) -> void
                       | (:GFp | :GF2m ec_method, Integer bignum_p, Integer bignum_a, Integer bignum_b) -> void
 
@@ -7276,7 +7276,7 @@ module OpenSSL
       #
       # Added in version 3.0. See also the man page EVP_PKEY_decrypt(3).
       #
-      def decrypt: (String data, ?Hash[String | Symbol, untyped] options) -> String
+      def decrypt: (string data, ?Hash[String | Symbol, untyped] options) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7312,7 +7312,7 @@ module OpenSSL
       #     decrypted = pkey.decrypt(data, rsa_padding_mode: "oaep")
       #     p decrypted #=> "secret data"
       #
-      def encrypt: (String data, ?Hash[String | Symbol, untyped] options) -> String
+      def encrypt: (string data, ?Hash[String | Symbol, untyped] options) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7440,7 +7440,7 @@ module OpenSSL
       #     pub_key = OpenSSL::PKey.read(pkey.public_to_der)
       #     puts pub_key.verify("SHA256", signature, data, signopts) # => true
       #
-      def sign: (Digest | String | nil digest, String data, ?Hash[String | Symbol, untyped] options) -> String
+      def sign: (Digest | string | nil digest, string data, ?Hash[String | Symbol, untyped] options) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7478,7 +7478,7 @@ module OpenSSL
       #     pub_key = OpenSSL::PKey.read(pkey.public_to_der)
       #     puts pub_key.verify_raw("SHA256", signature, hash, signopts) # => true
       #
-      def sign_raw: (Digest | String | nil digest, String data, ?Hash[String | Symbol, untyped] options) -> String
+      def sign_raw: (Digest | string | nil digest, string data, ?Hash[String | Symbol, untyped] options) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7519,7 +7519,7 @@ module OpenSSL
       # `options`
       # :   See #sign. `options` parameter was added in version 3.0.
       #
-      def verify: (Digest | String | nil digest, String signature, String data, ?Hash[String | Symbol, untyped] options) -> bool
+      def verify: (Digest | string | nil digest, string signature, string data, ?Hash[String | Symbol, untyped] options) -> bool
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7538,7 +7538,7 @@ module OpenSSL
       # `signature`
       # :   A String containing the signature to be verified.
       #
-      def verify_raw: (Digest | String | nil digest, String signature, String data, ?Hash[String | Symbol, untyped] options) -> bool
+      def verify_raw: (Digest | string | nil digest, string signature, string data, ?Hash[String | Symbol, untyped] options) -> bool
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7552,7 +7552,7 @@ module OpenSSL
       # `signature`
       # :   A String containing the signature to be verified.
       #
-      def verify_recover: (Digest | String | nil digest, String signature, ?Hash[String | Symbol, untyped] options) -> String
+      def verify_recover: (Digest | string | nil digest, string signature, ?Hash[String | Symbol, untyped] options) -> String
 
       private
 
@@ -7850,7 +7850,7 @@ module OpenSSL
       #     puts pub_key.verify_pss("SHA256", signature, data,
       #                             salt_length: :auto, mgf1_hash: "SHA256") # => true
       #
-      def sign_pss: (String digest, String data, salt_length: :digest | :max | Integer, mgf1_hash: String) -> String
+      def sign_pss: (string digest, string data, salt_length: :digest | :max | int, mgf1_hash: string) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey_rsa.c
@@ -8013,7 +8013,7 @@ module OpenSSL
       # *mgf1_hash*
       # :   The hash algorithm used in MGF1.
       #
-      def verify_pss: (String digest, String signature, String data, salt_length: :auto | :digest | Integer, mgf1_hash: String) -> bool
+      def verify_pss: (string digest, string signature, string data, salt_length: :auto | :digest | int, mgf1_hash: string) -> bool
 
       private
 
@@ -8090,7 +8090,7 @@ module OpenSSL
     # -->
     # This method loads and initializes a provider
     #
-    def self.load: (String name) -> Provider
+    def self.load: (string name) -> Provider
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_provider.c
@@ -8144,7 +8144,7 @@ module OpenSSL
     # -->
     # Reads bytes from *filename* and adds them to the PRNG.
     #
-    def self.load_random_file: (String filename) -> true
+    def self.load_random_file: (string filename) -> true
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_rand.c
@@ -8167,7 +8167,7 @@ module OpenSSL
     #     OpenSSL::Random.add(ary.join, 0.0)
     #     OpenSSL::Random.seed(ary.join)
     #
-    def self.random_add: (String str, Numeric entropy) -> self
+    def self.random_add: (string str, Numeric entropy) -> self
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_rand.c
@@ -8181,7 +8181,7 @@ module OpenSSL
     #     OpenSSL::Random.random_bytes(12)
     #     #=> "..."
     #
-    def self.random_bytes: (Integer length) -> String
+    def self.random_bytes: (int length) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_rand.c
@@ -8189,7 +8189,7 @@ module OpenSSL
     # -->
     # ::seed is equivalent to ::add where *entropy* is length of *str*.
     #
-    def self.seed: (String seed) -> String
+    def self.seed: (string seed) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_rand.c
@@ -8207,7 +8207,7 @@ module OpenSSL
     # can be used to initialize the PRNG by calling ::load_random_file in a later
     # session.
     #
-    def self.write_random_file: (String filename) -> true
+    def self.write_random_file: (string filename) -> true
 
     class RandomError < OpenSSL::OpenSSLError
     end
@@ -8604,7 +8604,7 @@ module OpenSSL
       #
       def ciphers=: (Array[[ String, String, Integer, Integer ]] ciphers) -> void
                   | (Array[String] ciphers) -> void
-                  | (String colon_sep_ciphers) -> void
+                  | (string colon_sep_ciphers) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -8613,7 +8613,7 @@ module OpenSSL
       # -->
       # Sets the list of available TLS 1.3 cipher suites for this context.
       #
-      def ciphersuites=: (String | Array[String] ciphersuites) -> (String | Array[String])
+      def ciphersuites=: (string | Array[String] ciphersuites) -> (String | Array[String])
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # A certificate or Array of certificates that will be sent to the client.
@@ -8657,7 +8657,7 @@ module OpenSSL
       #
       # See also #sigalgs= for the server authentication equivalent.
       #
-      def client_sigalgs=: (String sigalgs) -> String
+      def client_sigalgs=: (string sigalgs) -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Sets the list of supported groups for key agreement for this context.
@@ -8761,7 +8761,7 @@ module OpenSSL
       #     p cli.tmp_key.group.curve_name
       #     # => "prime256v1" (is an alias for NIST P-256)
       #
-      def groups=: (String groups_list) -> String
+      def groups=: (string groups_list) -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Context private key
@@ -8942,7 +8942,7 @@ module OpenSSL
       #
       # See also man page SSL_CTX_set_options(3).
       #
-      def options=: (Integer ssl_options) -> Integer
+      def options=: (int ssl_options) -> Integer
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # A callback invoked whenever a new handshake is initiated on an established
@@ -9013,7 +9013,7 @@ module OpenSSL
       #
       # See the manpage of SSL_CTX_set_security_level(3) for details.
       #
-      def security_level=: (Integer sec_level) -> Integer
+      def security_level=: (int sec_level) -> void
 
       # <!-- rdoc-file=ext/openssl/lib/openssl/ssl.rb -->
       # A callback invoked during the server-side handshake when the client sends the
@@ -9109,7 +9109,7 @@ module OpenSSL
       # SESSION_CACHE_* constants to set.  See SSL_CTX_set_session_cache_mode(3) for
       # details.
       #
-      def session_cache_mode=: (Integer) -> Integer
+      def session_cache_mode=: (int) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -9127,7 +9127,7 @@ module OpenSSL
       # Sets the session cache size.  Returns the previously valid session cache size.
       #  Zero is used to represent an unlimited session cache size.
       #
-      def session_cache_size=: (Integer) -> Integer
+      def session_cache_size=: (int) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -9288,7 +9288,7 @@ module OpenSSL
       #
       # See also #client_sigalgs= for the client authentication equivalent.
       #
-      def sigalgs=: (String sigalgs) -> String
+      def sigalgs=: (string sigalgs) -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Maximum session lifetime in seconds.
@@ -9829,7 +9829,7 @@ module OpenSSL
       # -->
       # Enables use of shared session key material in accordance with RFC 5705.
       #
-      def export_keying_material: (String label, int length, ?String? context) -> String
+      def export_keying_material: (string label, int length, ?string? context) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -9857,7 +9857,7 @@ module OpenSSL
       # Sets the server hostname used for SNI. This needs to be set before
       # SSLSocket#connect.
       #
-      def hostname=: (String) -> String
+      def hostname=: (string) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -10190,7 +10190,7 @@ module OpenSSL
       # -->
       # Sets start time of the session. Time resolution is in seconds.
       #
-      def time=: (Time | Integer start_time) -> Time
+      def time=: (Time | int start_time) -> Time
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl_session.c
@@ -10207,7 +10207,7 @@ module OpenSSL
       # -->
       # Sets how long until the session expires in seconds.
       #
-      def timeout=: (Integer timeout) -> Integer
+      def timeout=: (int timeout) -> Integer
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl_session.c
@@ -10607,7 +10607,7 @@ module OpenSSL
       # -->
       # Set the message imprint digest.
       #
-      def message_imprint=: (String) -> String
+      def message_imprint=: (string) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ts.c
@@ -10680,7 +10680,7 @@ module OpenSSL
       # Sets the version number for this Request. This should be `1` for compliant
       # servers.
       #
-      def version=: (Integer) -> Integer
+      def version=: (int) -> void
 
       private
 
@@ -11263,7 +11263,7 @@ module OpenSSL
       #   - attr.oid = string => string
       # -->
       #
-      def oid=: (String) -> String
+      def oid=: (string) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509attr.c
@@ -11293,8 +11293,8 @@ module OpenSSL
       #   - Attribute.new(oid [, value]) => attr
       # -->
       #
-      def initialize: (String der) -> void
-                    | (String oid, ASN1::ASN1Data value) -> void
+      def initialize: (string der) -> void
+                    | (string oid, ASN1::ASN1Data value) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509attr.c
@@ -11467,7 +11467,7 @@ module OpenSSL
       #   - version=(p1)
       # -->
       #
-      def version=: (Integer) -> Integer
+      def version=: (int) -> void
 
       private
 
@@ -11476,7 +11476,7 @@ module OpenSSL
       #   - new(p1 = v1)
       # -->
       #
-      def initialize: (?String der) -> void
+      def initialize: (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509crl.c
@@ -11813,7 +11813,7 @@ module OpenSSL
       #   - cert.version = integer => integer
       # -->
       #
-      def version=: (Integer) -> Integer
+      def version=: (int) -> void
 
       private
 
@@ -11871,7 +11871,7 @@ module OpenSSL
       #   - oid=(p1)
       # -->
       #
-      def oid=: (String oid) -> String
+      def oid=: (string oid) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/x509.rb
@@ -11913,7 +11913,7 @@ module OpenSSL
       #   - value=(p1)
       # -->
       #
-      def value=: (String | ASN1::_ToDer data) -> String
+      def value=: (string | ASN1::_ToDer data) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509ext.c
@@ -11936,8 +11936,8 @@ module OpenSSL
       # *value*.  The *oid* may be either an OID or an extension name.  If *critical*
       # is `true` the extension is marked critical.
       #
-      def initialize: (String der) -> void
-                    | (String oid, String value, ?boolish critical) -> void
+      def initialize: (string der) -> void
+                    | (string oid, string value, ?boolish critical) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509ext.c
@@ -12052,7 +12052,7 @@ module OpenSSL
       # -->
       # Creates a new X509::Extension with passed values. See also x509v3_config(5).
       #
-      def create_ext: (String oid, String value, ?boolish critical) -> Extension
+      def create_ext: (string oid, string value, ?boolish critical) -> Extension
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/x509.rb
@@ -12227,7 +12227,7 @@ module OpenSSL
       # *loc* defaults to -1 and *set* defaults to 0. This appends a single-valued RDN
       # to the end.
       #
-      def add_entry: (String oid, String value, ?loc: Integer, ?set: Integer) -> self
+      def add_entry: (string oid, string value, ?loc: int, ?set: int) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509name.c
@@ -12346,7 +12346,7 @@ module OpenSSL
       #
       def initialize: (distinguished_name name, template template) -> void
                     | (Array[distinguished_name] names) -> void
-                    | (?String der) -> void
+                    | (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509name.c
@@ -12581,7 +12581,7 @@ module OpenSSL
       #   - version=(p1)
       # -->
       #
-      def version=: (Integer version) -> Integer
+      def version=: (int version) -> void
 
       private
 
@@ -12590,7 +12590,7 @@ module OpenSSL
       #   - new(p1 = v1)
       # -->
       #
-      def initialize: (?String der) -> void
+      def initialize: (?string der) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509req.c
@@ -12748,7 +12748,7 @@ module OpenSSL
       #
       # See also the man page X509_LOOKUP_file(3).
       #
-      def add_file: (String file) -> self
+      def add_file: (string file) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -12758,7 +12758,7 @@ module OpenSSL
       #
       # See also the man page X509_LOOKUP_hash_dir(3).
       #
-      def add_path: (String path) -> self
+      def add_path: (string path) -> self
 
       # <!-- rdoc-file=ext/openssl/ossl_x509store.c -->
       # The certificate chain constructed by the last call of #verify.
@@ -12825,7 +12825,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_purpose(3).
       #
-      def purpose=: (Integer purpose) -> Integer
+      def purpose=: (int purpose) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -12868,7 +12868,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_trust(3).
       #
-      def trust=: (Integer trust) -> Integer
+      def trust=: (int trust) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -12988,7 +12988,7 @@ module OpenSSL
       #
       # See also the man page X509_STORE_CTX_set_error(3).
       #
-      def error=: (Integer error) -> Integer
+      def error=: (int error) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -13035,7 +13035,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_purpose(3).
       #
-      def purpose=: (Integer purpose) -> Integer
+      def purpose=: (int purpose) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
@@ -13056,7 +13056,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_set_trust(3).
       #
-      def trust=: (Integer trust) -> Integer
+      def trust=: (int trust) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_x509store.c
