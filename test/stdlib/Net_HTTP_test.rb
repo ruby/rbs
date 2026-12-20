@@ -388,6 +388,36 @@ class NetInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_query
+    omit "Net::HTTP#query is not available" unless Net::HTTP.method_defined?(:query)
+
+    with_server("localhost") do |uri|
+      assert_send_type "(String, String) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus"
+      assert_send_type "(String, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus", { "Accept" => "application/json" }
+      assert_send_type "(String, String) { (String) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus" do |string| string end
+      assert_send_type "(String, String, Hash[String, String]) { (String) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus", { "Accept" => "application/json" } do |string| string end
+    end
+  end
+
+  def test_request_query
+    omit "Net::HTTP#request_query is not available" unless Net::HTTP.method_defined?(:request_query)
+
+    with_server("localhost") do |uri|
+      assert_send_type "(String, String) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus"
+      assert_send_type "(String, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" }
+      assert_send_type "(String, String) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus" do |response| response end
+      assert_send_type "(String, String, Hash[String, String]) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" } do |response| response end
+    end
+  end
+
   def test_request
     with_server("localhost") do |uri|
       assert_send_type "(String, String) -> Net::HTTPResponse",
@@ -551,6 +581,31 @@ class TestHTTPRequest < Test::Unit::TestCase
   end
 end
 
+class NetHTTPQuerySingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "net-http", "uri"
+  testing "singleton(::Net::HTTP::Query)"
+
+  def setup
+    super
+    omit "Net::HTTP::Query is not available" unless defined?(Net::HTTP::Query)
+  end
+
+  def test_constants
+    assert_const_type "String", "Net::HTTP::Query::METHOD"
+    assert_const_type "bool", "Net::HTTP::Query::REQUEST_HAS_BODY"
+    assert_const_type "bool", "Net::HTTP::Query::RESPONSE_HAS_BODY"
+  end
+
+  def test_new
+    assert_send_type "(URI::Generic) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, URI("http://example.com/posts")
+    assert_send_type "(String, Hash[String, String]) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, "/posts", { "Content-Type" => "application/json" }
+  end
+end
+
 class TestSingletonNetHTTPResponse < Test::Unit::TestCase
   include TestHelper
 
@@ -560,6 +615,18 @@ class TestSingletonNetHTTPResponse < Test::Unit::TestCase
   def test_body_permitted_?
     assert_send_type "() -> bool",
                      Net::HTTPSuccess, :body_permitted?
+  end
+
+  def test_max_informational_responses
+    omit "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES is not available" unless defined?(Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES"
+  end
+
+  def test_max_response_header_length
+    omit "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH is not available" unless defined?(Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH"
   end
 end
 
