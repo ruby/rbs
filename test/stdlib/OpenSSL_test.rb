@@ -681,6 +681,8 @@ class OpenSSLDigestTest < Test::Unit::TestCase
 
     assert_send_type "(Integer) -> String",
       OpenSSL::Digest.new("SHAKE256"), :squeeze, 32
+    assert_send_type "(ToInt) -> String",
+      OpenSSL::Digest.new("SHAKE256"), :squeeze, ToInt.new(32)
   end
 
   def test_update
@@ -877,18 +879,24 @@ class OpenSSLHPKEContextSenderTest < Test::Unit::TestCase
   def test_encap
     assert_send_type "(String, String) -> String",
       sender, :encap, pkey.raw_public_key, "info"
+    assert_send_type "(ToStr, ToStr) -> String",
+      OpenSSL::HPKE::Context::Sender.new(suite), :encap, ToStr.new(pkey.raw_public_key), ToStr.new("info")
   end
 
   def test_export
     establish
     assert_send_type "(Integer, String) -> String",
       sender, :export, 32, "label"
+    assert_send_type "(ToInt, ToStr) -> String",
+      sender, :export, ToInt.new(32), ToStr.new("label")
   end
 
   def test_seal
     establish
     assert_send_type "(String, String) -> String",
       sender, :seal, "aad", "plaintext"
+    assert_send_type "(ToStr, ToStr) -> String",
+      sender, :seal, ToStr.new("aad"), ToStr.new("plaintext")
   end
 end
 
@@ -902,12 +910,16 @@ class OpenSSLHPKEContextReceiverTest < Test::Unit::TestCase
     enc = sender.encap(pkey.raw_public_key, "info")
     assert_send_type "(String, OpenSSL::PKey::PKey, String) -> true",
       receiver, :decap, enc, pkey, "info"
+    assert_send_type "(ToStr, OpenSSL::PKey::PKey, ToStr) -> true",
+      OpenSSL::HPKE::Context::Receiver.new(suite), :decap, ToStr.new(enc), pkey, ToStr.new("info")
   end
 
   def test_export
     establish
     assert_send_type "(Integer, String) -> String",
       receiver, :export, 32, "label"
+    assert_send_type "(ToInt, ToStr) -> String",
+      receiver, :export, ToInt.new(32), ToStr.new("label")
   end
 
   def test_open
@@ -915,6 +927,8 @@ class OpenSSLHPKEContextReceiverTest < Test::Unit::TestCase
     ciphertext = sender.seal("aad", "plaintext")
     assert_send_type "(String, String) -> String",
       receiver, :open, "aad", ciphertext
+    assert_send_type "(ToStr, ToStr) -> String",
+      receiver, :open, ToStr.new("aad"), ToStr.new(sender.seal("aad", "plaintext"))
   end
 end
 
@@ -1074,6 +1088,8 @@ class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
     ciphertext, _ = key.encapsulate
     assert_send_type "(String) -> String",
       key, :decapsulate, ciphertext
+    assert_send_type "(ToStr) -> String",
+      key, :decapsulate, ToStr.new(ciphertext)
   end
 
   def test_decrypt
@@ -1112,6 +1128,8 @@ class OpenSSLPKeyPKeyTest < Test::Unit::TestCase
 
     assert_send_type "(String) -> OpenSSL::BN",
       OpenSSL::PKey::RSA.new(2048), :get_param, "n"
+    assert_send_type "(ToStr) -> OpenSSL::BN",
+      OpenSSL::PKey::RSA.new(2048), :get_param, ToStr.new("n")
     assert_send_type "(String) -> String",
       OpenSSL::PKey.generate_key("EC", ec_paramgen_curve: "prime256v1"), :get_param, "group"
   end
@@ -1667,6 +1685,8 @@ class OpenSSLSSLSSLContextTest < Test::Unit::TestCase
 
     assert_send_type "(String) -> String",
       OpenSSL::SSL::SSLContext.dtls, :srtp_profiles=, "SRTP_AEAD_AES_128_GCM:SRTP_AES128_CM_SHA1_80"
+    assert_send_type "(ToStr) -> String",
+      OpenSSL::SSL::SSLContext.dtls, :srtp_profiles=, ToStr.new("SRTP_AEAD_AES_128_GCM:SRTP_AES128_CM_SHA1_80")
   end
 
   def test_tmp_dh=
@@ -2341,6 +2361,8 @@ class OpenSSLX509StoreTest < Test::Unit::TestCase
       OpenSSL::X509::Store.new, :clear_flags, nil
     assert_send_type "(Integer) -> nil",
       OpenSSL::X509::Store.new, :clear_flags, OpenSSL::X509::V_FLAG_CRL_CHECK
+    assert_send_type "(ToInt) -> nil",
+      OpenSSL::X509::Store.new, :clear_flags, ToInt.new(OpenSSL::X509::V_FLAG_CRL_CHECK)
   end
 
   def test_flags
@@ -2365,6 +2387,8 @@ class OpenSSLX509StoreContextTest < Test::Unit::TestCase
       store_context, :clear_flags, nil
     assert_send_type "(Integer) -> nil",
       store_context, :clear_flags, OpenSSL::X509::V_FLAG_CRL_CHECK
+    assert_send_type "(ToInt) -> nil",
+      store_context, :clear_flags, ToInt.new(OpenSSL::X509::V_FLAG_CRL_CHECK)
   end
 
   def test_flags

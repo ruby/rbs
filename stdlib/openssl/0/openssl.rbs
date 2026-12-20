@@ -3417,7 +3417,7 @@ module OpenSSL
     # See also the man page EVP_DigestSqueeze(3). This method is compatible with
     # OpenSSL 3.3 or later.
     #
-    def squeeze: (Integer length) -> String
+    def squeeze: (int length) -> String
 
     # <!--
     #   rdoc-file=ext/openssl/ossl_digest.c
@@ -4090,7 +4090,7 @@ module OpenSSL
       # been established: the sender via Sender#encap and the receiver via
       # Receiver#decap. Different `label` values yield independent secrets.
       #
-      def export: (Integer secretlen, String label) -> String
+      def export: (int secretlen, string label) -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_hpke.c -->
       # The recipient's side of an HPKE context. Decapsulates the sender's key with
@@ -4108,7 +4108,7 @@ module OpenSSL
         # operations. The `info` must be identical to the one given to Sender#encap.
         # Returns `true` on success.
         #
-        def decap: (String enc, PKey::PKey priv, String info) -> true
+        def decap: (string enc, PKey::PKey priv, string info) -> true
 
         # <!--
         #   rdoc-file=ext/openssl/ossl_hpke.c
@@ -4119,7 +4119,7 @@ module OpenSSL
         # into, the ciphertext, and must be identical to the `aad` supplied to
         # Sender#seal, otherwise opening fails.
         #
-        def open: (String aad, String ciphertext) -> String
+        def open: (string aad, string ciphertext) -> String
 
         private
 
@@ -4148,7 +4148,7 @@ module OpenSSL
         # Returns the encapsulated key as a String, which is to be passed to the
         # receiver of the following messages.
         #
-        def encap: (String pub, String info) -> String
+        def encap: (string pub, string info) -> String
 
         # <!--
         #   rdoc-file=ext/openssl/ossl_hpke.c
@@ -4158,7 +4158,7 @@ module OpenSSL
         # data authenticated with, but not encrypted into, the ciphertext, and must be
         # supplied identically to Receiver#open.
         #
-        def seal: (String aad, String plaintext) -> String
+        def seal: (string aad, string plaintext) -> String
 
         private
 
@@ -7479,7 +7479,7 @@ module OpenSSL
       #
       # See also the man page EVP_PKEY_decapsulate(3).
       #
-      def decapsulate: (String ciphertext) -> String
+      def decapsulate: (string ciphertext) -> String
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -7551,7 +7551,7 @@ module OpenSSL
       #
       # See the man page EVP_PKEY_get_params(3) for details.
       #
-      def get_param: (String key) -> (String | BN)
+      def get_param: (string key) -> (String | BN)
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_pkey.c
@@ -9682,7 +9682,7 @@ module OpenSSL
       #     ctx = OpenSSL::SSL::SSLContext.dtls
       #     ctx.srtp_profiles = "SRTP_AEAD_AES_128_GCM:SRTP_AES128_CM_SHA1_80"
       #
-      def srtp_profiles=: (String profiles) -> String
+      def srtp_profiles=: (string profiles) -> String
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # Maximum session lifetime in seconds.
@@ -13226,7 +13226,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_clear_flags(3).
       #
-      def clear_flags: (?Integer? flags) -> nil
+      def clear_flags: (?int? flags) -> nil
 
       # <!-- rdoc-file=ext/openssl/ossl_x509store.c -->
       # The error code set by the last call of #verify.
@@ -13419,7 +13419,7 @@ module OpenSSL
       #
       # See also the man page X509_VERIFY_PARAM_clear_flags(3).
       #
-      def clear_flags: (?Integer? flags) -> nil
+      def clear_flags: (?int? flags) -> nil
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/x509.rb
