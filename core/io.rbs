@@ -693,7 +693,7 @@ class IO < Object
   #     g.close
   #     f.gets # won't cause Errno::EBADF
   #
-  def autoclose=: (boolish bool) -> boolish
+  def autoclose=: (boolish bool) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -777,7 +777,7 @@ class IO < Object
   # (via system() method for example). If you really needs file descriptor
   # inheritance to child process, use spawn()'s argument such as fd=>fd.
   #
-  def close_on_exec=: (boolish bool) -> nil
+  def close_on_exec=: (boolish bool) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -1307,7 +1307,7 @@ class IO < Object
   # Sets and returns the line number for the stream; see [Line
   # Number](rdoc-ref:IO@Line+Number).
   #
-  def lineno=: [T < _ToInt] (T integer) -> T
+  def lineno=: [T < _ToInt] (T integer) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -1359,7 +1359,7 @@ class IO < Object
   #
   # Related: IO#seek, IO#tell.
   #
-  def pos=: (int new_position) -> Integer
+  def pos=: (int new_position) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -2098,7 +2098,7 @@ class IO < Object
   #
   # Related: IO#fsync.
   #
-  def sync=: (boolish boolean) -> boolish
+  def sync=: (boolish boolean) -> void
 
   # <!--
   #   rdoc-file=io.c

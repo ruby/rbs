@@ -933,7 +933,7 @@ class Hash[unchecked out K, unchecked out V]
   #
   # See [Hash Default](rdoc-ref:Hash@Hash+Default).
   #
-  def default=: (V default) -> V
+  def default=: (V default) -> void
 
   # <!--
   #   rdoc-file=hash.c
@@ -961,9 +961,9 @@ class Hash[unchecked out K, unchecked out V]
   #     h.default_proc = nil
   #     h.default_proc # => nil
   #
-  def default_proc=: (nil) -> nil
-                   | (^(self, _Key key) -> V proc) -> ^(self, _Key) -> V
-                   | (_ToProc proc) -> Proc
+  def default_proc=: (nil) -> void
+                   | (^(self, _Key key) -> V proc) -> void
+                   | (_ToProc proc) -> void
 
   # <!--
   #   rdoc-file=hash.c

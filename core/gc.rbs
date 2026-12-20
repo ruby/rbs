@@ -639,7 +639,7 @@ module GC
   # default GC, a Ractor created by Ractor.new inherits the setting of the Ractor
   # that creates it; the main Ractor starts with measurement enabled.
   #
-  def self.measure_total_time=: [T] (T enable) -> T
+  def self.measure_total_time=: [T] (T enable) -> void
 
   # <!--
   #   rdoc-file=gc.rb
@@ -661,7 +661,7 @@ module GC
   #
   # Enabling compaction will degrade performance on major collections.
   #
-  def self.auto_compact=: [T] (T enable) -> T
+  def self.auto_compact=: [T] (T enable) -> void
 
   # <!--
   #   rdoc-file=gc/default/default.c
@@ -875,8 +875,8 @@ module GC
   # *   `0x02`: no immediate sweep.
   # *   `0x04`: full mark after malloc/calloc/realloc.
   #
-  def self.stress=: (Integer flag) -> Integer
-                  | (bool flag) -> bool
+  def self.stress=: (Integer flag) -> void
+                  | (bool flag) -> void
 
   # <!--
   #   rdoc-file=gc.rb

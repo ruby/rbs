@@ -6,13 +6,13 @@ class IO
     class Mode
       def echo: () -> bool
 
-      def echo=: (bool) -> self
+      def echo=: (bool) -> void
 
       def echo?: () -> bool
 
       def min: () -> Integer?
 
-      def min=: (int? min) -> int?
+      def min=: (int? min) -> void
 
       def raw: (?min: int, ?time: int, ?intr: bool) -> self
 
@@ -20,7 +20,7 @@ class IO
 
       def time: () -> Rational?
 
-      def time=: (Numeric? time) -> Numeric?
+      def time=: (Numeric? time) -> void
     end
   end
 
@@ -139,7 +139,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def console_mode=: (IO::Console::Mode mode) -> IO::Console::Mode
+  def console_mode=: (IO::Console::Mode mode) -> void
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -190,7 +190,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def cursor=: ([ Integer, Integer ]) -> [ Integer, Integer ]
+  def cursor=: ([ Integer, Integer ]) -> void
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -241,7 +241,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def echo=: (bool flag) -> bool
+  def echo=: (bool flag) -> void
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -500,6 +500,6 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def winsize=: ([ Integer, Integer ]) -> [ Integer, Integer ]
-              | ([ Integer, Integer, Integer, Integer ]) -> [ Integer, Integer, Integer, Integer ]
+  def winsize=: ([ Integer, Integer ]) -> void
+              | ([ Integer, Integer, Integer, Integer ]) -> void
 end
