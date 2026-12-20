@@ -5634,6 +5634,17 @@ module Net
     CODE_CLASS_TO_OBJ: Hash[untyped, untyped]
 
     CODE_TO_OBJ: Hash[untyped, untyped]
+
+    # <!-- rdoc-file=lib/net/http/response.rb -->
+    # The maximum number of informational (1xx) responses accepted before the final
+    # response.
+    #
+    MAX_INFORMATIONAL_RESPONSES: Integer
+
+    # <!-- rdoc-file=lib/net/http/response.rb -->
+    # The maximum total size in bytes of the response header.
+    #
+    MAX_RESPONSE_HEADER_LENGTH: Integer
   end
 
   HTTP::STATUS_CODES: Hash[Integer, String]

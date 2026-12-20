@@ -616,6 +616,18 @@ class TestSingletonNetHTTPResponse < Test::Unit::TestCase
     assert_send_type "() -> bool",
                      Net::HTTPSuccess, :body_permitted?
   end
+
+  def test_max_informational_responses
+    omit "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES is not available" unless defined?(Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES"
+  end
+
+  def test_max_response_header_length
+    omit "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH is not available" unless defined?(Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH"
+  end
 end
 
 class TestInstanceNetHTTPResponse < Test::Unit::TestCase
