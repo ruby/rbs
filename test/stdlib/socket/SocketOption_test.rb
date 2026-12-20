@@ -17,6 +17,10 @@ class SocketOptionSingletonTest < Test::Unit::TestCase
       "(::String, ::Integer, ::Integer, ::String) -> ::Socket::Option",
       Socket::Option, :new, "INET", Socket::SOL_SOCKET, Socket::SO_KEEPALIVE, [1].pack("i")
     )
+    assert_send_type(
+      "(::Symbol, ::Symbol, ::Symbol, ToStr) -> ::Socket::Option",
+      Socket::Option, :new, :INET, :SOCKET, :KEEPALIVE, ToStr.new([1].pack("i"))
+    )
   end
 
   def test_bool
@@ -62,6 +66,10 @@ class SocketOptionSingletonTest < Test::Unit::TestCase
     assert_send_type(
       "(::Integer, ::Integer) -> ::Socket::Option",
       Socket::Option, :linger, 1, 10
+    )
+    assert_send_type(
+      "(bool, ToInt) -> ::Socket::Option",
+      Socket::Option, :linger, true, ToInt.new(10)
     )
   end
 end

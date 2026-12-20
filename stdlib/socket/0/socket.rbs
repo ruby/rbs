@@ -169,55 +169,6 @@ class Socket < BasicSocket
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
-  #   - Socket.gethostbyaddr(address_string [, address_family]) => hostent
-  # -->
-  # Use Addrinfo#getnameinfo instead. This method is deprecated for the following
-  # reasons:
-  #
-  # *   Uncommon address representation: 4/16-bytes binary string to represent
-  #     IPv4/IPv6 address.
-  # *   gethostbyaddr() may take a long time and it may block other threads. (GVL
-  #     cannot be released since gethostbyname() is not thread safe.)
-  # *   This method uses gethostbyname() function already removed from POSIX.
-  #
-  # This method obtains the host information for *address*.
-  #
-  #     p Socket.gethostbyaddr([221,186,184,68].pack("CCCC"))
-  #     #=> ["carbon.ruby-lang.org", [], 2, "\xDD\xBA\xB8D"]
-  #
-  #     p Socket.gethostbyaddr([127,0,0,1].pack("CCCC"))
-  #     ["localhost", [], 2, "\x7F\x00\x00\x01"]
-  #     p Socket.gethostbyaddr(([0]*15+[1]).pack("C"*16))
-  #     #=> ["localhost", ["ip6-localhost", "ip6-loopback"], 10,
-  #          "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"]
-  #
-  %a{deprecated: Use Addrinfo#getnameinfo instead}
-  def self.gethostbyaddr: (String ip) -> [ String, Array[String], Integer, String ]
-
-  # <!--
-  #   rdoc-file=ext/socket/socket.c
-  #   - Socket.gethostbyname(hostname) => [official_hostname, alias_hostnames, address_family, *address_list]
-  # -->
-  # Use Addrinfo.getaddrinfo instead. This method is deprecated for the following
-  # reasons:
-  #
-  # *   The 3rd element of the result is the address family of the first address.
-  #     The address families of the rest of the addresses are not returned.
-  # *   Uncommon address representation: 4/16-bytes binary string to represent
-  #     IPv4/IPv6 address.
-  # *   gethostbyname() may take a long time and it may block other threads. (GVL
-  #     cannot be released since gethostbyname() is not thread safe.)
-  # *   This method uses gethostbyname() function already removed from POSIX.
-  #
-  # This method obtains the host information for *hostname*.
-  #
-  #     p Socket.gethostbyname("hal") #=> ["localhost", ["hal"], 2, "\x7F\x00\x00\x01"]
-  #
-  %a{deprecated: Use Addrinfo.getaddrinfo instead}
-  def self.gethostbyname: (String name) -> [ String, Array[String], Integer, String ]
-
-  # <!--
-  #   rdoc-file=ext/socket/socket.c
   #   - Socket.gethostname => hostname
   # -->
   # Returns the hostname.
@@ -501,10 +452,10 @@ class Socket < BasicSocket
   #       puts sock.read
   #     }
   #
-  def self.tcp: (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout) -> instance
-              | (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout) -> instance
-              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout) { (instance) -> T } -> T
-              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout) { (instance) -> T } -> T
+  def self.tcp: (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout, ?fast_fallback: boolish) -> instance
+              | (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout, ?fast_fallback: boolish) -> instance
+              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?resolv_timeout: Time::_Timeout, ?connect_timeout: Time::_Timeout, ?fast_fallback: boolish) { (instance) -> T } -> T
+              | [T] (String host, Integer port, ?String local_host, ?Integer local_port, ?open_timeout: Time::_Timeout, ?fast_fallback: boolish) { (instance) -> T } -> T
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -515,8 +466,8 @@ class Socket < BasicSocket
   # starting from Ruby 3.4 when using TCPSocket.new and Socket.tcp, is enabled or
   # disabled.
   #
-  # If true, it is enabled for TCPSocket.new and Socket.tcp. (Note: Happy Eyeballs
-  # Version 2 is not provided when using TCPSocket.new on Windows.)
+  # If true, it is enabled for TCPSocket.new and Socket.tcp. On Windows, it is
+  # provided starting from Ruby 4.1.
   #
   # If false, Happy Eyeballs Version 2 is disabled.
   #
@@ -534,8 +485,8 @@ class Socket < BasicSocket
   # provided starting from Ruby 3.4 when using TCPSocket.new and Socket.tcp.
   #
   # When set to true, the feature is enabled for both <code>TCPSocket.new</code>
-  # and <code>Socket.tcp</code>. (Note: This feature is not available when using
-  # TCPSocket.new on Windows.)
+  # and <code>Socket.tcp</code>. On Windows, it is available starting from Ruby
+  # 4.1.
   #
   # When set to false, the behavior reverts to that of Ruby 3.3 or earlier.
   #
@@ -908,7 +859,9 @@ class Socket < BasicSocket
   # ### See
   # *   Socket#accept
   #
-  def accept_nonblock: (?exception: boolish) -> ([ Socket, Addrinfo ] | :wait_readable)
+  def accept_nonblock: () -> [ Socket, Addrinfo ]
+                     | (exception: true) -> [ Socket, Addrinfo ]
+                     | (exception: false) -> ([ Socket, Addrinfo ] | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -1162,7 +1115,9 @@ class Socket < BasicSocket
   # ### See
   # *   Socket#connect
   #
-  def connect_nonblock: (untyped addr, ?exception: untyped) -> (Integer | :wait_writable)
+  def connect_nonblock: (untyped addr) -> Integer
+                      | (untyped addr, exception: true) -> Integer
+                      | (untyped addr, exception: false) -> (Integer | :wait_writable)
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -1242,7 +1197,7 @@ class Socket < BasicSocket
   # *   listen manual pages on unix-based systems
   # *   listen function in Microsoft's Winsock functions reference
   #
-  def listen: (Integer backlog_len) -> void
+  def listen: (int backlog_len) -> 0
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -1420,7 +1375,9 @@ class Socket < BasicSocket
   # ### See
   # *   Socket#recvfrom
   #
-  def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf, ?exception: boolish) -> ([ String, Addrinfo ] | :wait_readable)
+  def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf) -> [ String, Addrinfo ]?
+                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: true) -> [ String, Addrinfo ]?
+                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: false) -> ([ String, Addrinfo ] | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -3954,7 +3911,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.ip_pktinfo(addr, ifindex, spec_dst)
   #     #=> #<Socket::AncillaryData: INET IP PKTINFO 127.0.0.1 ifindex:0 spec_dst:127.0.0.1>
   #
-  def self.ip_pktinfo: (Addrinfo addr, Integer ifindex, ?Addrinfo spec_dst) -> instance
+  def self.ip_pktinfo: (Addrinfo addr, int ifindex, ?Addrinfo spec_dst) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/ancdata.c
@@ -3969,7 +3926,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.ipv6_pktinfo(addr, ifindex)
   #     #=> #<Socket::AncillaryData: INET6 IPV6 PKTINFO ::1 ifindex:0>
   #
-  def self.ipv6_pktinfo: (Addrinfo addr, Integer ifindex) -> instance
+  def self.ipv6_pktinfo: (Addrinfo addr, int ifindex) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/ancdata.c
@@ -4223,7 +4180,7 @@ class Socket::AncillaryData
   #     p Socket::AncillaryData.new(:INET6, :IPV6, :PKTINFO, "")
   #     #=> #<Socket::AncillaryData: INET6 IPV6 PKTINFO "">
   #
-  def initialize: (interned | Integer family, interned | Integer cmsg_level, interned | Integer cmsg_data, String cmsg_data) -> untyped
+  def initialize: (interned | Integer family, interned | Integer cmsg_level, interned | Integer cmsg_type, string cmsg_data) -> untyped
 end
 
 # <!-- rdoc-file=ext/socket/option.c -->
@@ -4241,7 +4198,7 @@ class Socket::Option
   #     sockopt = Socket::Option.new(:INET, :SOCKET, :KEEPALIVE, [1].pack("i"))
   #     p sockopt #=> #<Socket::Option: INET SOCKET KEEPALIVE 1>
   #
-  def initialize: (interned | Integer family, interned | Integer level, interned | Integer optname, String data) -> void
+  def initialize: (interned | Integer family, interned | Integer level, interned | Integer optname, string data) -> void
 
   # <!--
   #   rdoc-file=ext/socket/option.c
@@ -4326,7 +4283,7 @@ class Socket::Option
   #     p Socket::Option.linger(true, 10)
   #     #=> #<Socket::Option: UNSPEC SOCKET LINGER on 10sec>
   #
-  def self.linger: (boolish | Integer onoff, Integer secs) -> instance
+  def self.linger: (boolish | Integer onoff, int secs) -> instance
 
   # <!--
   #   rdoc-file=ext/socket/option.c

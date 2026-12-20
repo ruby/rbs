@@ -56,7 +56,9 @@ class UNIXServer < UNIXSocket
   # *   UNIXServer#accept
   # *   Socket#accept
   #
-  def accept_nonblock: (?exception: boolish) -> (UNIXSocket | :wait_readable)
+  def accept_nonblock: () -> UNIXSocket
+                     | (exception: true) -> UNIXSocket
+                     | (exception: false) -> (UNIXSocket | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/unixserver.c
@@ -128,7 +130,7 @@ class UNIXServer < UNIXSocket
   # *   listen manual pages on unix-based systems
   # *   listen function in Microsoft's Winsock functions reference
   #
-  def listen: (Integer backlog) -> void
+  def listen: (int backlog) -> 0
 
   # <!--
   #   rdoc-file=ext/socket/unixserver.c

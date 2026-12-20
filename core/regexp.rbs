@@ -26,14 +26,14 @@
 #         re.match('good')        # => nil
 #
 #     See sections [Method match](rdoc-ref:Regexp@Method+match) and [Operator
-#     =~](rdoc-ref:Regexp@Operator+-3D~).
+#     =~](rdoc-ref:Regexp@Operator-).
 #
 # *   To determine whether a string matches a given pattern:
 #
 #         re.match?('food') # => true
 #         re.match?('good') # => false
 #
-#     See section [Method match?](rdoc-ref:Regexp@Method+match-3F).
+#     See section [Method match?](rdoc-ref:Regexp@Method+match).
 #
 # *   As an argument for calls to certain methods in other classes and modules;
 #     most such methods accept an argument that may be either a string or the
@@ -64,7 +64,7 @@
 #         /foo/ # => /foo/
 #
 # *   A <code>%r</code> regexp literal (see [%r: Regexp
-#     Literals](rdoc-ref:syntax/literals.rdoc@25r-3A+Regexp+Literals)):
+#     Literals](rdoc-ref:syntax/literals.rdoc@r-regexp+literals)):
 #
 #         # Same delimiter character at beginning and end;
 #         # useful for avoiding escaping characters
@@ -113,7 +113,7 @@
 # Certain regexp-oriented methods assign values to global variables:
 #
 # *   <code>#match</code>: see [Method match](rdoc-ref:Regexp@Method+match).
-# *   <code>#=~</code>: see [Operator =~](rdoc-ref:Regexp@Operator+-3D~).
+# *   <code>#=~</code>: see [Operator =~](rdoc-ref:Regexp@Operator-).
 #
 # The affected global variables are:
 #
@@ -427,21 +427,21 @@
 #
 # Lookahead anchors:
 #
-# *   <code>(?=_pat_)</code>: Positive lookahead assertion: ensures that the
+# *   <code>(?=pat)</code>: Positive lookahead assertion: ensures that the
 #     following characters match *pat*, but doesn't include those characters in
 #     the matched substring.
 #
-# *   <code>(?!_pat_)</code>: Negative lookahead assertion: ensures that the
+# *   <code>(?!pat)</code>: Negative lookahead assertion: ensures that the
 #     following characters *do not* match *pat*, but doesn't include those
 #     characters in the matched substring.
 #
 # Lookbehind anchors:
 #
-# *   <code>(?<=_pat_)</code>: Positive lookbehind assertion: ensures that the
+# *   <code>(?<=pat)</code>: Positive lookbehind assertion: ensures that the
 #     preceding characters match *pat*, but doesn't include those characters in
 #     the matched substring.
 #
-# *   <code>(?<!_pat_)</code>: Negative lookbehind assertion: ensures that the
+# *   <code>(?<!pat)</code>: Negative lookbehind assertion: ensures that the
 #     preceding characters do not match *pat*, but doesn't include those
 #     characters in the matched substring.
 #
@@ -464,8 +464,8 @@
 #         /ab\Kc/.match('abc')    # => #<MatchData "c">
 #         /(?<=ab)c/.match('abc') # => #<MatchData "c">
 #
-#     These match same string and <code>$&</code> equals <code>'c'</code>, while
-#     the matched position is different.
+#     These match the same string and <code>$&</code> equals <code>'c'</code>,
+#     while the matched position is different.
 #
 #     As are the following two regexps:
 #
@@ -574,16 +574,7 @@
 #
 # More:
 #
-# *   About greedy and lazy matching, see [Choosing Minimal or Maximal
-#     Repetition](https://doc.lagout.org/programmation/Regular%20Expressions/Reg
-#     ular%20Expressions%20Cookbook_%20Detailed%20Solutions%20in%20Eight%20Progr
-#     amming%20Languages%20%282nd%20ed.%29%20%5BGoyvaerts%20%26%20Levithan%20201
-#     2-09-06%5D.pdf#tutorial-backtrack).
-# *   About possessive matching, see [Eliminate Needless
-#     Backtracking](https://doc.lagout.org/programmation/Regular%20Expressions/R
-#     egular%20Expressions%20Cookbook_%20Detailed%20Solutions%20in%20Eight%20Pro
-#     gramming%20Languages%20%282nd%20ed.%29%20%5BGoyvaerts%20%26%20Levithan%202
-#     012-09-06%5D.pdf#tutorial-backtrack).
+# *   See [Mastering Quantifiers](https://www.rexegg.com/regex-quantifiers.php).
 #
 # ### Groups and Captures
 #
@@ -594,9 +585,8 @@
 #     re.match('1943-02-04').size # => 1
 #     re.match('foo')             # => nil
 #
-# Adding one or more pairs of parentheses, <code>(_subexpression_)</code>,
-# defines *groups*, which may result in multiple matched substrings, called
-# *captures*:
+# Adding one or more pairs of parentheses, <code>(subexpression)</code>, defines
+# *groups*, which may result in multiple matched substrings, called *captures*:
 #
 #     re = /(\d\d\d\d)-(\d\d)-(\d\d)/
 #     re.match('1943-02-04')      # => #<MatchData "1943-02-04" 1:"1943" 2:"02" 3:"04">
@@ -654,22 +644,24 @@
 # This table shows how each subexpression in the regexp above matches a
 # substring in the target string:
 #
-#     | Subexpression in Regexp   | Matching Substring in Target String |
-#     |---------------------------|-------------------------------------|
-#     |       First '[csh]'       |            Character 'c'            |
-#     |          '(..)'           |        First substring 'at'         |
-#     |      First space ' '      |      First space character ' '      |
-#     |       Second '[csh]'      |            Character 's'            |
-#     | '\1' (backreference 'at') |        Second substring 'at'        |
-#     |           ' in'           |            Substring ' in'          |
+#     ┌───────────────────────────┬─────────────────────────────────────┐
+#     │ Subexpression in Regexp   │ Matching Substring in Target String │
+#     ├───────────────────────────┼─────────────────────────────────────┤
+#     │       First '[csh]'       │            Character 'c'            │
+#     │          '(..)'           │        First substring 'at'         │
+#     │      First space ' '      │      First space character ' '      │
+#     │       Second '[csh]'      │            Character 's'            │
+#     │ '\1' (backreference 'at') │        Second substring 'at'        │
+#     │           ' in'           │            Substring ' in'          │
+#     └───────────────────────────┴─────────────────────────────────────┘
 #
 # A regexp may contain any number of groups:
 #
 # *   For a large number of groups:
 #
-#     *   The ordinary <code>\_n_</code> notation applies only for *n* in range
+#     *   The ordinary <code>\n</code> notation applies only for *n* in range
 #         (1..9).
-#     *   The <code>MatchData[_n_]</code> notation applies for any non-negative
+#     *   The <code>MatchData[n]</code> notation applies for any non-negative
 #         *n*.
 #
 # *   <code>\0</code> is a special backreference, referring to the entire
@@ -682,8 +674,8 @@
 # #### Named Captures
 #
 # As seen above, a capture can be referred to by its number. A capture can also
-# have a name, prefixed as <code>?<_name_></code> or <code>?'_name_'</code>, and
-# the name (symbolized) may be used as an index in <code>MatchData[]</code>:
+# have a name, prefixed as <code>?<name></code> or <code>?'name'</code>, and the
+# name (symbolized) may be used as an index in <code>MatchData[]</code>:
 #
 #     md = /\$(?<dollars>\d+)\.(?'cents'\d+)/.match("$3.67")
 #     # => #<MatchData "$3.67" dollars:"3" cents:"67">
@@ -697,7 +689,7 @@
 #     /\$(?<dollars>\d+)\.(\d+)/.match("$3.67")
 #     # => #<MatchData "$3.67" dollars:"3">
 #
-# A named group may be backreferenced as <code>\k<_name_></code>:
+# A named group may be backreferenced as <code>\k<name></code>:
 #
 #     /(?<vowel>[aeiou]).\k<vowel>.\k<vowel>/.match('ototomy')
 #     # => #<MatchData "ototo" vowel:"o">
@@ -725,7 +717,7 @@
 #
 # In this way *subexpression* is treated as a non-divisible whole. Atomic
 # grouping is typically used to optimise patterns to prevent needless
-# backtracking .
+# backtracking.
 #
 # Example (without atomic grouping):
 #
@@ -754,10 +746,10 @@
 #
 # #### Subexpression Calls
 #
-# As seen above, a backreference number (<code>\_n_</code>) or name
-# (<code>\k<_name_></code>) gives access to a captured *substring*; the
-# corresponding regexp *subexpression* may also be accessed, via the number
-# (<code>\g<i>n</i></code>) or name (<code>\g<_name_></code>):
+# As seen above, a backreference number (<code>\n</code>) or name
+# (<code>\k<name></code>) gives access to a captured *substring*; the
+# corresponding regexp *subexpression* may also be accessed, via the number n
+# (<code>\gn</code>) or name (<code>\g<name></code>):
 #
 #     /\A(?<paren>\(\g<paren>*\))*\z/.match('(())')
 #     # ^1
@@ -788,17 +780,16 @@
 #
 # See [Subexpression
 # calls](https://learnbyexample.github.io/Ruby_Regexp/groupings-and-backreferenc
-# es.html?highlight=subexpression#subexpression-calls).
+# es.html#subexpression-calls).
 #
 # #### Conditionals
 #
-# The conditional construct takes the form <code>(?(_cond_)_yes_|_no_)</code>,
-# where:
+# The conditional construct takes the form <code>(?(cond)yes|no)</code>, where:
 #
 # *   *cond* may be a capture number or name.
 # *   The match to be applied is *yes* if *cond* is captured; otherwise the
 #     match to be applied is *no*.
-# *   If not needed, <code>|_no_</code> may be omitted.
+# *   If not needed, <code>|no</code> may be omitted.
 #
 # Examples:
 #
@@ -827,7 +818,7 @@
 #
 # #### Unicode Properties
 #
-# The <code>/\p{_property_name_}/</code> construct (with lowercase `p`) matches
+# The <code>/\p{property_name}/</code> construct (with lowercase `p`) matches
 # characters using a Unicode property name, much like a character class;
 # property `Alpha` specifies alphabetic characters:
 #
@@ -912,10 +903,10 @@
 #
 # *   `L`, `Letter`: `LC`, `Lm`, or `Lo`.
 # *   `LC`, `Cased_Letter`: `Ll`, `Lt`, or `Lu`.
-# *   [Lu, Lowercase_Letter](https://www.compart.com/en/unicode/category/Ll).
-# *   [Lu, Modifier_Letter](https://www.compart.com/en/unicode/category/Lm).
-# *   [Lu, Other_Letter](https://www.compart.com/en/unicode/category/Lo).
-# *   [Lu, Titlecase_Letter](https://www.compart.com/en/unicode/category/Lt).
+# *   [Ll, Lowercase_Letter](https://www.compart.com/en/unicode/category/Ll).
+# *   [Lm, Modifier_Letter](https://www.compart.com/en/unicode/category/Lm).
+# *   [Lo, Other_Letter](https://www.compart.com/en/unicode/category/Lo).
+# *   [Lt, Titlecase_Letter](https://www.compart.com/en/unicode/category/Lt).
 # *   [Lu, Uppercase_Letter](https://www.compart.com/en/unicode/category/Lu).
 #
 # Marks:
@@ -923,7 +914,7 @@
 # *   `M`, `Mark`: `Mc`, `Me`, or `Mn`.
 # *   [Mc, Spacing_Mark](https://www.compart.com/en/unicode/category/Mc).
 # *   [Me, Enclosing_Mark](https://www.compart.com/en/unicode/category/Me).
-# *   [Mn, Nonapacing_Mark](https://www.compart.com/en/unicode/category/Mn).
+# *   [Mn, Nonspacing_Mark](https://www.compart.com/en/unicode/category/Mn).
 #
 # Numbers:
 #
@@ -958,7 +949,7 @@
 # *   `C`, `Other`: `Cc`, `Cf`, `Cn`, `Co`, or `Cs`.
 # *   [Cc, Control](https://www.compart.com/en/unicode/category/Cc).
 # *   [Cf, Format](https://www.compart.com/en/unicode/category/Cf).
-# *   [Cn, Unassigned](https://www.compart.com/en/unicode/category/Cn).
+# *   [Cn, Unassigned](http://zuga.net/articles/unicode/category/unassigned/).
 # *   [Co, Private_Use](https://www.compart.com/en/unicode/category/Co).
 # *   [Cs, Surrogate](https://www.compart.com/en/unicode/category/Cs).
 #
@@ -1035,8 +1026,8 @@
 # *   <code>/[[:print:]]/</code>: Matches <code>/[[:graph:]]/</code> or space
 #     character.
 #
-# *   <code>/[[:punct:]]/</code>: Matches any (Unicode punctuation
-#     character}[https://www.compart.com/en/unicode/category/Po]:
+# *   <code>/[[:punct:]]/</code>: Matches any [Unicode punctuation
+#     character](https://www.compart.com/en/unicode/category/Po):
 #
 # Ruby also supports these (non-POSIX) bracket expressions:
 #
@@ -1057,8 +1048,8 @@
 # ### Comments
 #
 # A comment may be included in a regexp pattern using the
-# <code>(?#</code>*comment*<code>)</code> construct, where *comment* is a
-# substring that is to be ignored. arbitrary text ignored by the regexp engine:
+# <code>(?#</code>*comment*<code>)</code> construct, where *comment* is
+# arbitrary text ignored by the regexp engine:
 #
 #     /foo(?#Ignore me)bar/.match('foobar') # => #<MatchData "foobar">
 #
@@ -1070,26 +1061,25 @@
 #
 # Each of these modifiers sets a mode for the regexp:
 #
-# *   `i`: <code>/_pattern_/i</code> sets [Case-Insensitive
+# *   `i`: <code>/pattern/i</code> sets [Case-Insensitive
 #     Mode](rdoc-ref:Regexp@Case-Insensitive+Mode).
-# *   `m`: <code>/_pattern_/m</code> sets [Multiline
+# *   `m`: <code>/pattern/m</code> sets [Multiline
 #     Mode](rdoc-ref:Regexp@Multiline+Mode).
-# *   `x`: <code>/_pattern_/x</code> sets [Extended
+# *   `x`: <code>/pattern/x</code> sets [Extended
 #     Mode](rdoc-ref:Regexp@Extended+Mode).
-# *   `o`: <code>/_pattern_/o</code> sets [Interpolation
+# *   `o`: <code>/pattern/o</code> sets [Interpolation
 #     Mode](rdoc-ref:Regexp@Interpolation+Mode).
 #
 # Any, all, or none of these may be applied.
 #
 # Modifiers `i`, `m`, and `x` may be applied to subexpressions:
 #
-# *   <code>(?_modifier_)</code> turns the mode "on" for ensuing subexpressions
-# *   <code>(?-_modifier_)</code> turns the mode "off" for ensuing
-#     subexpressions
-# *   <code>(?_modifier_:_subexp_)</code> turns the mode "on" for *subexp*
-#     within the group
-# *   <code>(?-_modifier_:_subexp_)</code> turns the mode "off" for *subexp*
-#     within the group
+# *   <code>(?modifier)</code> turns the mode "on" for ensuing subexpressions
+# *   <code>(?-modifier)</code> turns the mode "off" for ensuing subexpressions
+# *   <code>(?modifier:subexp)</code> turns the mode "on" for *subexp* within
+#     the group
+# *   <code>(?-modifier:subexp)</code> turns the mode "off" for *subexp* within
+#     the group
 #
 # Example:
 #
@@ -1170,6 +1160,12 @@
 #     re = /#{pattern}/x
 #     re.match('MCMXLIII') # => #<MatchData "MCMXLIII" 1:"CM" 2:"XL" 3:"III">
 #
+# Comments in regexp literals cannot include unescaped terminator characters:
+#
+#     /
+#       foo # the following slash \/ must be escaped
+#     /x
+#
 # ### Interpolation Mode
 #
 # Modifier `o` means that the first time a literal regexp with interpolations is
@@ -1206,22 +1202,22 @@
 # A regular expression containing non-US-ASCII characters is assumed to use the
 # source encoding. This can be overridden with one of the following modifiers.
 #
-# *   <code>/_pat_/n</code>: US-ASCII if only containing US-ASCII characters,
+# *   <code>/pat/n</code>: US-ASCII if only containing US-ASCII characters,
 #     otherwise ASCII-8BIT:
 #
 #         /foo/n.encoding     # => #<Encoding:US-ASCII>
 #         /foo\xff/n.encoding # => #<Encoding:ASCII-8BIT>
 #         /foo\x7f/n.encoding # => #<Encoding:US-ASCII>
 #
-# *   <code>/_pat_/u</code>: UTF-8
+# *   <code>/pat/u</code>: UTF-8
 #
 #         /foo/u.encoding # => #<Encoding:UTF-8>
 #
-# *   <code>/_pat_/e</code>: EUC-JP
+# *   <code>/pat/e</code>: EUC-JP
 #
 #         /foo/e.encoding # => #<Encoding:EUC-JP>
 #
-# *   <code>/_pat_/s</code>: Windows-31J
+# *   <code>/pat/s</code>: Windows-31J
 #
 #         /foo/s.encoding # => #<Encoding:Windows-31J>
 #
@@ -1253,11 +1249,22 @@
 #     s.encoding   # => #<Encoding:UTF-8>
 #     re.match(s)  # Raises Encoding::CompatibilityError.
 #
+# ## Untrusted Patterns
+#
+# Passing untrusted input as a pattern is generally not recommended. This
+# applies wherever a string is compiled into a regexp: Regexp.new and
+# Regexp.compile, interpolation in a regexp literal, and methods that compile a
+# string argument, such as String#match and String#match?.
+#
+# See [Untrusted patterns](rdoc-ref:security/security.rdoc@Untrusted+patterns).
+#
 # ## Timeouts
 #
-# When either a regexp source or a target string comes from untrusted input,
-# malicious values could become a denial-of-service attack; to prevent such an
-# attack, it is wise to set a timeout.
+# When using a regexp to match untrusted input, you should set a timeout to
+# avoid excessive backtracking; otherwise, a malicious user can provide a target
+# string that causes a denial-of-service attack. Note that the timeout is not
+# set by default because an appropriate limit highly depends on an application
+# requirement and context.
 #
 # Regexp has two timeout values:
 #
@@ -1277,11 +1284,13 @@
 # When regexp.timeout is `nil`, the timeout "falls through" to Regexp.timeout;
 # when regexp.timeout is non-`nil`, that value controls timing out:
 #
-#     | regexp.timeout Value | Regexp.timeout Value |            Result           |
-#     |----------------------|----------------------|-----------------------------|
-#     |         nil          |          nil         |       Never times out.      |
-#     |         nil          |         Float        | Times out in Float seconds. |
-#     |        Float         |          Any         | Times out in Float seconds. |
+#     ┌──────────────────────┬──────────────────────┬─────────────────────────────┐
+#     │ regexp.timeout Value │ Regexp.timeout Value │            Result           │
+#     ├──────────────────────┼──────────────────────┼─────────────────────────────┤
+#     │         nil          │          nil         │       Never times out.      │
+#     │         nil          │         Float        │ Times out in Float seconds. │
+#     │        Float         │          Any         │ Times out in Float seconds. │
+#     └──────────────────────┴──────────────────────┴─────────────────────────────┘
 #
 # ## Optimization
 #
@@ -1512,14 +1521,14 @@ class Regexp
   #   - Regexp.union(*patterns) -> regexp
   #   - Regexp.union(array_of_patterns) -> regexp
   # -->
-  # Returns a new regexp that is the union of the given patterns:
+  # Returns a regexp that is the union of the given patterns:
   #
   #     r = Regexp.union(%w[cat dog])      # => /cat|dog/
   #     r.match('cat')      # => #<MatchData "cat">
   #     r.match('dog')      # => #<MatchData "dog">
   #     r.match('cog')      # => nil
   #
-  # For each pattern that is a string, <code>Regexp.new(pattern)</code> is used:
+  # Each string pattern is escaped so that it is matched literally:
   #
   #     Regexp.union('penzance')             # => /penzance/
   #     Regexp.union('a+b*c')                # => /a\+b\*c/
@@ -1555,6 +1564,9 @@ class Regexp
   #     r.source              # => "foo"
   #     r.options             # => 0
   #
+  # Passing untrusted input as `string` is generally not recommended; see
+  # [Untrusted Patterns](rdoc-ref:Regexp@Untrusted+Patterns).
+  #
   # Optional argument `options` is one of the following:
   #
   # *   A String of options:
@@ -1579,14 +1591,14 @@ class Regexp
   # timeout interval for the class, Regexp.timeout. If `nil` is passed as
   # +timeout, it uses the timeout interval for the class, Regexp.timeout.
   #
-  # With argument `regexp` given, returns a new regexp. The source, options,
-  # timeout are the same as `regexp`. `options` and `n_flag` arguments are
-  # ineffective.  The timeout can be overridden by `timeout` keyword.
+  # With argument `regexp` given, returns a new regexp. The source and options are
+  # the same as `regexp`. `options` and `n_flag` arguments are ineffective. The
+  # timeout is not copied but can be set by `timeout` keyword.
   #
   #     options = Regexp::MULTILINE
   #     r = Regexp.new('foo', options, timeout: 1.1) # => /foo/m
   #     r2 = Regexp.new(r)                           # => /foo/m
-  #     r2.timeout                                   # => 1.1
+  #     r2.timeout                                   # => nil
   #     r3 = Regexp.new(r, timeout: 3.14)            # => /foo/m
   #     r3.timeout                                   # => 3.14
   #
@@ -1596,8 +1608,8 @@ class Regexp
   def initialize_copy: (self object) -> self
 
   # <!-- rdoc-file=re.c -->
-  # Returns `true` if `object` is another Regexp whose pattern, flags, and
-  # encoding are the same as `self`, `false` otherwise:
+  # Returns whether `other` is another Regexp whose pattern, flags, and encoding
+  # are the same as `self`:
   #
   #     /foo/ == Regexp.new('foo')                          # => true
   #     /foo/ == /foo/i                                     # => false
@@ -1608,9 +1620,9 @@ class Regexp
 
   # <!--
   #   rdoc-file=re.c
-  #   - regexp === string -> true or false
+  #   - self === other -> true or false
   # -->
-  # Returns `true` if `self` finds a match in `string`:
+  # Returns whether `self` finds a match in `other`:
   #
   #     /^[a-z]*$/ === 'HELLO' # => false
   #     /^[A-Z]*$/ === 'HELLO' # => true
@@ -1628,11 +1640,11 @@ class Regexp
 
   # <!--
   #   rdoc-file=re.c
-  #   - regexp =~ string -> integer or nil
+  #   - self =~ other -> integer or nil
   # -->
   # Returns the integer index (in characters) of the first match for `self` and
-  # `string`, or `nil` if none; also sets the [Regexp global
-  # variables](rdoc-ref:Regexp@Global+Variables):
+  # `other`, or `nil` if none; updates [Regexp-related global
+  # variables](rdoc-ref:Regexp@Global+Variables).
   #
   #     /at/ =~ 'input data' # => 7
   #     $~                   # => #<MatchData "at">
@@ -1707,10 +1719,10 @@ class Regexp
 
   # <!--
   #   rdoc-file=re.c
-  #   - regexp == object -> true or false
+  #   - self == other -> true or false
   # -->
-  # Returns `true` if `object` is another Regexp whose pattern, flags, and
-  # encoding are the same as `self`, `false` otherwise:
+  # Returns whether `other` is another Regexp whose pattern, flags, and encoding
+  # are the same as `self`:
   #
   #     /foo/ == Regexp.new('foo')                          # => true
   #     /foo/ == /foo/i                                     # => false

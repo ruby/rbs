@@ -8,6 +8,8 @@ class RandomSingletonTest < Test::Unit::TestCase
   def test_srand
     assert_send_type  "(?::Integer number) -> ::Integer",
                       Random, :srand
+    assert_send_type  "(ToInt) -> ::Integer",
+                      Random, :srand, ToInt.new(1234)
   end
 
   def test_rand
@@ -27,6 +29,8 @@ class RandomSingletonTest < Test::Unit::TestCase
   def test_bytes
     assert_send_type  "(::Integer size) -> ::String",
                       Random, :bytes, 0
+    assert_send_type  "(ToInt) -> ::String",
+                      Random, :bytes, ToInt.new(0)
   end
 
   def test_seed
@@ -42,6 +46,8 @@ class RandomSingletonTest < Test::Unit::TestCase
   def test_urandom
     assert_send_type  "(::Integer) -> ::String",
                       Random, :urandom, 0
+    assert_send_type  "(ToInt) -> ::String",
+                      Random, :urandom, ToInt.new(0)
   end
 
   def test_random_number
@@ -69,8 +75,12 @@ class RandomTest < Test::Unit::TestCase
   end
 
   def test_initialize
-    assert_send_type  "(?::Integer seed) -> void",
+    assert_send_type  "() -> void",
                       Random.new, :initialize
+    with_int(42) do |seed|
+      assert_send_type  "(int seed) -> void",
+                        Random.new, :initialize, seed
+    end
   end
 
   def test_rand

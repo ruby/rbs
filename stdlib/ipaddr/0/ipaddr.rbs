@@ -23,6 +23,11 @@
 class IPAddr
   include Comparable
 
+  # <!-- rdoc-file=lib/ipaddr.rb -->
+  # The version string
+  #
+  VERSION: String
+
   # <!--
   #   rdoc-file=lib/ipaddr.rb
   #   - new_ntoh(addr)
@@ -31,6 +36,23 @@ class IPAddr
   # an IP address.
   #
   def self.new_ntoh: (String addr) -> IPAddr
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - netmask(prefix, family = Socket::AF_UNSPEC)
+  # -->
+  # Returns the netmask in string format for the given prefix length and address
+  # family.
+  #
+  #     IPAddr.netmask(24, Socket::AF_INET)  # => "255.255.255.0"
+  #     IPAddr.netmask(64, Socket::AF_INET6) # => "ffff:ffff:ffff:ffff:0000:0000:0000:0000"
+  #
+  # `prefix` must be an Integer in the range 0..32 for IPv4 or 0..128 for IPv6.
+  # `family` must be specified as either Socket::AF_INET (IPv4) or
+  # Socket::AF_INET6 (IPv6), although it is a positional argument with a default
+  # value of Socket::AF_UNSPEC.
+  #
+  def self.netmask: (Integer prefix, ?Integer family) -> String
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -64,7 +86,8 @@ class IPAddr
   # as &, |, include? and ==, accept a string, or a packed in_addr value instead
   # of an IPAddr object.
   #
-  def initialize: (?String addr, ?untyped family) -> void
+  def initialize: (?String addr, ?Integer family) -> void
+                | (Integer addr, Integer family) -> void
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -73,6 +96,22 @@ class IPAddr
   # Returns a new ipaddr built by bitwise AND.
   #
   def &: (untyped other) -> IPAddr
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - +(offset)
+  # -->
+  # Returns a new ipaddr greater than the original address by offset
+  #
+  def +: (Integer offset) -> IPAddr
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - -(offset)
+  # -->
+  # Returns a new ipaddr less than the original address by offset
+  #
+  def -: (Integer offset) -> IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -107,6 +146,22 @@ class IPAddr
   # Returns a new ipaddr built by bitwise right-shift.
   #
   def >>: (Integer num) -> IPAddr
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - as_json(*)
+  # -->
+  # Returns a string containing the IP address representation with prefix.
+  #
+  def as_json: (*untyped) -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - cidr()
+  # -->
+  # Returns a string containing the IP address representation in cidr notation
+  #
+  def cidr: () -> String
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -237,13 +292,26 @@ class IPAddr
   #   rdoc-file=lib/ipaddr.rb
   #   - link_local?()
   # -->
-  # Returns true if the ipaddr is a link-local address.  IPv4 addresses in
+  # Returns true if the ipaddr is a link-local unicast address.  IPv4 addresses in
   # 169.254.0.0/16 reserved by RFC 3927 and link-local IPv6 Unicast Addresses in
   # fe80::/10 reserved by RFC 4291 are considered link-local. Link-local IPv4
   # addresses in the IPv4-mapped IPv6 address range are also considered
   # link-local.
   #
   def link_local?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - link_local_multicast?()
+  # -->
+  # Returns true if the ipaddr is a link-local multicast address. IPv4 addresses
+  # in 224.0.0.0/24 and link-local IPv6 Multicast Addresses in ff02::/16 are
+  # considered link-local multicast. Link-local multicast IPv4 addresses in the
+  # IPv4-mapped IPv6 address range are also considered link-local multicast.
+  #
+  def link_local_multicast?: () -> bool
+
+  alias link_local_unicast? link_local?
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -262,6 +330,17 @@ class IPAddr
   # prefixlen/netmask. (e.g. 8, 64, "255.255.255.0", etc.)
   #
   def mask: (String | Integer prefixlen) -> IPAddr
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - multicast?()
+  # -->
+  # Returns true if the ipaddr is a multicast address. IPv4 addresses in
+  # 224.0.0.0/4 and IPv6 multicast addresses in ff00::/8 are considered multicast.
+  # Multicast IPv4 addresses in the IPv4-mapped IPv6 address range are also
+  # considered multicast.
+  #
+  def multicast?: () -> bool
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -328,11 +407,53 @@ class IPAddr
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
+  #   - to_bits()
+  # -->
+  # Returns a string containing the binary representation of the IP address value,
+  # right adjusted to the address size (32 bits for IPv4, 128 bits for IPv6),
+  # regardless of the prefix length.
+  #
+  # e.g.:
+  #     require 'ipaddr'
+  #     p IPAddr.new("192.168.1.1").to_bits
+  #     #=> "11000000101010000000000100000001"
+  #     p IPAddr.new("3ffe:505:2::1").to_bits
+  #     #=> "00111111111111100000010100000101" \
+  #     #   "00000000000000100000000000000000" \
+  #     #   "00000000000000000000000000000000" \
+  #     #   "00000000000000000000000000000001"
+  #
+  def to_bits: () -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - to_hex()
+  # -->
+  # Returns a string containing the hexadecimal representation of the IP address
+  # value, right adjusted to the address size.
+  #
+  # e.g.:
+  #     require 'ipaddr'
+  #     p IPAddr.new("192.168.1.1").to_hex   #=> "c0a80101"
+  #     p IPAddr.new("3ffe:505:2::1").to_hex #=> "3ffe0505000200000000000000000001"
+  #
+  def to_hex: () -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
   #   - to_i()
   # -->
   # Returns the integer representation of the ipaddr.
   #
   def to_i: () -> Integer
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - to_json(*a)
+  # -->
+  # Returns a json string containing the IP address representation.
+  #
+  def to_json: (*untyped) -> String
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb
@@ -357,6 +478,45 @@ class IPAddr
   # Returns a string containing the IP address representation in canonical form.
   #
   def to_string: () -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - unspecified?()
+  # -->
+  # Returns true if the ipaddr is an unspecified address.  The IPv4
+  # address 0.0.0.0 and the IPv6 address
+  # :   are unspecified.  Unspecified
+  #
+  # IPv4 addresses in the IPv4-mapped IPv6 address range are also considered
+  # unspecified.
+  #
+  def unspecified?: () -> bool
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - wildcard_mask()
+  # -->
+  # Returns the wildcard mask in string format e.g. 0.0.255.255
+  #
+  def wildcard_mask: () -> String
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - zone_id()
+  # -->
+  # Returns the IPv6 zone identifier, if present. Raises InvalidAddressError if
+  # not an IPv6 address.
+  #
+  def zone_id: () -> String?
+
+  # <!--
+  #   rdoc-file=lib/ipaddr.rb
+  #   - zone_id=(zid)
+  # -->
+  # Returns the IPv6 zone identifier, if present. Raises InvalidAddressError if
+  # not an IPv6 address.
+  #
+  def zone_id=: (String? zid) -> String?
 
   # <!--
   #   rdoc-file=lib/ipaddr.rb

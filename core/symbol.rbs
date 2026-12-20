@@ -58,8 +58,8 @@
 #
 # First, what's elsewhere. Class `Symbol`:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Comparable](rdoc-ref:Comparable@What-27s+Here).
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Comparable](rdoc-ref:Comparable@Whats+Here).
 #
 # Here, class `Symbol` provides methods that are useful for:
 #
@@ -157,34 +157,34 @@ class Symbol
 
   # <!--
   #   rdoc-file=string.c
-  #   - symbol == object -> true or false
+  #   - self == other -> true or false
   # -->
-  # Returns `true` if `object` is the same object as `self`, `false` otherwise.
+  # Returns whether `other` is the same object as `self`.
   #
   def ==: (untyped object) -> bool
 
   # <!-- rdoc-file=string.c -->
-  # Returns `true` if `object` is the same object as `self`, `false` otherwise.
+  # Returns whether `other` is the same object as `self`.
   #
   alias === ==
 
   # <!--
   #   rdoc-file=string.c
-  #   - symbol =~ object -> integer or nil
+  #   - self =~ other -> integer or nil
   # -->
-  # Equivalent to <code>symbol.to_s =~ object</code>, including possible updates
-  # to global variables; see String#=~.
+  # Equivalent to <code>self.to_s =~ other</code>, including possible updates to
+  # global variables; see String#=~.
   #
   def =~: (Regexp regex) -> Integer?
         | [T] (String::_MatchAgainst[String, T] object) -> T
 
   # <!--
   #   rdoc-file=string.c
-  #   - symbol[index] -> string or nil
-  #   - symbol[start, length] -> string or nil
-  #   - symbol[range] -> string or nil
-  #   - symbol[regexp, capture = 0] -> string or nil
-  #   - symbol[substring] -> string or nil
+  #   - self[offset] -> string or nil
+  #   - self[offset, size] -> string or nil
+  #   - self[range] -> string or nil
+  #   - self[regexp, capture = 0] -> string or nil
+  #   - self[substring] -> string or nil
   # -->
   # Equivalent to <code>symbol.to_s[]</code>; see String#[].
   #
@@ -289,7 +289,7 @@ class Symbol
               | (:turkic, :lithuanian) -> Symbol
 
   # <!--
-  #   rdoc-file=string.c
+  #   rdoc-file=symbol.rb
   #   - empty? -> true or false
   # -->
   # Returns `true` if `self` is <code>:''</code>, `false` otherwise.
@@ -449,11 +449,13 @@ class Symbol
   #   rdoc-file=symbol.rb
   #   - to_s -> string
   # -->
-  # Returns a string representation of `self` (not including the leading colon):
+  # Returns a frozen string representation of `self` (not including the leading
+  # colon):
   #
   #     :foo.to_s # => "foo"
+  #     :foo.name.frozen? # => true
   #
-  # Related: Symbol#inspect, Symbol#name.
+  # Related: Symbol#inspect
   #
   def to_s: () -> String
 

@@ -43,6 +43,15 @@ class TimeExtensionSingletonTest < Test::Unit::TestCase
                      Time, :parse, "12:00", Date.parse("2010-10-28") do |year| year + 1000 end
   end
 
+  def test_parse_with_zone
+    omit "Time.parse does not accept zone:" unless Time.method(:parse).parameters.include?([:key, :zone])
+
+    assert_send_type "(String, zone: String) -> Time",
+                     Time, :parse, "2010-10-31 12:00", zone: "+09:00"
+    assert_send_type "(String, Time, zone: nil) -> Time",
+                     Time, :parse, "12:00", Time.now, zone: nil
+  end
+
   def test_strptime
     assert_send_type "(String, String) -> Time",
                      Time, :strptime, "2010-10-31", "%Y-%m-%d"
@@ -84,6 +93,13 @@ class TimeExtensionSingletonTest < Test::Unit::TestCase
     assert_send_type "(String) -> Time",
                      Time, :iso8601, "2011-10-05T22:26:12-04:00"
   end
+
+  def test_rfc3339
+    omit "Time.rfc3339 is not available" unless Time.respond_to?(:rfc3339)
+
+    assert_send_type "(String) -> Time",
+                     Time, :rfc3339, "2011-10-05T22:26:12-04:00"
+  end
 end
 
 class TimeExtensionInstanceTest < Test::Unit::TestCase
@@ -105,5 +121,14 @@ class TimeExtensionInstanceTest < Test::Unit::TestCase
   def test_httpdate
     assert_send_type "() -> String",
                      Time.now, :httpdate
+  end
+
+  def test_rfc3339
+    omit "Time#rfc3339 is not available" unless Time.method_defined?(:rfc3339)
+
+    assert_send_type "() -> String",
+                     Time.now, :rfc3339
+    assert_send_type "(Integer) -> String",
+                     Time.now, :rfc3339, 3
   end
 end

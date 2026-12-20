@@ -130,6 +130,9 @@ EOU
           when Environment::ModuleEntry
             entry.each_decl do |decl|
               decl.self_types.each do |self_type|
+                # Singleton self types don't have type arguments
+                next unless self_type.is_a?(AST::Declarations::Module::Self)
+
                 self_type.args.each do |arg|
                   @validator.validate_type(arg, context: nil)
                 end

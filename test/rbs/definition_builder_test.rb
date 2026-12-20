@@ -315,6 +315,33 @@ EOF
     end
   end
 
+  def test_build_instance_module_include_generic_module_with_renamed_param
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module A[V]
+  def n: () -> V
+  def m: () -> V?
+end
+
+module B[U]
+  include A[U]
+end
+
+class C
+  include B[Integer]
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::C")).tap do |definition|
+          assert_method_definition definition.methods[:n], ["() -> ::Integer"], accessibility: :public
+          assert_method_definition definition.methods[:m], ["() -> ::Integer?"], accessibility: :public
+        end
+      end
+    end
+  end
+
   def test_build_instance_module_include_interface
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
@@ -1346,6 +1373,45 @@ EOF
     end
   end
 
+  def test_initialize_new_class_singleton_new
+    SignatureManager.new do |manager|
+      manager.files[Pathname("builtin.rbs")] = <<EOF
+class BasicObject
+end
+
+class Object < BasicObject
+end
+
+class Module
+  def initialize: () -> void
+end
+
+class Class < Module
+  def self.new: (?Class) -> Class
+
+  def new: () -> untyped
+end
+EOF
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class C
+  def initialize: (Object) -> void
+end
+EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_singleton(type_name("::Class")).tap do |definition|
+          assert_method_definition definition.methods[:new], ["(?::Class) -> ::Class"]
+        end
+
+        builder.build_singleton(type_name("::C")).tap do |definition|
+          assert_method_definition definition.methods[:new], ["(::Object) -> ::C"]
+        end
+      end
+    end
+  end
+
   def test_initialize_new_generic
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
@@ -1722,6 +1788,26 @@ end
                 def foo: (Integer) -> String | ...
                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
           DETAILED_MESSAGE
+        end
+      end
+    end
+  end
+
+  def test_definition_singleton_method_type_def_overload_from_super_no_super
+    SignatureManager.new do |manager|
+      manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
+class Hello
+  def self.foo: (Integer) -> String | ...
+end
+      EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        assert_raises RBS::InvalidOverloadMethodError do
+          builder.build_singleton(type_name("::Hello"))
+        end.tap do |error|
+          assert_equal :singleton, error.kind
+          assert_include error.message, "Invalid method overloading: ::Hello.foo"
         end
       end
     end
@@ -4032,6 +4118,659 @@ EOF
           assert_equal Set[:each, :size], Set.new(definition.methods.keys)
           assert_method_definition definition.methods[:each], ["() { (::String) -> void } -> void"], accessibility: :public
           assert_method_definition definition.methods[:size], ["() -> ::Integer"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_singleton_self_types
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class Model
+  def self.find: (Integer) -> instance
+  def self.table: () -> String
+  self.@count: Integer
+  def save: () -> bool
+end
+
+module ClassMethods : singleton(Model)
+  def find_or_raise: (Integer) -> Model
+  def table: () -> Symbol
+end
+
+class User < Model
+  extend ClassMethods
+end
+
+class Other
+  include ClassMethods
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::ClassMethods")).tap do |definition|
+          # Singleton methods of Model are available, where `instance` is the instance type of Model
+          assert_method_definition definition.methods[:find], ["(::Integer) -> ::Model"], accessibility: :public
+          assert_equal type_name("::Model"), definition.methods[:find].defined_in
+
+          # Methods defined in the module win
+          assert_method_definition definition.methods[:table], ["() -> ::Symbol"], accessibility: :public
+          assert_equal type_name("::ClassMethods"), definition.methods[:table].defined_in
+
+          assert_method_definition definition.methods[:find_or_raise], ["(::Integer) -> ::Model"], accessibility: :public
+
+          # Instance methods of Model are not available
+          assert_nil definition.methods[:save]
+
+          # Class instance variables of Model are available
+          assert_equal parse_type("::Integer"), definition.instance_variables[:@count].type
+        end
+
+        builder.build_singleton(type_name("::User")).tap do |definition|
+          assert_method_definition definition.methods[:find_or_raise], ["(::Integer) -> ::Model"], accessibility: :public
+          assert_method_definition definition.methods[:find], ["(::Integer) -> instance"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::Other")).tap do |definition|
+          assert_method_definition definition.methods[:find_or_raise], ["(::Integer) -> ::Model"], accessibility: :public
+          assert_nil definition.methods[:find]
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_multiple_singleton_self_types
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+class A
+  def self.a: () -> Integer
+  def self.shared: () -> Integer
+end
+
+class B
+  def self.b: () -> String
+  def self.shared: () -> String
+end
+
+interface _Each
+  def each: () -> void
+end
+
+module M : singleton(A), singleton(B), _Each
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::M")).tap do |definition|
+          assert_method_definition definition.methods[:a], ["() -> ::Integer"], accessibility: :public
+          assert_method_definition definition.methods[:b], ["() -> ::String"], accessibility: :public
+          assert_method_definition definition.methods[:each], ["() -> void"], accessibility: :public
+
+          # The later self type has the precedence
+          assert_method_definition definition.methods[:shared], ["() -> ::String"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_singleton_self_types_instance
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module Finder
+  def find_by_name: (String) -> instance
+end
+
+class Box[T]
+  extend Finder
+
+  def self.make: () -> instance
+  def self.klass: () -> class
+  self.@cache: Hash[Symbol, instance]
+end
+
+module BoxMethods : singleton(Box)
+  alias make2 make
+end
+
+class A
+  def self.a: () -> instance
+end
+
+class B
+  def self.b: () -> instance
+end
+
+module M : singleton(A), singleton(B)
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::BoxMethods")).tap do |definition|
+          # `instance` is the instance type of the class, with `untyped` type arguments
+          assert_method_definition definition.methods[:make], ["() -> ::Box[untyped]"], accessibility: :public
+          # `class` is the singleton type of the class
+          assert_method_definition definition.methods[:klass], ["() -> singleton(::Box)"], accessibility: :public
+          assert_method_definition definition.methods[:make2], ["() -> ::Box[untyped]"], accessibility: :public
+          assert_equal parse_type("::Hash[::Symbol, ::Box[untyped]]"), definition.instance_variables[:@cache].type
+
+          # The methods of the modules that the class extends, too
+          assert_method_definition definition.methods[:find_by_name], ["(::String) -> ::Box[untyped]"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::M")).tap do |definition|
+          assert_method_definition definition.methods[:a], ["() -> ::A"], accessibility: :public
+          assert_method_definition definition.methods[:b], ["() -> ::B"], accessibility: :public
+        end
+
+        builder.build_singleton(type_name("::Box")).tap do |definition|
+          # The singleton class itself has `instance` and `class` as written
+          assert_method_definition definition.methods[:make], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:klass], ["() -> class"], accessibility: :public
+          assert_method_definition definition.methods[:find_by_name], ["(::String) -> instance"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_build_instance_module_instance_self_types_instance
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+module Copier
+  def copy_with: () -> instance
+end
+
+class Copyable
+  include Copier
+
+  def copy: () -> instance
+  def klass: () -> class
+  @items: Hash[Symbol, instance]
+end
+
+module CopyHelper : Copyable
+  alias copy2 copy
+end
+
+module Container[T]
+  def dup3: () -> instance
+  def get: () -> T
+end
+
+class IntContainer
+  include Container[Integer]
+end
+
+module ContainerHelper : Container[Integer]
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::CopyHelper")).tap do |definition|
+          # `instance` and `class` are the instance type and the singleton type of the class
+          assert_method_definition definition.methods[:copy], ["() -> ::Copyable"], accessibility: :public
+          assert_method_definition definition.methods[:klass], ["() -> singleton(::Copyable)"], accessibility: :public
+          assert_method_definition definition.methods[:copy2], ["() -> ::Copyable"], accessibility: :public
+          assert_equal parse_type("::Hash[::Symbol, ::Copyable]"), definition.instance_variables[:@items].type
+
+          # The methods of the modules that the class includes, too
+          assert_method_definition definition.methods[:copy_with], ["() -> ::Copyable"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::Copyable")).tap do |definition|
+          assert_method_definition definition.methods[:copy], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:copy_with], ["() -> instance"], accessibility: :public
+        end
+
+        # The layers of `Container[Integer]` are not shared by the two
+        builder.build_instance(type_name("::IntContainer")).tap do |definition|
+          assert_method_definition definition.methods[:dup3], ["() -> instance"], accessibility: :public
+          assert_method_definition definition.methods[:get], ["() -> ::Integer"], accessibility: :public
+        end
+
+        builder.build_instance(type_name("::ContainerHelper")).tap do |definition|
+          assert_method_definition definition.methods[:dup3], ["() -> ::Container[untyped]"], accessibility: :public
+          assert_method_definition definition.methods[:get], ["() -> ::Integer"], accessibility: :public
+        end
+      end
+    end
+  end
+
+  def test_method_table
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        class Foo
+          def foo: () -> String
+
+          alias bar foo
+
+          private
+
+          def baz: () -> Integer
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::Foo")).tap do |definition|
+          methods = definition.methods
+          assert_instance_of Definition::MethodTable, methods
+
+          assert_operator methods, :key?, :foo
+          assert_operator methods, :key?, :__id__
+          refute_operator methods, :key?, :no_such_method
+
+          assert_method_definition methods[:foo], ["() -> ::String"], accessibility: :public
+          assert_same methods[:foo], methods[:foo]
+          assert_same methods[:foo], methods.fetch(:foo)
+          assert_nil methods[:no_such_method]
+
+          assert_raises(KeyError) { methods.fetch(:no_such_method) }
+          assert_equal :default, methods.fetch(:no_such_method, :default)
+          assert_equal :no_such_method, methods.fetch(:no_such_method) {|name| name }
+
+          # The methods of the ancestors come first
+          object_methods = builder.build_instance(type_name("::Object")).methods.keys
+          assert_equal object_methods + [:foo, :bar, :baz], methods.keys
+          assert_equal methods.keys, methods.each_key.to_a
+          assert_equal methods.keys, methods.each.map {|name, _| name }
+          assert_equal methods.keys.size, methods.size
+          refute_predicate methods, :empty?
+
+          assert_equal methods.keys.map {|name| methods[name] }, methods.values
+          assert_equal methods.values, methods.each_value.to_a
+
+          pairs = [] #: Array[[Symbol, RBS::Definition::Method]]
+          methods.each {|pair| pairs << pair }
+          assert_equal methods.keys.zip(methods.values), pairs
+
+          hash = methods.to_h
+          assert_instance_of Hash, hash
+          assert_equal methods.keys, hash.keys
+          assert_same methods[:bar], hash[:bar]
+
+          assert_equal [:baz, :initialize, :puts, :respond_to_missing?], methods.select {|_, method| method.private? }.keys.sort
+          assert_equal methods.size - 4, methods.reject {|_, method| method.private? }.size
+          assert_equal methods.size - 4, methods.count {|_, method| method.public? }
+          assert_equal hash.transform_values(&:accessibility), methods.transform_values(&:accessibility)
+
+          assert_equal hash, methods
+          assert_equal methods, builder.build_instance(type_name("::Foo")).methods
+        end
+      end
+    end
+  end
+
+  def test_method_table_shares_methods
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        module M
+          def m: () -> String
+
+          def to_i: () -> Integer
+        end
+
+        module G[T]
+          def g: () -> T
+
+          def h: () -> Integer
+        end
+
+        class Foo
+          include M
+          include G[String]
+        end
+
+        class Bar < Foo
+          include G[String]
+        end
+
+        class Baz
+          include M
+          include G[Integer]
+
+          def to_i: () -> Integer
+        end
+
+        class Qux[T]
+          def qux: () -> T
+        end
+
+        class Quux < Qux[String]
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        object = builder.build_instance(type_name("::Object"))
+        m = builder.build_instance(type_name("::M"))
+        foo = builder.build_instance(type_name("::Foo"))
+        bar = builder.build_instance(type_name("::Bar"))
+        baz = builder.build_instance(type_name("::Baz"))
+
+        # The methods of the super class are the methods of the class
+        assert_same object.methods[:__id__], foo.methods[:__id__]
+        assert_same foo.methods[:m], bar.methods[:m]
+
+        # The methods of a module are shared by the classes that have the same method to override
+        assert_same foo.methods[:m], baz.methods[:m]
+        assert_same foo.methods[:to_i], baz.methods[:to_i].super_method
+        assert_same object.methods[:to_i], foo.methods[:to_i].super_method
+
+        # A module doesn't have the methods of `BasicObject`, but shares the methods of `Object` with the other modules
+        refute_same object.methods[:__id__], m.methods[:__id__]
+        assert_nil m.methods[:__id__].super_method
+        assert_same m.methods[:__id__], builder.build_instance(type_name("::G")).methods[:__id__]
+
+        # The methods of a generic module are shared when the type arguments are the same
+        assert_same foo.methods[:g], bar.methods[:g].super_method
+        refute_same foo.methods[:g], bar.methods[:g]
+        refute_same foo.methods[:g], baz.methods[:g]
+        assert_method_definition baz.methods[:g], ["() -> ::Integer"]
+
+        # The methods of a generic super class are shared unless the type arguments are substituted
+        qux = builder.build_instance(type_name("::Qux"))
+        quux = builder.build_instance(type_name("::Quux"))
+        assert_same object.methods[:__id__], quux.methods[:__id__]
+        refute_same qux.methods[:qux], quux.methods[:qux]
+        assert_method_definition quux.methods[:qux], ["() -> ::String"]
+      end
+    end
+  end
+
+  def test_method_table_resolves_methods_on_demand
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        class Foo
+          def foo: () -> String
+
+          def bar: () -> Integer
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        definition = builder.build_instance(type_name("::Foo"))
+        resolved = definition.methods.instance_variable_get(:@methods)
+
+        assert_empty resolved
+
+        assert_operator definition.methods, :key?, :foo
+        definition.methods.each_key {}
+        definition.methods.size
+        assert_empty resolved
+
+        foo = definition.methods[:foo]
+        assert_equal [:foo], resolved.keys
+
+        # All of the methods are resolved into another hash, which has the methods resolved before
+        definition.methods.each {}
+        assert_equal [:foo], resolved.keys
+        assert_equal definition.methods.keys.sort, definition.methods.resolved_methods.keys.sort
+        assert_same definition.methods.resolved_methods, definition.methods.resolved_methods
+        assert_same foo, definition.methods[:foo]
+        assert_same foo, definition.methods.resolved_methods[:foo]
+
+        # The methods converted before are kept, too
+        mapped = definition.map_method_type {|method_type| method_type.update(location: nil) }
+        bar = mapped.methods[:bar]
+        refute_same definition.methods[:bar], bar
+        mapped.methods.each {}
+        assert_same bar, mapped.methods[:bar]
+        assert_equal definition.methods.keys.sort, mapped.methods.resolved_methods.keys.sort
+      end
+    end
+  end
+
+  def test_build_instance_mixin_alias_error
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        interface _Hello
+          def hello: () -> void
+        end
+
+        module M : _Hello
+          alias hi hello
+        end
+
+        module N
+          alias hi hello
+        end
+
+        class Foo
+          include M
+        end
+
+        class Bar
+          include N
+
+          def hello: () -> void
+        end
+
+        class Baz
+          def hello: () -> void
+
+          include N
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        # The alias is resolved with the self type of the module
+        assert_method_definition builder.build_instance(type_name("::M")).methods[:hi], ["() -> void"]
+        assert_method_definition builder.build_instance(type_name("::Foo")).methods[:hi], ["() -> void"]
+
+        # The errors are detected when the definitions are built, without resolving the methods
+        assert_raises(UnknownMethodAliasError) { builder.build_instance(type_name("::N")) }
+        assert_raises(UnknownMethodAliasError) { builder.build_instance(type_name("::Bar")) }
+        assert_raises(UnknownMethodAliasError) { builder.build_instance(type_name("::Baz")) }
+      end
+    end
+  end
+
+  def test_update
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        module M
+          def m: () -> String
+        end
+
+        class Foo
+          include M
+
+          def foo: () -> String
+        end
+
+        class Bar < Foo
+        end
+
+        class Baz
+          include M
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        foo = builder.build_instance(type_name("::Foo"))
+        bar = builder.build_instance(type_name("::Bar"))
+        baz = builder.build_instance(type_name("::Baz"))
+        baz_m = baz.methods[:m]
+
+        buffer = RBS::Buffer.new(name: Pathname("foo2.rbs"), content: <<~RBS)
+          class Foo
+            def foo: () -> Integer
+                   | ...
+
+            def foo2: () -> Symbol
+          end
+        RBS
+        _, dirs, decls = RBS::Parser.parse_signature(buffer)
+
+        new_env = env.unload(Set[])
+        new_env.add_source(RBS::Source::RBS.new(buffer, dirs, decls))
+        new_env = new_env.resolve_type_names
+
+        new_builder = builder.update(
+          env: new_env,
+          ancestor_builder: DefinitionBuilder::AncestorBuilder.new(env: new_env),
+          except: [type_name("::Foo"), type_name("::Bar")]
+        )
+
+        # The definitions of the other types are kept
+        assert_same baz, new_builder.build_instance(type_name("::Baz"))
+        assert_same baz_m, new_builder.build_instance(type_name("::Baz")).methods[:m]
+
+        new_builder.build_instance(type_name("::Foo")).tap do |definition|
+          refute_same foo, definition
+          assert_method_definition definition.methods[:foo], ["() -> ::Integer", "() -> ::String"]
+          assert_method_definition definition.methods[:foo2], ["() -> ::Symbol"]
+          assert_method_definition definition.methods[:m], ["() -> ::String"]
+        end
+
+        new_builder.build_instance(type_name("::Bar")).tap do |definition|
+          refute_same bar, definition
+          assert_method_definition definition.methods[:foo2], ["() -> ::Symbol"]
+        end
+
+        # The definitions of the builder that is updated are not changed
+        assert_same foo, builder.build_instance(type_name("::Foo"))
+        refute_operator foo.methods, :key?, :foo2
+        assert_method_definition bar.methods[:foo], ["() -> ::String"]
+      end
+    end
+  end
+
+  def test_type_def_substitutes_type_on_demand
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        module M[T]
+          def m: () -> T
+
+          def n: () -> Integer
+               | [T] (T) -> T
+
+          alias m2 m
+        end
+
+        class Foo
+          include M[String]
+
+          def foo: () -> String
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::Foo")).tap do |definition|
+          m = definition.methods[:m].defs[0]
+          foo = definition.methods[:foo].defs[0]
+
+          # The type arguments of the module are substituted when the type is requested
+          assert_nil m.instance_variable_get(:@type)
+          assert_instance_of RBS::MethodType, foo.instance_variable_get(:@type)
+
+          assert_equal parse_method_type("() -> ::String"), m.type
+          assert_same m.type, m.instance_variable_get(:@type)
+          assert_same m.type, m.type
+
+          assert_equal ["() -> ::Integer", "[T] (T) -> T"], definition.methods[:n].method_types.map(&:to_s)
+          assert_equal parse_method_type("() -> ::String"), foo.type
+
+          # An alias has the type of the original method
+          assert_same m.type, definition.methods[:m2].defs[0].type
+        end
+
+        builder.build_instance(type_name("::Foo")).tap do |definition|
+          # A type def given a substitution works like one with the substituted type
+          m2 = definition.methods[:m2]
+          original = builder.build_instance(type_name("::M")).methods[:m].defs[0]
+          type_def = Definition::Method::TypeDef.new(
+            type: original.type,
+            subst: RBS::Substitution.build([:T], [parse_type("::String")]),
+            member: original.member,
+            defined_in: original.defined_in,
+            implemented_in: original.implemented_in
+          )
+
+          assert_equal m2.alias_of.defs[0], type_def
+          assert_equal parse_method_type("() -> ::String"), type_def.update(implemented_in: nil).type
+        end
+      end
+    end
+  end
+
+  def test_annotations_are_allocated_on_demand
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<~RBS
+        class Foo
+          def foo: () -> String
+
+          %a{deprecated}
+          def bar: %a{pure} () -> String
+                 | () { () -> void } -> String
+        end
+      RBS
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        builder.build_instance(type_name("::Foo")).tap do |definition|
+          foo = definition.methods[:foo]
+          bar = definition.methods[:bar]
+
+          # A method without annotations has no array of annotations until it is requested
+          assert_nil foo.instance_variable_get(:@annotations)
+          assert_nil foo.defs[0].instance_variable_get(:@member_annotations)
+          assert_nil foo.defs[0].instance_variable_get(:@overload_annotations)
+
+          assert_empty foo.defs[0].each_annotation.to_a
+          assert_nil foo.defs[0].update(implemented_in: nil).instance_variable_get(:@member_annotations)
+          assert_nil foo.update(accessibility: :private).instance_variable_get(:@annotations)
+          assert_nil foo.defs[0].instance_variable_get(:@member_annotations)
+          assert_nil foo.instance_variable_get(:@annotations)
+
+          assert_equal [], foo.annotations
+          assert_equal [], foo.extra_annotations
+          assert_equal [], foo.defs[0].member_annotations
+          assert_equal [], foo.defs[0].overload_annotations
+          assert_equal [], foo.defs[0].annotations
+
+          # The arrays can be updated
+          foo.defs[0].member_annotations << AST::Annotation.new(string: "hello", location: nil)
+          assert_equal ["hello"], foo.defs[0].each_annotation.map(&:string)
+          assert_equal ["hello"], foo.defs[0].update(implemented_in: nil).member_annotations.map(&:string)
+
+          assert_equal ["deprecated"], bar.annotations.map(&:string)
+          assert_equal ["deprecated"], bar.update(accessibility: :private).annotations.map(&:string)
+          assert_equal [], bar.update(annotations: []).annotations
+
+          assert_equal ["deprecated"], bar.defs[0].member_annotations.map(&:string)
+          assert_equal ["pure"], bar.defs[0].overload_annotations.map(&:string)
+          assert_equal ["deprecated", "pure"], bar.defs[0].each_annotation.map(&:string)
+          assert_equal ["deprecated"], bar.defs[1].each_annotation.map(&:string)
+          assert_equal ["deprecated", "pure"], bar.defs[0].update(implemented_in: nil).each_annotation.map(&:string)
+
+          # The writers store copies of the arrays
+          annotations = [AST::Annotation.new(string: "world", location: nil)]
+          bar.annotations = annotations
+          bar.defs[1].member_annotations = annotations
+          bar.defs[1].overload_annotations = annotations
+          annotations.clear
+
+          assert_equal ["world"], bar.annotations.map(&:string)
+          assert_equal ["world", "world"], bar.defs[1].each_annotation.map(&:string)
+
+          bar.annotations = []
+          assert_equal [], bar.annotations
         end
       end
     end

@@ -127,7 +127,11 @@ module RBS
           s.apply(self)
         end
       end
-      class Class < Base; end
+      class Class < Base
+        def sub(s)
+          s.apply(self)
+        end
+      end
     end
 
     class Variable

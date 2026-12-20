@@ -534,6 +534,14 @@ module Process
   # <code>:CLOCK_PROCESS_CPUTIME_ID</code>, and
   # <code>:CLOCK_THREAD_CPUTIME_ID</code> are optional.
   #
+  # <code>:CLOCK_THREAD_CPUTIME_ID</code> measures the native thread that reads
+  # it, not the Ruby thread.  Under the M:N thread scheduler (see
+  # `RUBY_MN_THREADS`) a Ruby thread can move between native threads, so two reads
+  # taken from one Ruby thread may come from different native threads, and the
+  # later read can be smaller than the earlier one.  To measure elapsed time
+  # there, use <code>:CLOCK_PROCESS_CPUTIME_ID</code> or
+  # <code>:CLOCK_MONOTONIC</code>.
+  #
   # Certain emulations are used when the given `clock_id` is not supported
   # directly:
   #
@@ -631,7 +639,7 @@ module Process
   # others don't, so the result may vary across systems.
   #
   def self.clock_gettime: (Symbol | Integer clock_id) -> Float
-                        | (Symbol | Integer clock_id, :float_second | :float_millisecond | :float_microsecond unit) -> Float
+                        | (Symbol | Integer clock_id, :float_second | :float_millisecond | :float_microsecond | nil unit) -> Float
                         | (Symbol | Integer clock_id, :second | :millisecond | :microsecond | :nanosecond unit) -> Integer
 
   # <!--
@@ -715,7 +723,8 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.egid=: (Integer arg0) -> Integer
+  def self.egid=: (Integer group) -> Integer
+                | (String group) -> String
 
   # <!--
   #   rdoc-file=process.c
@@ -737,7 +746,8 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.euid=: (Integer arg0) -> Integer
+  def self.euid=: (Integer user) -> Integer
+                | (String user) -> String
 
   # <!--
   #   rdoc-file=process.c
@@ -749,7 +759,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.getpgid: (Integer pid) -> Integer
+  def self.getpgid: (int pid) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -784,7 +794,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.getpriority: (Integer kind, Integer arg0) -> Integer
+  def self.getpriority: (int kind, int arg0) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -844,7 +854,7 @@ module Process
   #
   #     Process.gid = 1000 # => 1000
   #
-  def self.gid=: (Integer arg0) -> Integer
+  def self.gid=: (Integer | String group) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -898,7 +908,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.initgroups: (String username, Integer gid) -> ::Array[Integer]
+  def self.initgroups: (string username, int gid) -> ::Array[Integer]
 
   # <!--
   #   rdoc-file=process.c
@@ -969,7 +979,7 @@ module Process
   #
   # In the last two cases, signals may have been sent to some processes.
   #
-  def self.kill: (Integer | interned signal, *Integer pids) -> Integer
+  def self.kill: (Integer | interned signal, *int pids) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -1050,7 +1060,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.setpgid: (Integer pid, Integer arg0) -> Integer
+  def self.setpgid: (int pid, int arg0) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -1077,7 +1087,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.setpriority: (Integer kind, Integer arg0, Integer priority) -> Integer
+  def self.setpriority: (int kind, int who, int priority) -> Integer
 
   # <!--
   #   rdoc-file=ruby.c
@@ -1154,7 +1164,7 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.setrlimit: (interned | Integer resource, Integer cur_limit, ?Integer max_limit) -> nil
+  def self.setrlimit: (interned | int resource, int cur_limit, ?int max_limit) -> nil
 
   # <!--
   #   rdoc-file=process.c
@@ -1206,6 +1216,7 @@ module Process
   # Not available on all platforms.
   #
   def self.uid=: (Integer user) -> Integer
+               | (String user) -> String
 
   # <!--
   #   rdoc-file=process.c
@@ -1341,7 +1352,7 @@ module Process
   #
   # Process.waitpid is an alias for Process.wait.
   #
-  def self.wait: (?Integer pid, ?Integer flags) -> Integer
+  def self.wait: %a{implicitly-returns-nil} (?int pid, ?int flags) -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -1356,7 +1367,7 @@ module Process
   #
   # Process.waitpid2 is an alias for Process.wait2.
   #
-  def self.wait2: (?Integer pid, ?Integer flags) -> [ Integer, Process::Status ]
+  def self.wait2: %a{implicitly-returns-nil} (?int pid, ?int flags) -> [ Integer, Process::Status ]
 
   # <!--
   #   rdoc-file=process.c
@@ -1504,7 +1515,7 @@ module Process
   #
   # Process.waitpid is an alias for Process.wait.
   #
-  def self.waitpid: (?Integer pid, ?Integer flags) -> Integer
+  def self.waitpid: (?int pid, ?int flags) -> Integer
 
   # <!-- rdoc-file=process.c -->
   # Like Process.waitpid, but returns an array containing the child process `pid`
@@ -1516,7 +1527,7 @@ module Process
   #
   # Process.waitpid2 is an alias for Process.wait2.
   #
-  def self.waitpid2: (?Integer pid, ?Integer flags) -> [ Integer, Process::Status ]
+  def self.waitpid2: (?int pid, ?int flags) -> [ Integer, Process::Status ]
 
   # <!--
   #   rdoc-file=process.c
@@ -1543,6 +1554,8 @@ module Process
   # *   Frees all empty heap pages and increments the allocatable pages counter by
   #     the number of pages freed.
   # *   Invoke `malloc_trim` if available to free empty malloc pages.
+  # *   Eagerly loads the `error_highlight`, `did_you_mean`, and `syntax_suggest`
+  #     gems, which are otherwise loaded lazily on the first error display.
   #
   def self.warmup: () -> bool
 end
@@ -1898,19 +1911,17 @@ class Process::Status < Object
   # pid or nil); see Process.wait for the values of `pid` and `flags`.
   #
   # If there are child processes, waits for a child process to exit and returns a
-  # Process::Status object containing information on that process; sets
-  # thread-local variable <code>$?</code>:
+  # Process::Status object containing information on that process. Unlike
+  # Process.wait, this method does not set thread-local variable <code>$?</code>:
   #
   #     Process.spawn('cat /nop') # => 1155880
   #     Process::Status.wait      # => #<Process::Status: pid 1155880 exit 1>
-  #     $?                        # => #<Process::Status: pid 1155508 exit 1>
+  #     $?                        # => nil # Not set.
   #
   # If there is no child process, returns an "empty" Process::Status object that
-  # does not represent an actual process; does not set thread-local variable
-  # <code>$?</code>:
+  # does not represent an actual process:
   #
   #     Process::Status.wait # => #<Process::Status: pid -1 exit 0>
-  #     $?                   # => #<Process::Status: pid 1155508 exit 1> # Unchanged.
   #
   # May invoke the scheduler hook Fiber::Scheduler#process_wait.
   #

@@ -33,7 +33,7 @@
 # Like a File stream, an IO stream has:
 #
 # *   A read/write mode, which may be read-only, write-only, or read/write; see
-#     [Read/Write Mode](rdoc-ref:File@Read-2FWrite+Mode).
+#     [Read/Write Mode](rdoc-ref:File@ReadWrite+Mode).
 # *   A data mode, which may be text-only or binary; see [Data
 #     Mode](rdoc-ref:File@Data+Mode).
 # *   Internal and external encodings; see [Encodings](rdoc-ref:File@Encodings).
@@ -64,8 +64,8 @@
 #       Fifth line
 #     EOT
 #
-#     # Russian text.
-#     russian = "\u{442 435 441 442}" # => "тест"
+#     # Japanese text.
+#     japanese = 'こんにちは'
 #
 #     # Binary data.
 #     data = "\u9990\u9991\u9992\u9993\u9994"
@@ -73,8 +73,8 @@
 #     # Text file.
 #     File.write('t.txt', text)
 #
-#     # File with Russian text.
-#     File.write('t.rus', russian)
+#     # File with Japanese text.
+#     File.write('t.ja', japanese)
 #
 #     # File with binary data.
 #     f = File.new('t.dat', 'wb:UTF-16')
@@ -101,7 +101,7 @@
 #     text-only otherwise.
 # *   <code>:autoclose</code>: If a truthy value, specifies that the `fd` will
 #     close when the stream closes; otherwise it remains open.
-# *   <code>:path:</code> If a string value is provided, it is used in #inspect
+# *   <code>:path</code>: If a string value is provided, it is used in #inspect
 #     and is available as #path method.
 #
 # Also available are the options offered in String#encode, which may control
@@ -184,7 +184,12 @@
 # ### Line Input
 #
 # Class IO supports line-oriented input for [files](rdoc-ref:IO@File+Line+Input)
-# and [IO streams](rdoc-ref:IO@Stream+Line+Input)
+# and [IO streams](rdoc-ref:IO@Stream+Line+Input).
+#
+# #### Line Input Options
+#
+# Optional keyword argument `chomp` (default: `false`) specifies whether line
+# separators are to be excluded from the result of a read.
 #
 # #### File Line Input
 #
@@ -300,11 +305,13 @@
 #     File.open('t.txt') {|f| f.gets(11) } # => "First line\n"
 #     File.open('t.txt') {|f| f.gets(12) } # => "First line\n"
 #
-#     # Text with 2-byte characters, which will not be split.
-#     File.open('t.rus') {|f| f.gets(1).size } # => 1
-#     File.open('t.rus') {|f| f.gets(2).size } # => 1
-#     File.open('t.rus') {|f| f.gets(3).size } # => 2
-#     File.open('t.rus') {|f| f.gets(4).size } # => 2
+#     # Text with 3-byte characters, which will not be split.
+#     File.read('t.ja') # => "こんにちは"
+#     File.open('t.ja') {|f| f.gets(1).size }      # => 1
+#     File.open('t.ja') {|f| f.gets(2).size }      # => 1
+#     File.open('t.ja') {|f| f.gets(3).size }      # => 1
+#     File.open('t.ja') {|f| f.gets(4).size }      # => 2
+#     File.open('t.ja') {|f| f.gets(5).size }      # => 2
 #
 # ##### Line Separator and Line Limit
 #
@@ -457,8 +464,8 @@
 #
 # First, what's elsewhere. Class IO:
 #
-# *   Inherits from [class Object](rdoc-ref:Object@What-27s+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@What-27s+Here), which
+# *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here), which
 #     provides dozens of additional methods.
 #
 # Here, class IO provides methods that are useful for:
@@ -505,8 +512,8 @@
 #     raises an exception on end-of-stream.
 # *   #readchar: Returns the next character read from `self`; same as #getc, but
 #     raises an exception on end-of-stream.
-# *   #readline: Returns the next line read from `self`; same as #getline, but
-#     raises an exception of end-of-stream.
+# *   #readline: Returns the next line read from `self`; same as #gets, but
+#     raises an exception on end-of-stream.
 # *   #readlines: Returns an array of all lines read read from `self`.
 # *   #readpartial: Returns up to the given number of bytes from `self`.
 #
@@ -640,8 +647,9 @@ class IO < Object
   #   - advise(advice, offset = 0, len = 0) -> nil
   # -->
   # Invokes Posix system call
-  # [posix_fadvise(2)](https://linux.die.net/man/2/posix_fadvise), which announces
-  # an intention to access data from the current file in a particular manner.
+  # [posix_fadvise(2)](https://man7.org/linux/man-pages/man2/posix_fadvise.2.html)
+  # , which announces an intention to access data from the current file in a
+  # particular manner.
   #
   # The arguments and results are platform-dependent.
   #
@@ -667,7 +675,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def advise: (:normal | :sequential | :random | :willneed | :dontneed | :noreuse advise, ?Integer offset, ?Integer len) -> nil
+  def advise: (:normal | :sequential | :random | :willneed | :dontneed | :noreuse advise, ?int? offset, ?int? len) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -882,10 +890,11 @@ class IO < Object
   # Calls the given block with each byte (0..255) in the stream; returns `self`.
   # See [Byte IO](rdoc-ref:IO@Byte+IO).
   #
-  #     f = File.new('t.rus')
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.new('t.ja')
   #     a = []
   #     f.each_byte {|b| a << b }
-  #     a # => [209, 130, 208, 181, 209, 129, 209, 130]
+  #     a # => [227, 129, 147, 227, 130, 147, 227, 129, 171, 227, 129, 161, 227, 129, 175]
   #     f.close
   #
   # Returns an Enumerator if no block is given.
@@ -903,10 +912,11 @@ class IO < Object
   # Calls the given block with each character in the stream; returns `self`. See
   # [Character IO](rdoc-ref:IO@Character+IO).
   #
-  #     f = File.new('t.rus')
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.new('t.ja')
   #     a = []
   #     f.each_char {|c| a << c.ord }
-  #     a # => [1090, 1077, 1089, 1090]
+  #     a # => [12371, 12435, 12395, 12385, 12399]
   #     f.close
   #
   # Returns an Enumerator if no block is given.
@@ -923,10 +933,11 @@ class IO < Object
   # -->
   # Calls the given block with each codepoint in the stream; returns `self`:
   #
-  #     f = File.new('t.rus')
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.new('t.ja')
   #     a = []
   #     f.each_codepoint {|c| a << c }
-  #     a # => [1090, 1077, 1089, 1090]
+  #     a # => [12371, 12435, 12395, 12385, 12399]
   #     f.close
   #
   # Returns an Enumerator if no block is given.
@@ -987,9 +998,10 @@ class IO < Object
   #   rdoc-file=io.c
   #   - fcntl(integer_cmd, argument) -> integer
   # -->
-  # Invokes Posix system call [fcntl(2)](https://linux.die.net/man/2/fcntl), which
-  # provides a mechanism for issuing low-level commands to control or query a
-  # file-oriented I/O stream. Arguments and results are platform dependent.
+  # Invokes Posix system call
+  # [fcntl(2)](https://man7.org/linux/man-pages/man2/fcntl.2.html), which provides
+  # a mechanism for issuing low-level commands to control or query a file-oriented
+  # I/O stream. Arguments and results are platform dependent.
   #
   # If `argument` is a number, its value is passed directly; if it is a string, it
   # is interpreted as a binary sequence of bytes. (Array#pack might be a useful
@@ -997,7 +1009,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def fcntl: (Integer integer_cmd, String | Integer argument) -> Integer
+  def fcntl: (int integer_cmd, ?(string | int | bool | nil) argument) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1065,8 +1077,9 @@ class IO < Object
   #     f = File.open('t.txt')
   #     f.getbyte # => 70
   #     f.close
-  #     f = File.open('t.rus')
-  #     f.getbyte # => 209
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.open('t.ja')
+  #     f.getbyte # => 227
   #     f.close
   #
   # Related: IO#readbyte (may raise EOFError).
@@ -1083,8 +1096,9 @@ class IO < Object
   #     f = File.open('t.txt')
   #     f.getc     # => "F"
   #     f.close
-  #     f = File.open('t.rus')
-  #     f.getc.ord # => 1090
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.open('t.ja')
+  #     f.getc.ord # => 12371
   #     f.close
   #
   # Related:  IO#readchar (may raise EOFError).
@@ -1157,7 +1171,7 @@ class IO < Object
   #     f.gets(chomp: true) # => nil
   #     f.close
   #
-  def gets: (string? sep, ?int limit, ?chomp: boolish) -> String?
+  def gets: (string? sep, ?int? limit, ?chomp: boolish) -> String?
           | (?int limit, ?chomp: boolish) -> String?
 
   # <!--
@@ -1179,7 +1193,8 @@ class IO < Object
   # The new IO object does not inherit encoding (because the integer file
   # descriptor does not have an encoding):
   #
-  #     fd = IO.sysopen('t.rus', 'rb')
+  #     File.read('t.ja') # => "こんにちは"
+  #     fd = IO.sysopen('t.ja', 'rb')
   #     io = IO.new(fd)
   #     io.external_encoding # => #<Encoding:UTF-8> # Not ASCII-8BIT.
   #
@@ -1199,7 +1214,7 @@ class IO < Object
   #     IO.new(fd, internal_encoding: nil) # => #<IO:fd 3>
   #     IO.new(fd, autoclose: true)        # => #<IO:fd 3>
   #
-  def initialize: ( int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> void
+  def initialize: ( int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) -> void
 
   # <!--
   #   rdoc-file=io.c
@@ -1222,14 +1237,15 @@ class IO < Object
   #
   # See [Encodings](rdoc-ref:File@Encodings).
   #
-  def internal_encoding: () -> Encoding
+  def internal_encoding: () -> Encoding?
 
   # <!--
   #   rdoc-file=io.c
   #   - ioctl(integer_cmd, argument) -> integer
   # -->
-  # Invokes Posix system call [ioctl(2)](https://linux.die.net/man/2/ioctl), which
-  # issues a low-level command to an I/O device.
+  # Invokes Posix system call
+  # [ioctl(2)](https://man7.org/linux/man-pages/man2/ioctl.2.html), which issues a
+  # low-level command to an I/O device.
   #
   # Issues a low-level command to an I/O device. The arguments and returned value
   # are platform-dependent. The effect of the call is platform-dependent.
@@ -1239,7 +1255,7 @@ class IO < Object
   #
   # Not implemented on all platforms.
   #
-  def ioctl: (Integer integer_cmd, String | Integer argument) -> Integer
+  def ioctl: (int integer_cmd, ?(string | int | bool | nil) argument) -> Integer
 
   # <!--
   #   rdoc-file=ext/etc/etc.c
@@ -1259,17 +1275,19 @@ class IO < Object
   #
   def pathconf: (Integer name) -> Integer?
 
-  # <!--
-  #   rdoc-file=io.c
-  #   - isatty -> true or false
-  # -->
+  # <!-- rdoc-file=ext/io/console/console.c -->
   # Returns `true` if the stream is associated with a terminal device (tty),
-  # `false` otherwise:
+  # `false` otherwise.
   #
-  #     f = File.new('t.txt').isatty    #=> false
-  #     f.close
-  #     f = File.new('/dev/tty').isatty #=> true
-  #     f.close
+  # If one or more +type+s are given, returns `true` if the stream is associated
+  # with any of the specified tty types.
+  #
+  # *   `nil` : Returns the result of the default tty check, as if no type were
+  #     given.  It can be combined with other types.
+  # *   <code>:any</code> : Returns `true` for any known kind of tty, including
+  #     the default tty.
+  # *   <code>:cygwin</code> : Returns `true` for cygwin tty, on Windows.
+  # *   <code>:msys</code> : Returns `true` for msys2 tty, on Windows.
   #
   def isatty: () -> bool
 
@@ -1289,19 +1307,18 @@ class IO < Object
   # Sets and returns the line number for the stream; see [Line
   # Number](rdoc-ref:IO@Line+Number).
   #
-  def lineno=: (Integer integer) -> Integer
+  def lineno=: [T < _ToInt] (T integer) -> T
 
   # <!--
   #   rdoc-file=io.c
   #   - path -> string or nil
   # -->
-  # Returns the path associated with the IO, or `nil` if there is no path
-  # associated with the IO. It is not guaranteed that the path exists on the
-  # filesystem.
-  #
-  #     $stdin.path # => "<STDIN>"
-  #
-  #     File.open("testfile") {|f| f.path} # => "testfile"
+  # Returns the string path associated with `self`,
+  # or `nil` if there is no associated path:
+  #     path = 'doc/maintainers.md'
+  # fd = File.open(path).fileno # => 6
+  # IO.new(fd, path: path).path # => "doc/maintainers.md"
+  # IO.new(fd).path             # => nil
   #
   def path: () -> String?
 
@@ -1325,7 +1342,7 @@ class IO < Object
   #     In child, pid is 26209
   #     In parent, child pid is 26209
   #
-  def pid: () -> Integer
+  def pid: () -> Integer?
 
   # <!--
   #   rdoc-file=io.c
@@ -1342,7 +1359,7 @@ class IO < Object
   #
   # Related: IO#seek, IO#tell.
   #
-  def pos=: (Integer new_position) -> Integer
+  def pos=: (int new_position) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1408,7 +1425,7 @@ class IO < Object
   # For details on `format_string`, see [Format
   # Specifications](rdoc-ref:language/format_specifications.rdoc).
   #
-  def printf: (String format_string, *untyped objects) -> nil
+  def printf: (string format_string, *untyped objects) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -1440,8 +1457,8 @@ class IO < Object
   # newline sequence. If called without arguments, writes a newline. See [Line
   # IO](rdoc-ref:IO@Line+IO).
   #
-  # Note that each added newline is the character <code>"\n"<//tt>, not the output
-  # record separator (<tt>$\</code>).
+  # Note that each added newline is the character <code>"\n"</code>, not the
+  # output record separator (<code>$\</code>).
   #
   # Treatment for each object:
   #
@@ -1626,8 +1643,9 @@ class IO < Object
   #
   # read_nonblock causes EOFError on EOF.
   #
-  # On some platforms, such as Windows, non-blocking mode is not supported on IO
-  # objects other than sockets. In such cases, Errno::EBADF will be raised.
+  # If the underlying file descriptor cannot be set to non-blocking mode,
+  # read_nonblock will still attempt to read from the file descriptor. For
+  # example, this can occur with regular files on Windows.
   #
   # If the read byte buffer is not empty, read_nonblock reads from the buffer like
   # readpartial. In this case, the read(2) system call is not called.
@@ -1670,8 +1688,9 @@ class IO < Object
   #     f = File.open('t.txt')
   #     f.readbyte # => 70
   #     f.close
-  #     f = File.open('t.rus')
-  #     f.readbyte # => 209
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.open('t.ja')
+  #     f.readbyte # => 227
   #     f.close
   #
   # Related: IO#getbyte (will not raise EOFError).
@@ -1688,8 +1707,9 @@ class IO < Object
   #     f = File.open('t.txt')
   #     f.readchar     # => "F"
   #     f.close
-  #     f = File.open('t.rus')
-  #     f.readchar.ord # => 1090
+  #     File.read('t.ja') # => "こんにちは"
+  #     f = File.open('t.ja')
+  #     f.readchar.ord # => 12371
   #     f.close
   #
   # Related:  IO#getc (will not raise EOFError).
@@ -1707,7 +1727,8 @@ class IO < Object
   # Optional keyword argument `chomp` specifies whether line separators are to be
   # omitted.
   #
-  def readline: (?String sep, ?Integer limit, ?chomp: boolish) -> String
+  def readline: (string? sep, ?int? limit, ?chomp: boolish) -> String
+              | (?int limit, ?chomp: boolish) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -1767,7 +1788,8 @@ class IO < Object
   #     # => ["First line", "Second line", "", "Fourth line", "Fifth line"]
   #     f.close
   #
-  def readlines: (?String sep, ?Integer limit, ?chomp: boolish) -> ::Array[String]
+  def readlines: (string? sep, ?int? limit, ?chomp: boolish) -> ::Array[String]
+               | (?int limit, ?chomp: boolish) -> ::Array[String]
 
   # <!--
   #   rdoc-file=io.c
@@ -1782,7 +1804,7 @@ class IO < Object
   #
   # *   Contains `maxlen` bytes from the stream, if available.
   # *   Otherwise contains all available bytes, if any available.
-  # *   Otherwise is an empty string.
+  # *   Is an empty string if `maxlen` is zero.
   #
   # With the single non-negative integer argument `maxlen` given, returns a new
   # string:
@@ -1892,7 +1914,7 @@ class IO < Object
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
   def reopen: (IO other_IO_or_path) -> IO
-            | (String other_IO_or_path, ?String mode_str) -> IO
+            | (path other_IO_or_path, ?string | int | nil mode_str) -> IO
 
   # <!--
   #   rdoc-file=io.c
@@ -1949,7 +1971,7 @@ class IO < Object
   #         f.tell            # => 12
   #         f.close
   #
-  # *   <code>:SET</code> or <code>IO:SEEK_SET</code>: Repositions the stream to
+  # *   <code>:SET</code> or <code>IO::SEEK_SET</code>: Repositions the stream to
   #     the given `offset`:
   #
   #         f = File.open('t.txt')
@@ -1962,7 +1984,7 @@ class IO < Object
   #
   # Related: IO#pos=, IO#tell.
   #
-  def seek: (Integer amount, ?Integer whence) -> Integer
+  def seek: (int amount, ?int | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -1988,8 +2010,7 @@ class IO < Object
   # Optional keyword arguments `enc_opts` specify [Encoding
   # options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def set_encoding: (?String | Encoding ext_or_ext_int_enc) -> self
-                  | (?String | Encoding ext_or_ext_int_enc, ?String | Encoding int_enc) -> self
+  def set_encoding: (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?invalid: :replace ?, ?undef: :replace ?, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) -> self
 
   # <!--
   #   rdoc-file=io.c
@@ -2017,15 +2038,24 @@ class IO < Object
 
   # <!--
   #   rdoc-file=file.c
-  #   - ios.stat    -> stat
+  #   - stat -> stat
   # -->
-  # Returns status information for *ios* as an object of type File::Stat.
-  #
-  #     f = File.new("testfile")
-  #     s = f.stat
-  #     "%o" % s.mode   #=> "100644"
-  #     s.blksize       #=> 4096
-  #     s.atime         #=> Wed Apr 09 08:53:54 CDT 2003
+  # Returns a new File::Stat object for `self`.
+  # Unlike File#lstat, *does follow* symbolic links;
+  # therefore if `self` is a symbolic link,
+  # the returned object contains information for the target entry, not `self`:
+  #     file_path = '/etc/passwd'
+  # link_path = '/tmp/foo'
+  # File.symlink(file_path, link_path)
+  # file = File.new(file_path) # => #<File:/etc/passwd>
+  # link = File.new(link_path) # => #<File:/tmp/foo>
+  # # Method stat does follow the symlink, so the birthtimes are the same.
+  # file.stat.birthtime        # => 2025-06-10 11:10:47.358999941 -0500
+  # link.stat.birthtime        # => 2025-06-10 11:10:47.358999941 -0500
+  # # Method lstat does not follow the symlink, so the birthtimes are different.
+  # file.lstat.birthtime       # => 2025-06-10 11:10:47.358999941 -0500
+  # link.lstat.birthtime       # => 2026-09-23 16:35:59.321566598 -0500
+  # File.delete(link_path)     # Clean up.
   #
   def stat: () -> File::Stat
 
@@ -2079,7 +2109,7 @@ class IO < Object
   #
   # This method should not be used with other stream-reader methods.
   #
-  def sysread: (Integer maxlen, ?String? outbuf) -> String
+  def sysread: (int maxlen, ?string? outbuf) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2090,7 +2120,7 @@ class IO < Object
   # *   Uses low-level system functions.
   # *   Returns the new position.
   #
-  def sysseek: (Integer amount, ?Integer whence) -> Integer
+  def sysseek: (int amount, ?int | :SET | :CUR | :END | :DATA | :HOLE whence) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2188,24 +2218,31 @@ class IO < Object
   def to_io: () -> self
 
   # <!-- rdoc-file=io.c -->
-  # Returns the path associated with the IO, or `nil` if there is no path
-  # associated with the IO. It is not guaranteed that the path exists on the
-  # filesystem.
-  #
-  #     $stdin.path # => "<STDIN>"
-  #
-  #     File.open("testfile") {|f| f.path} # => "testfile"
+  # Returns the string path associated with `self`,
+  # or `nil` if there is no associated path:
+  #     path = 'doc/maintainers.md'
+  # fd = File.open(path).fileno # => 6
+  # IO.new(fd, path: path).path # => "doc/maintainers.md"
+  # IO.new(fd).path             # => nil
   #
   alias to_path path
 
-  # <!-- rdoc-file=io.c -->
+  # <!--
+  #   rdoc-file=ext/io/console/console.c
+  #   - io.tty?([mode, ...])       -> true or false
+  # -->
   # Returns `true` if the stream is associated with a terminal device (tty),
-  # `false` otherwise:
+  # `false` otherwise.
   #
-  #     f = File.new('t.txt').isatty    #=> false
-  #     f.close
-  #     f = File.new('/dev/tty').isatty #=> true
-  #     f.close
+  # If one or more +type+s are given, returns `true` if the stream is associated
+  # with any of the specified tty types.
+  #
+  # *   `nil` : Returns the result of the default tty check, as if no type were
+  #     given.  It can be combined with other types.
+  # *   <code>:any</code> : Returns `true` for any known kind of tty, including
+  #     the default tty.
+  # *   <code>:cygwin</code> : Returns `true` for cygwin tty, on Windows.
+  # *   <code>:msys</code> : Returns `true` for msys2 tty, on Windows.
   #
   alias tty? isatty
 
@@ -2246,7 +2283,7 @@ class IO < Object
   #     f.read              # => "BCDE012"
   #     f.close
   #
-  def ungetbyte: (String | Integer object) -> nil
+  def ungetbyte: (string | Integer | nil object) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -2288,7 +2325,7 @@ class IO < Object
   #     f.getc.ord      # => 1090
   #     f.close
   #
-  def ungetc: (String object) -> nil
+  def ungetc: (Integer | string object) -> nil
 
   # <!--
   #   rdoc-file=io.c
@@ -2375,16 +2412,16 @@ class IO < Object
   # Behaves like IO.read, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  def self.binread: (path name, ?Integer? length, ?Integer offset) -> String
+  def self.binread: (path name, ?int? length, ?int? offset) -> String
 
   # <!--
   #   rdoc-file=io.c
-  #   - IO.binwrite(path, string, offset = 0)    -> integer
+  #   - IO.binwrite(path, string, offset = 0, **opts)    -> integer
   # -->
   # Behaves like IO.write, except that the stream is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  def self.binwrite: (path name, _ToS string, ?Integer offset, ?mode: String mode) -> Integer
+  def self.binwrite: (path name, _ToS string, ?int? offset, ?mode: string | int | nil mode, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2436,7 +2473,7 @@ class IO < Object
   #     IO.copy_stream('t.txt', 't.tmp', 11, 11) # => 11
   #     IO.read('t.tmp')                         # => "Second line"
   #
-  def self.copy_stream: (String | _Reader | _ReaderPartial src, String | _Writer dst, ?Integer? copy_length, ?Integer src_offset) -> Integer
+  def self.copy_stream: (String | _ToPath | _CopyStreamReader | _CopyStreamReaderPartial src, String | _ToPath | _CopyStreamWriter dst, ?int? copy_length, ?int? src_offset) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -2598,10 +2635,10 @@ class IO < Object
   #
   # Raises exceptions that IO.pipe and Kernel.spawn raise.
   #
-  def self.popen: (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> instance
-                | (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> instance
-                | [X] (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) { (instance) -> X } -> X
-                | [X] (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) { (instance) -> X } -> X
+  def self.popen: (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) -> instance
+                | (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) -> instance
+                | [X] (string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) { (instance) -> X } -> X
+                | [X] (Hash[string, string?] env, string | cmd_array cmd, ?string | int mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: path) { (instance) -> X } -> X
 
   # The command can be given as:
   #
@@ -2681,12 +2718,14 @@ class IO < Object
   #
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
-  # *   [Line Options](rdoc-ref:IO@Line+IO).
+  # *   [Line Input Options](rdoc-ref:IO@Line+Input+Options).
   #
   # Returns an Enumerator if no block is given.
   #
-  def self.foreach: (path path, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (String line) -> void } -> nil
-                  | (path path, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Enumerator[String, nil]
+  def self.foreach: (path path, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) { (String line) -> void } -> nil
+                  | (path path, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) { (String line) -> void } -> nil
+                  | (path path, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) -> ::Enumerator[String, nil]
+                  | (path path, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) -> ::Enumerator[String, nil]
 
   # <!--
   #   rdoc-file=io.c
@@ -2764,8 +2803,42 @@ class IO < Object
   #     Sending message to parent
   #     Parent got: <Hi Dad>
   #
-  def self.pipe: (?String | Encoding | nil ext_or_ext_int_enc, ?String | Encoding | nil int_enc, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> [IO, IO]
-               | [X] (?String | Encoding | nil ext_or_ext_int_enc, ?String | Encoding | nil int_enc, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) { (IO read_io, IO write_io) -> X } -> X
+  def self.pipe: (
+                   ?encoding? ext_or_ext_int_enc,
+                   ?encoding? int_enc,
+                   # open options
+                   ?textmode: boolish,
+                   ?binmode: boolish,
+                   # encoding options
+                   ?invalid: :replace | nil,
+                   ?undef: :replace | nil,
+                   ?replace: string?,
+                   ?xml: (:text | :attr)?,
+                   ?newline: (:universal | :crlf | :cr | :lf)?,
+                   ?universal_newline: boolish,
+                   ?cr_newline: boolish,
+                   ?crlf_newline: boolish,
+                   ?lf_newline: boolish,
+                   ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref
+                 ) -> [IO, IO]
+               | [X] (
+                   ?encoding? ext_or_ext_int_enc,
+                   ?encoding? int_enc,
+                   # open options
+                   ?textmode: boolish,
+                   ?binmode: boolish,
+                   # encoding options
+                   ?invalid: :replace | nil,
+                   ?undef: :replace | nil,
+                   ?replace: string?,
+                   ?xml: (:text | :attr)?,
+                   ?newline: (:universal | :crlf | :cr | :lf)?,
+                   ?universal_newline: boolish,
+                   ?cr_newline: boolish,
+                   ?crlf_newline: boolish,
+                   ?lf_newline: boolish,
+                   ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref
+                 ) { ([IO, IO] pipe) -> X } -> X
 
   # <!--
   #   rdoc-file=io.c
@@ -2779,8 +2852,12 @@ class IO < Object
   # With only argument `path` given, reads in text mode and returns the entire
   # content of the file at the given path:
   #
-  #     IO.read('t.txt')
-  #     # => "First line\nSecond line\n\nThird line\nFourth line\n"
+  #     File.read('t.txt')
+  #     # => "First line\nSecond line\n\nFourth line\nFifth line\n"
+  #     File.read('t.ja')
+  #     # => "こんにちは"
+  #     File.read('t.dat')
+  #     # => "\xFE\xFF\x99\x90\x99\x91\x99\x92\x99\x93\x99\x94"
   #
   # On Windows, text mode can terminate reading and leave bytes in the file unread
   # when encountering certain special bytes. Consider using IO.binread if all
@@ -2788,22 +2865,43 @@ class IO < Object
   #
   # With argument `length`, returns `length` bytes if available:
   #
-  #     IO.read('t.txt', 7) # => "First l"
-  #     IO.read('t.txt', 700)
+  #     File.read('t.txt', 7)
+  #     # => "First l"
+  #     File.read('t.ja', 7)
+  #     # => "\xE3\x81\x93\xE3\x82\x93\xE3"
+  #     File.read('t.dat', 7)
+  #     # => "\xFE\xFF\x99\x90\x99\x91\x99"
+  #
+  # Returns all bytes if `length` is larger than the files size:
+  #
+  #     File.read('t.txt', 700)
   #     # => "First line\r\nSecond line\r\n\r\nFourth line\r\nFifth line\r\n"
+  #     File.read('t.ja', 700)
+  #     # => "\xE3\x81\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1\xE3\x81\xAF"
+  #     File.read('t.dat', 700)
+  #     # => "\xFE\xFF\x99\x90\x99\x91\x99\x92\x99\x93\x99\x94"
   #
   # With arguments `length` and `offset`, returns `length` bytes if available,
   # beginning at the given `offset`:
   #
-  #     IO.read('t.txt', 10, 2)   # => "rst line\nS"
-  #     IO.read('t.txt', 10, 200) # => nil
+  #     File.read('t.txt', 10, 2)
+  #     # => "rst line\r\n"
+  #     File.read('t.ja', 10, 2)
+  #     # => "\x93\xE3\x82\x93\xE3\x81\xAB\xE3\x81\xA1"
+  #     File.read('t.dat', 10, 2)
+  #     # => "\x99\x90\x99\x91\x99\x92\x99\x93\x99\x94"
+  #
+  # Returns `nil` if `offset` is past the end of the stream:
+  #
+  #     File.read('t.txt', 10, 200)
+  #     # => nil
   #
   # Optional keyword arguments `opts` specify:
   #
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.read: (path name, ?Integer? length, ?Integer offset, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> String
+  def self.read: %a{implicitly-returns-nil} (path name, ?int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -2850,15 +2948,17 @@ class IO < Object
   #
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
-  # *   [Line Options](rdoc-ref:IO@Line+IO).
+  # *   [Line Input Options](rdoc-ref:IO@Line+Input+Options).
   #
-  def self.readlines: (path name, ?String sep, ?Integer limit, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String, ?chomp: boolish) -> ::Array[String]
+  def self.readlines: (path name, string? sep, ?int? limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) -> ::Array[String]
+                    | (path name, ?int limit, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?chomp: boolish) -> ::Array[String]
 
   # <!--
   #   rdoc-file=io.c
   #   - IO.select(read_ios, write_ios = [], error_ios = [], timeout = nil) -> array or nil
   # -->
-  # Invokes system call [select(2)](https://linux.die.net/man/2/select), which
+  # Invokes system call
+  # [select(2)](https://man7.org/linux/man-pages/man2/select.2.html), which
   # monitors multiple file descriptors, waiting until one or more of the file
   # descriptors becomes ready for some class of I/O operation.
   #
@@ -2938,7 +3038,7 @@ class IO < Object
   #
   # Finally, Linux kernel developers don't guarantee that readability of select(2)
   # means readability of following read(2) even for a single process; see
-  # [select(2)](https://linux.die.net/man/2/select)
+  # [select(2)](https://man7.org/linux/man-pages/man2/select.2.html)
   #
   # Invoking IO.select before IO#readpartial works well as usual. However it is
   # not the best way to use IO.select.
@@ -3012,7 +3112,7 @@ class IO < Object
   #     IO.sysopen('t.tmp')      # => 8
   #     IO.sysopen('t.tmp', 'w') # => 9
   #
-  def self.sysopen: (String path, ?String mode, ?String perm) -> Integer
+  def self.sysopen: (path path, ?string | int | nil mode, ?int? perm) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -3030,44 +3130,57 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
-  #   - IO.write(path, data, offset = 0, **opts)    -> integer
+  #   - IO.write(path, data, offset = 0, **opts) -> nonnegative_integer
   # -->
   # Opens the stream, writes the given `data` to it, and closes the stream;
   # returns the number of bytes written.
   #
   # The first argument must be a string that is the path to a file.
   #
-  # With only argument `path` given, writes the given `data` to the file at that
-  # path:
+  # With only arguments `path` and `data` given, writes the given data to the file
+  # at that path:
   #
-  #     IO.write('t.tmp', 'abc')    # => 3
-  #     File.read('t.tmp')          # => "abc"
+  #     path = 't.tmp'
+  #     File.write(path, "First line\nSecond line\n\nFourth line\nFifth line\n") # => 47
+  #     File.write(path, 'こんにちは')                                             # => 15
+  #     File.write(path, "\xFE\xFF\x99\x90\x99\x91\x99\x92\x99\x93\x99\x94")     # => 12
   #
-  # If `offset` is zero (the default), the file is overwritten:
+  # When `offset` is zero (the default), the entire file content is overwritten:
   #
-  #     IO.write('t.tmp', 'A')      # => 1
-  #     File.read('t.tmp')          # => "A"
+  #     File.read(path) # => "\xFE\xFF\x99\x90\x99\x91\x99\x92\x99\x93\x99\x94"
+  #     File.write(path, 'foo')
+  #     File.read(path) # => "foo"
   #
-  # If `offset` in within the file content, the file is partly overwritten:
+  # When `offset` in within the file content, the file content is partly
+  # overwritten, beginning at byte `offset`:
   #
-  #     IO.write('t.tmp', 'abcdef') # => 3
-  #     File.read('t.tmp')          # => "abcdef"
-  #     # Offset within content.
-  #     IO.write('t.tmp', '012', 2) # => 3
-  #     File.read('t.tmp')          # => "ab012f"
+  #     File.write(path, "First line\nSecond line\n\nFourth line\nFifth line\n")
+  #     File.write(path, 'LINE', 6)
+  #     File.read(path) # => "First LINE\nSecond line\n\nFourth line\nFifth line\n"
+  #
+  # When the file contains multi-byte characters, the effect of writing may
+  # disturb some characters:
+  #
+  #     File.write(path, "こんにちは")
+  #     File.write(path, 'FOO', 3)  # Replace one 3-byte character.
+  #     File.read(path) # => "こFOOにちは"
+  #     File.write(path, 'BAR', 7)  # Replace bytes in two different 3-byte characters.
+  #     File.read(path) # => "こFOO\xE3BAR\x81\xA1は"
   #
   # If `offset` is outside the file content, the file is padded with null
   # characters <code>"\u0000"</code>:
   #
-  #     IO.write('t.tmp', 'xyz', 10) # => 3
-  #     File.read('t.tmp')           # => "ab012f\u0000\u0000\u0000\u0000xyz"
+  #     File.write(path, "First line\nSecond line\n\nFourth line\nFifth line\n")
+  #     File.write(path, 'FOO', 55)
+  #     File.read(path)
+  #     # => "First line\nSecond line\n\nFourth line\nFifth line\n\u0000\u0000\u0000FOO"
   #
   # Optional keyword arguments `opts` specify:
   #
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.write: (path path, _ToS data, ?Integer offset, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> Integer
+  def self.write: (path path, _ToS data, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int, ?perm: int, ?open_args: array[untyped]) -> Integer
 
   # <!--
   #   rdoc-file=io.c
@@ -3079,18 +3192,18 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
-  #   - IO.open(fd, mode = 'r', **opts)             -> io
-  #   - IO.open(fd, mode = 'r', **opts) {|io| ... } -> object
+  #   - IO.open(fd, mode = 'r', **options) -> io
+  #   - IO.open(fd, mode = 'r', **options) {|io| ... } -> object
   # -->
-  # Creates a new IO object, via IO.new with the given arguments.
-  #
+  # Creates a new IO object via IO.new with the given arguments.
   # With no block given, returns the IO object.
+  # With a block given, calls the block with the IO object,
+  # closes the IO object, and returns the block’s value:
+  #     fd = File.sysopen('doc/maintainers.md') # => 6
+  # IO.open(fd) {|io| io.read.size }        # => 14897
   #
-  # With a block given, calls the block with the IO object and returns the block's
-  # value.
-  #
-  def self.open: (int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) -> instance
-               | [X] (int fd, ?string | int mode, ?path: string?, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: String) { (instance) -> X } -> X
+  def self.open: (int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) -> instance
+               | [X] (int fd, ?string | int | nil mode, ?path: string?, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?flags: int) { (instance) -> X } -> X
 
   # <!-- rdoc-file=io.c -->
   # Calls the block with each remaining line read from the stream; returns `self`.
@@ -3186,8 +3299,10 @@ class IO < Object
   #
   # Returns an Enumerator if no block is given.
   #
-  def each_line: (?string sep, ?int limit, ?chomp: boolish) { (String line) -> void } -> self
-               | (?string sep, ?int limit, ?chomp: boolish) -> ::Enumerator[String, self]
+  def each_line: (string? sep, ?int? limit, ?chomp: boolish) { (String line) -> void } -> self
+               | (?int limit, ?chomp: boolish) { (String line) -> void } -> self
+               | (string? sep, ?int? limit, ?chomp: boolish) -> ::Enumerator[String, self]
+               | (?int limit, ?chomp: boolish) -> ::Enumerator[String, self]
 
   # <!--
   #   rdoc-file=io.c
@@ -3334,6 +3449,30 @@ class IO < Object
   #     f.close
   #
   alias to_i fileno
+
+  # The source object of IO.copy_stream, that responds to `read`
+  #
+  # IO.copy_stream always calls `read` with the length and the buffer.
+  #
+  interface _CopyStreamReader
+    def read: (Integer length, String outbuf) -> String?
+  end
+
+  # The source object of IO.copy_stream, that responds to `readpartial`
+  #
+  # IO.copy_stream always calls `readpartial` with the length and the buffer.
+  #
+  interface _CopyStreamReaderPartial
+    def readpartial: (Integer maxlen, String outbuf) -> String
+  end
+
+  # The destination object of IO.copy_stream, that responds to `write`
+  #
+  # IO.copy_stream always calls `write` with one String.
+  #
+  interface _CopyStreamWriter
+    def write: (String data) -> Integer
+  end
 
   interface _ForFd[RET]
     def for_fd: (?) -> RET

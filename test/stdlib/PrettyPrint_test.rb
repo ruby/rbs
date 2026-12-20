@@ -7,6 +7,10 @@ class PrettyPrintSingletonTest < Test::Unit::TestCase
   library "prettyprint"
   testing "singleton(::PrettyPrint)"
 
+  def test_VERSION
+    assert_const_type "String", "PrettyPrint::VERSION"
+  end
+
   def test_format
     assert_send_type  "() { (PrettyPrint) -> String } -> String",
                       PrettyPrint, :format do "" end
@@ -214,5 +218,25 @@ class PrettyPrintTest < Test::Unit::TestCase
                       PrettyPrint.new, :flush
     assert_send_type  "() -> Integer",
                       initialize_with_block, :flush
+  end
+end
+
+class PrettyPrintSingleLineTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "prettyprint"
+  testing "::PrettyPrint::SingleLine"
+
+  def test_fill_breakable
+    omit "PrettyPrint::SingleLine#fill_breakable is not available" unless PrettyPrint::SingleLine.method_defined?(:fill_breakable)
+
+    assert_send_type  "() -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable
+    assert_send_type  "(String) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ","
+    assert_send_type  "(String, Integer) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", 1
+    assert_send_type  "(String, nil) -> void",
+                      PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", nil
   end
 end

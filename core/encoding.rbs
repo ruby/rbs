@@ -33,7 +33,7 @@ class Encoding
   #   rdoc-file=encoding.c
   #   - Encoding.locale_charmap -> string
   # -->
-  # Returns the locale charmap name. It returns nil if no appropriate information.
+  # Returns the locale charmap name.
   #
   #     Debian GNU/Linux
   #       LANG=C
@@ -303,6 +303,11 @@ class Encoding
   #     Encoding::UTF_8.name      #=> "UTF-8"
   #
   alias to_s name
+
+  # <!-- rdoc-file=encoding.c -->
+  # The supported Unicode version.
+  #
+  UNICODE_VERSION: String
 
   ANSI_X3_4_1968: Encoding
   ASCII: Encoding
@@ -814,7 +819,7 @@ class Encoding::Converter < Object
   # want to handle these conversion errors, use
   # Encoding::Converter#primitive_convert.
   #
-  def convert: (String source) -> String
+  def convert: (string source) -> String
 
   # <!--
   #   rdoc-file=transcode.c
@@ -889,7 +894,7 @@ class Encoding::Converter < Object
   #     p ec.primitive_convert(src, dst)    #=> :finished
   #     puts "[#{dst.dump}, #{src.dump}]"   #=> ["\e$B$O$!$H\e(B?\e$B!#\e(B".force_encoding("ISO-2022-JP"), ""]
   #
-  def insert_output: (String) -> nil
+  def insert_output: (string) -> nil
 
   # <!--
   #   rdoc-file=transcode.c
@@ -1125,7 +1130,7 @@ class Encoding::Converter < Object
   #     p ec.putback               #=> "a\x00"
   #     p ec.putback               #=> ""          # no more bytes to put back
   #
-  def putback: (?Integer max_numbytes) -> String
+  def putback: (?int? max_numbytes) -> String
 
   # <!--
   #   rdoc-file=transcode.c
@@ -1151,7 +1156,7 @@ class Encoding::Converter < Object
   #     ec.replacement = "<undef>"
   #     p ec.convert("a \u3042 b")      #=> "a <undef> b"
   #
-  def replacement=: (String str) -> String
+  def replacement=: (string str) -> void
 
   # <!--
   #   rdoc-file=transcode.c
@@ -1324,6 +1329,11 @@ Encoding::Converter::INVALID_MASK: Integer
 # Replace invalid byte sequences
 #
 Encoding::Converter::INVALID_REPLACE: Integer
+
+# <!-- rdoc-file=transcode.c -->
+# Decorator for converting CRLF and CR to LF when writing
+#
+Encoding::Converter::LF_NEWLINE_DECORATOR: Integer
 
 # <!-- rdoc-file=transcode.c -->
 # Indicates the source may be part of a larger string.  See primitive_convert

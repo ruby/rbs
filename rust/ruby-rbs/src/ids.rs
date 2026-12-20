@@ -21,7 +21,7 @@
 //! ```
 
 use std::cmp::Ordering;
-use std::hash::{Hash, Hasher};
+use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::marker::PhantomData;
 use std::num::NonZeroU64;
 
@@ -131,6 +131,60 @@ pub enum TypeNameTag {}
 /// Identifier for an interned type name. Content-addressed: derived from
 /// the parent type name's hash and the last segment's hash.
 pub type TypeName = Id<TypeNameTag>;
+
+/// `Id<T>` is already an xxh3 hash, so this passes it through instead of
+/// re-hashing with `SipHash`.
+#[derive(Default)]
+pub(crate) struct IdHasher(u64);
+
+impl Hasher for IdHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        self.0 = n;
+    }
+
+    fn write(&mut self, _bytes: &[u8]) {
+        unreachable!("IdHasher only hashes Id<T> values")
+    }
+}
+
+// IdHasher cannot hash a slice of ids: it keeps only the last u64 written and
+// panics on the usize length prefix.
+#[derive(Default)]
+pub(crate) struct IdSliceHasher(u64);
+
+impl Hasher for IdSliceHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+
+    fn write(&mut self, _bytes: &[u8]) {
+        unreachable!("IdSliceHasher only hashes Id<T> slices")
+    }
+}
+
+/// `HashMap` keyed by `Id<T>` that skips re-hashing; see [`IdHasher`].
+pub(crate) type IdHashMap<T, V> = std::collections::HashMap<Id<T>, V, BuildHasherDefault<IdHasher>>;
+
+pub(crate) type IdHashSet<T> = std::collections::HashSet<Id<T>, BuildHasherDefault<IdHasher>>;
+
+/// Insertion-ordered like Ruby's `Hash`; `Environment` consumers depend on
+/// that order for deterministic results.
+///
+/// Keyed by `Id<T>` (named by its tag, e.g. `IdIndexMap<TypeNameTag, _>`) so
+/// that `IdHasher` only ever sees the single `write_u64` of an `Id<T>`.
+pub(crate) type IdIndexMap<T, V> = indexmap::IndexMap<Id<T>, V, BuildHasherDefault<IdHasher>>;
 
 #[cfg(test)]
 mod tests {

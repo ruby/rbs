@@ -132,6 +132,84 @@ class RangeInstanceTest < Test::Unit::TestCase
 
   testing "::Range[::Integer]"
 
+  def test_step
+    assert_send_type "() -> Enumerator::ArithmeticSequence",
+                     (1..10), :step
+    assert_send_type "(Integer) -> Enumerator::ArithmeticSequence",
+                     (1..10), :step, 2
+    assert_send_type "(Float) -> Enumerator::ArithmeticSequence",
+                     (1..), :step, 0.5
+    assert_send_type "(Integer) { (Integer) -> void } -> Range[Integer]",
+                     (1..10), :step, 2 do end
+  end
+
+  def test_mod
+    assert_send_type "(Integer) -> Enumerator::ArithmeticSequence",
+                     (1..10), :%, 2
+    assert_send_type "(Integer) { (Integer) -> void } -> Range[Integer]",
+                     (1..10), :%, 2 do end
+  end
+
+  def test_first
+    with_int(2) do |n|
+      assert_send_type "(int) -> ::Array[::Integer]", (1..4), :first, n
+    end
+  end
+
+  def test_last
+    with_int(2) do |n|
+      assert_send_type "(int) -> ::Array[::Integer]", (1..4), :last, n
+    end
+  end
+
+  def test_bsearch
+    assert_send_type(
+      "() { (::Integer) -> bool } -> ::Integer",
+      (1..10), :bsearch
+    ) { |x| x >= 5 }
+    assert_send_type(
+      "() { (::Integer) -> nil } -> nil",
+      (1..10), :bsearch
+    ) { nil }
+    assert_send_type(
+      "() { (::Integer) -> ::Integer } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| 2 <=> x }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| x < 2 ? 1.0 : x > 2 ? -1.0 : 0.0 }
+    assert_send_type(
+      "() { (::Integer) -> ::Float } -> nil",
+      (0..4), :bsearch
+    ) { Float::INFINITY }
+    assert_send_type(
+      "() { (::Integer) -> ::Rational } -> ::Integer",
+      (0..4), :bsearch
+    ) { |x| (2 - x).to_r }
+  end
+
+  def test_clamp
+    if_ruby("4.1"..) do
+      assert_send_type(
+        "(::Integer, ::Integer) -> ::Range[::Integer]",
+        (1..10), :clamp, 3, 7
+      )
+      assert_send_type(
+        "(nil, ::Integer) -> ::Range[::Integer]",
+        (1..10), :clamp, nil, 7
+      )
+      assert_send_type(
+        "(::Range[::Integer]) -> ::Range[::Integer]",
+        (1..10), :clamp, 3...7
+      )
+      assert_send_type(
+        "(::Range[::Integer?]) -> ::Range[::Integer]",
+        (1..10), :clamp, (3..)
+      )
+    end
+  end
+
   def test_overlap?
     assert_send_type(
       "(::Range[::Integer]) -> bool",
@@ -146,6 +224,7 @@ class RangeInstanceTest < Test::Unit::TestCase
     assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> nil", (4..1), :min do |a, b| a <=> b end
     assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :min, 2
     assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (1..4), :min, 0 do |a, b| a <=> b end
+    assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :min, ToInt.new(2)
   end
 
   def test_max
@@ -155,6 +234,7 @@ class RangeInstanceTest < Test::Unit::TestCase
     assert_send_type "() { (::Integer, ::Integer) -> ::Integer } -> nil", (4..1), :max do |a, b| a <=> b end
     assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :max, 2
     assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (4..1), :max, 0 do |a, b| a <=> b end
+    assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :max, ToInt.new(2)
   end
 
   def test_minmax

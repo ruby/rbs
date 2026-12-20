@@ -264,7 +264,7 @@ class Thread < Object
   #   - thr[sym] = obj   -> obj
   # -->
   # Attribute Assignment---Sets or creates the value of a fiber-local variable,
-  # using either a symbol or a string.
+  # using either a symbol or a string. Assigning `nil` deletes the variable.
   #
   # See also Thread#[].
   #
@@ -478,7 +478,7 @@ class Thread < Object
   #     me.key?(:oliver)    #=> true
   #     me.key?(:stanley)   #=> false
   #
-  def key?: (Symbol sym) -> bool
+  def key?: (interned sym) -> bool
 
   # <!--
   #   rdoc-file=thread.c
@@ -501,7 +501,7 @@ class Thread < Object
   # -->
   # show the name of the thread.
   #
-  def name: () -> String
+  def name: () -> String?
 
   # <!--
   #   rdoc-file=thread.c
@@ -586,7 +586,7 @@ class Thread < Object
   #     count1    #=> 622504
   #     count2    #=> 5832
   #
-  def priority=: (Integer priority) -> untyped
+  def priority=: (int priority) -> untyped
 
   # <!--
   #   rdoc-file=thread.c
@@ -774,7 +774,7 @@ class Thread < Object
   # -->
   # Sets a thread local with `key` to `value`.  Note that these are local to
   # threads, and not to fibers.  Please see Thread#thread_variable_get and
-  # Thread#[] for more information.
+  # Thread#[] for more information. Assigning `nil` deletes the variable.
   #
   def thread_variable_set: (untyped key, untyped value) -> untyped
 
@@ -1017,6 +1017,7 @@ class Thread < Object
   #
   def raise: (?String message, ?cause: Exception?) -> nil
            | (_Exception, ?_ToS message, ?Array[Thread::Backtrace::Location] | Array[String] | nil backtrace, ?cause: Exception?) -> nil
+           | (_Exception, ?cause: Exception?, **untyped) -> nil
 
   # <!--
   #   rdoc-file=thread.c
@@ -1434,9 +1435,29 @@ class Thread::Backtrace::Location
   #     loc.path #=> caller_locations.rb
   #
   def path: () -> String?
+
+  # <!--
+  #   rdoc-file=vm_backtrace.c
+  #   - location.source_range  -> Ruby::SourceRange
+  # -->
+  # Returns the Ruby::SourceRange for the Ruby expression associated with this
+  # backtrace location.
+  #
+  # On CRuby, this method re-reads and re-parses the source file to determine the
+  # range. File errors encountered while reading the source are propagated.
+  # RuntimeError is raised if required source location information is unavailable,
+  # or if the source has changed.
+  #
+  # RubyVM.keep_script_lines = true can be used to retain source files in memory
+  # and avoid re-reading them from the filesystem.
+  #
+  # Locations from eval'd code are only available with RubyVM.keep_script_lines =
+  # true.
+  #
+  def source_range: () -> Ruby::SourceRange
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # ConditionVariable objects augment class Mutex. Using condition variables, it
 # is possible to suspend while in the middle of a critical section until a
 # condition is met, such as a resource becomes available.
@@ -1546,7 +1567,7 @@ class Thread::ConditionVariable < Object
   def wait: (Thread::Mutex mutex, ?Time::_Timeout? timeout) -> Integer?
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # Thread::Mutex implements a simple semaphore that can be used to coordinate
 # access to shared data from multiple concurrent threads.
 #
@@ -1594,6 +1615,23 @@ class Thread::Mutex < Object
 
   # <!--
   #   rdoc-file=thread_sync.rb
+  #   - mutex.sleep(timeout = nil)    -> number or nil
+  # -->
+  # Releases the lock and sleeps `timeout` seconds if it is given and non-nil or
+  # forever.  Raises `ThreadError` if `mutex` wasn't locked by the current thread.
+  #
+  # When the thread is next woken up, it will attempt to reacquire the lock.
+  #
+  # Note that this method can wakeup without explicit Thread#wakeup call. For
+  # example, receiving signal and so on.
+  #
+  # Returns the slept time in seconds if woken up, or `nil` if timed out.
+  #
+  def sleep: (?nil) -> Integer
+           | (Time::_Timeout timeout) -> Integer?
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
   #   - mutex.synchronize { ... }    -> result of the block
   # -->
   # Obtains a lock, runs the block, and releases the lock when the block
@@ -1620,7 +1658,177 @@ class Thread::Mutex < Object
   def unlock: () -> self
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
+# Use the Monitor class when you want to have a lock object for blocks with
+# mutual exclusion.
+#
+#     lock = Monitor.new
+#     lock.synchronize do
+#       # exclusive access
+#     end
+#
+# Contrary to Mutex, Monitor is reentrant:
+#
+#     lock = Monitor.new
+#     lock.synchronize do
+#       lock.synchronize do
+#         # exclusive access
+#       end
+#     end
+#
+class Thread::Monitor
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - enter -> nil
+  # -->
+  # Enters exclusive section.
+  #
+  def enter: () -> nil
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - exit -> nil
+  # -->
+  # Leaves exclusive section.
+  #
+  def exit: () -> nil
+
+  def mon_check_owner: () -> nil
+
+  def mon_locked?: () -> bool
+
+  def mon_owned?: () -> bool
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - new_cond()
+  # -->
+  # Creates a new Monitor::ConditionVariable associated with the Monitor object.
+  #
+  def new_cond: () -> Thread::Monitor::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - synchronize { } -> result of the block
+  # -->
+  # Enters exclusive section and executes the block.  Leaves the exclusive section
+  # automatically when the block exits.  See example under `MonitorMixin`.
+  #
+  def synchronize: [T] () { () -> T } -> T
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - try_enter -> true or false
+  # -->
+  # Attempts to enter exclusive section.  Returns `false` if lock fails.
+  #
+  def try_enter: () -> bool
+
+  def wait_for_cond: (Thread::ConditionVariable, Numeric? timeout) -> bool
+end
+
+# <!-- rdoc-file=thread_sync.rb -->
+# Condition variables, allow to suspend the current thread while in the middle
+# of a critical section until a condition is met, such as a resource being
+# available.
+#
+#     Example:
+#
+#       monitor = Thread::Monitor.new
+#
+#       resource_available = false
+#       condvar = monitor.new_cond
+#
+#       a1 = Thread.new {
+#         # Thread 'a1' waits for the resource to become available and consumes
+#         # the resource.
+#         monitor.synchronize {
+#           condvar.wait_until { resource_available }
+#           # After the loop, 'resource_available' is guaranteed to be true.
+#
+#           resource_available = false
+#           puts "a1 consumed the resource"
+#         }
+#       }
+#
+#       a2 = Thread.new {
+#         # Thread 'a2' behaves like 'a1'.
+#         monitor.synchronize {
+#           condvar.wait_until { resource_available }
+#           resource_available = false
+#           puts "a2 consumed the resource"
+#         }
+#       }
+#
+#       b = Thread.new {
+#         # Thread 'b' periodically makes the resource available.
+#         loop {
+#           monitor.synchronize {
+#             resource_available = true
+#
+#             # Notify one waiting thread if any.  It is possible that neither
+#             # 'a1' nor 'a2 is waiting on 'condvar' at this moment.  That's OK.
+#             condvar.signal
+#           }
+#           sleep 1
+#         }
+#       }
+#
+#       # Eventually both 'a1' and 'a2' will have their resources, albeit in an
+#       # unspecified order.
+#       [a1, a2].each {|th| th.join}
+#
+class Thread::Monitor::ConditionVariable
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - broadcast()
+  # -->
+  # Wakes up all threads waiting for this lock.
+  #
+  def broadcast: () -> Thread::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - signal()
+  # -->
+  # Wakes up the first thread in line waiting for this lock.
+  #
+  def signal: () -> Thread::ConditionVariable
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait(timeout = nil)
+  # -->
+  # Releases the lock held in the associated monitor and waits; reacquires the
+  # lock on wakeup.
+  #
+  # If `timeout` is given, this method returns after `timeout` seconds passed,
+  # even if no other thread doesn't signal.
+  #
+  def wait: (?Numeric? timeout) -> bool
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait_until() { || ... }
+  # -->
+  # Calls wait repeatedly until the given block yields a truthy value.
+  #
+  def wait_until: () { () -> boolish } -> nil
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
+  #   - wait_while() { || ... }
+  # -->
+  # Calls wait repeatedly while the given block yields a truthy value.
+  #
+  def wait_while: () { () -> boolish } -> nil
+
+  private
+
+  def initialize: (Thread::Monitor monitor) -> void
+end
+
+# <!-- rdoc-file=thread_sync.rb -->
 # The Thread::Queue class implements multi-producer, multi-consumer queues.  It
 # is especially useful in threaded programming when information must be
 # exchanged safely between multiple threads. The Thread::Queue class implements
@@ -1652,13 +1860,10 @@ end
 #     consumer.join
 #
 class Thread::Queue[E = untyped] < Object
-  # <!-- rdoc-file=thread_sync.c -->
-  # Pushes the given `object` to the queue.
-  #
   alias << push
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - clear()
   # -->
   # Removes all objects from the queue.
@@ -1666,7 +1871,7 @@ class Thread::Queue[E = untyped] < Object
   def clear: () -> void
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - close
   # -->
   # Closes the queue. A closed queue cannot be re-opened.
@@ -1700,7 +1905,7 @@ class Thread::Queue[E = untyped] < Object
   def close: () -> self
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - closed?
   # -->
   # Returns `true` if the queue is closed.
@@ -1715,7 +1920,7 @@ class Thread::Queue[E = untyped] < Object
   alias deq pop
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - empty?
   # -->
   # Returns `true` if the queue is empty.
@@ -1728,7 +1933,7 @@ class Thread::Queue[E = untyped] < Object
   alias enq push
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - freeze
   # -->
   # The queue can't be frozen, so this method raises an exception:
@@ -1737,7 +1942,7 @@ class Thread::Queue[E = untyped] < Object
   def freeze: () -> bot
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - length
   #   - size
   # -->
@@ -1746,8 +1951,8 @@ class Thread::Queue[E = untyped] < Object
   def length: () -> Integer
 
   # <!--
-  #   rdoc-file=thread_sync.c
-  #   - num_waiting()
+  #   rdoc-file=thread_sync.rb
+  #   - num_waiting
   # -->
   # Returns the number of threads waiting on the queue.
   #
@@ -1769,7 +1974,7 @@ class Thread::Queue[E = untyped] < Object
   def pop: (?boolish non_block, ?timeout: _ToF?) -> E?
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - push(object)
   #   - enq(object)
   #   - <<(object)
@@ -1791,7 +1996,7 @@ class Thread::Queue[E = untyped] < Object
   alias size length
 end
 
-# <!-- rdoc-file=thread_sync.c -->
+# <!-- rdoc-file=thread_sync.rb -->
 # This class represents queues of specified size capacity.  The push operation
 # may be blocked if the capacity is full.
 #
@@ -1817,15 +2022,15 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
   def freeze: () -> bot
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - new(max)
   # -->
   # Creates a fixed-length queue with a maximum size of `max`.
   #
-  def initialize: (Integer max) -> void
+  def initialize: (int max) -> void
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - max()
   # -->
   # Returns the maximum size of the queue.
@@ -1833,7 +2038,7 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
   def max: () -> Integer
 
   # <!--
-  #   rdoc-file=thread_sync.c
+  #   rdoc-file=thread_sync.rb
   #   - max=(number)
   # -->
   # Sets the maximum size of the queue to the given `number`.
@@ -1860,6 +2065,8 @@ class Thread::SizedQueue[E = untyped] < Thread::Queue[E]
 end
 
 class ConditionVariable = Thread::ConditionVariable
+
+class Monitor = Thread::Monitor
 
 class Mutex = Thread::Mutex
 

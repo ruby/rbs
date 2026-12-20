@@ -38,8 +38,25 @@ module Zlib
     # returns a GzipWriter object associated with that file.  Further details of
     # this method are found in Zlib::GzipWriter.new and Zlib::GzipFile.wrap.
     #
-    def self.open: (String filename, ?Integer level, ?Integer strategy, **untyped opts) -> instance
-                 | (String filename, ?Integer level, ?Integer strategy, **untyped opts) { (instance gz) -> void } -> nil
+    def self.open: (path filename, ?Integer? level, ?Integer? strategy, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> instance
+                 | [T] (path filename, ?Integer? level, ?Integer? strategy, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) { (instance gz) -> T } -> T
+
+    # <!--
+    #   rdoc-file=ext/zlib/zlib.c
+    #   - Zlib::GzipReader.wrap(io, ...) { |gz| ... }
+    #   - Zlib::GzipWriter.wrap(io, ...) { |gz| ... }
+    # -->
+    # Creates a GzipReader or GzipWriter associated with `io`, passing in any
+    # necessary extra options, and executes the block with the newly created object
+    # just like File.open.
+    #
+    # The GzipFile object will be closed automatically after executing the block. If
+    # you want to keep the associated IO object open, you may call
+    # Zlib::GzipFile#finish method in the block.
+    #
+    %a{annotate:rdoc:copy:Zlib::GzipFile.wrap}
+    def self.wrap: (_Writer io, ?Integer? level, ?Integer? strategy, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> instance
+                 | [T] (_Writer io, ?Integer? level, ?Integer? strategy, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) { (instance gz) -> T } -> T
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -55,7 +72,7 @@ module Zlib
     # -->
     # Specify the comment (`str`) in the gzip header.
     #
-    def comment=: (String arg0) -> void
+    def comment=: (string comment) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -85,7 +102,7 @@ module Zlib
     # compression started. Setting a value of 0 indicates no time stamp is
     # available.
     #
-    def mtime=: (Time | Integer) -> void
+    def mtime=: (Time | _ToI | int) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -93,7 +110,7 @@ module Zlib
     # -->
     # Specify the original name (`str`) in the gzip header.
     #
-    def orig_name=: (String arg0) -> void
+    def orig_name=: (string orig_name) -> void
 
     # <!--
     #   rdoc-file=ext/zlib/zlib.c
@@ -164,6 +181,6 @@ module Zlib
     # <code>:external_encoding</code>, <code>:internal_encoding</code> and
     # <code>:encoding</code> may be set as in IO::new.
     #
-    def initialize: (_Writer io, ?Integer? level, ?Integer? strategy, **untyped opts) -> void
+    def initialize: (_Writer io, ?Integer? level, ?Integer? strategy, ?external_encoding: String | Encoding | nil, ?internal_encoding: String | Encoding | nil, ?encoding: String | Encoding | nil) -> void
   end
 end

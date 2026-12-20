@@ -98,6 +98,13 @@ module RBS
 
       attr_reader unchecked_classes: Array[Module]
 
+      # `false` to check an `Enumerator` by its class only, without iterating it
+      #
+      # Iterating an enumerator runs the computation that produces its elements. It may consume data that the program
+      # reads later (from a socket, for example), or never terminate.
+      #
+      attr_reader iterate_enumerators: bool
+
       self.@legacy_classes_warned: bool?
 
       # Warns that `self_class:`, `instance_class:`, and `class_class:` are deprecated, only once in a process
@@ -108,7 +115,7 @@ module RBS
       #
       # Raises `ArgumentError` if `context:` is given with any of them.
       #
-      def initialize: (builder: DefinitionBuilder, sample_size: Integer, unchecked_classes: Array[Module], ?context: _Context?, ?owner: Module?, ?self_class: Module?, ?instance_class: Module?, ?class_class: Module?) -> void
+      def initialize: (builder: DefinitionBuilder, sample_size: Integer, unchecked_classes: Array[Module], ?context: _Context?, ?owner: Module?, ?self_class: Module?, ?instance_class: Module?, ?class_class: Module?, ?iterate_enumerators: bool) -> void
 
       # The class that `self` type is checked against, or `nil` without a receiver context
       def self_class: () -> Module?

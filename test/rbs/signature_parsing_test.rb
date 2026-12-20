@@ -1419,6 +1419,18 @@ end
     end
   end
 
+  def test_method_location_quoted_name
+    Parser.parse_signature(<<-EOF).tap do |_, _, decls|
+module A
+  def `foo`: () -> void
+end
+    EOF
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:name].source
+      end
+    end
+  end
+
   def test_var_location
     Parser.parse_signature(<<-EOF).tap do |_, _, decls|
 module A
@@ -1716,6 +1728,20 @@ end
         assert_equal "bar", foo.location[:old_name].source
         assert_equal "self.", foo.location[:new_kind].source
         assert_equal "self.", foo.location[:old_kind].source
+      end
+    end
+  end
+
+  def test_alias_location_quoted_name
+    Parser.parse_signature(<<-RBS).tap do |_, _, decls|
+module A
+  alias `foo` `bar`
+end
+    RBS
+
+      decls[0].members[0].tap do |foo|
+        assert_equal "`foo`", foo.location[:new_name].source
+        assert_equal "`bar`", foo.location[:old_name].source
       end
     end
   end
@@ -3319,5 +3345,54 @@ end
     end
     assert_equal [1, 11], ex.location.start_loc
     assert_equal [1, 19], ex.location.end_loc
+  end
+
+  def test_module_singleton_selfs
+    Parser.parse_signature(<<-RBS).tap do |_, _, decls|
+module ClassMethods : singleton(Model), singleton(Collection), _Each
+end
+    RBS
+      module_decl = decls[0]
+
+      assert_instance_of Declarations::Module, module_decl
+      assert_equal "singleton(Model), singleton(Collection), _Each", module_decl.location[:self_types].source
+      assert_equal ["singleton(Model)", "singleton(Collection)", "_Each"], module_decl.self_types.map(&:to_s)
+
+      module_decl.self_types[0].tap do |self_type|
+        assert_instance_of Declarations::Module::SingletonSelf, self_type
+        assert_equal type_name("Model"), self_type.name
+        assert_equal "singleton(Model)", self_type.location.source
+        assert_equal "Model", self_type.location[:name].source
+      end
+
+      module_decl.self_types[1].tap do |self_type|
+        assert_instance_of Declarations::Module::SingletonSelf, self_type
+        assert_equal type_name("Collection"), self_type.name
+        assert_equal "singleton(Collection)", self_type.location.source
+        assert_equal "Collection", self_type.location[:name].source
+      end
+
+      module_decl.self_types[2].tap do |self_type|
+        assert_instance_of Declarations::Module::Self, self_type
+        assert_equal type_name("_Each"), self_type.name
+      end
+    end
+
+    # Interface cannot be a singleton
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(_Each) end")
+    end
+
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(Bar end")
+    end
+
+    # Singleton self types cannot have type arguments
+    assert_raises(RBS::ParsingError) do
+      Parser.parse_signature("module Foo : singleton(Bar)[Bar] end")
+    end.tap do |error|
+      assert_match(/type arguments are not allowed for singleton self types/, error.message)
+      assert_equal "[", error.location.source
+    end
   end
 end

@@ -424,6 +424,27 @@ singleton(::BasicObject)
     end
   end
 
+  def test_validate_module_singleton_self_type
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        class Box[T]
+        end
+
+        module Container[T]
+        end
+
+        module ClassMethods : singleton(Box), singleton(Container)
+        end
+        RBS
+
+        assert_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+      end
+    end
+  end
+
   def test_validate_with_cyclic_type_parameter_bound_1
     with_cli do |cli|
       Dir.mktmpdir do |dir|
@@ -770,6 +791,31 @@ singleton(::BasicObject)
           cli.run(["-I", dir, "validate"])
         end
         assert_match %r{a.rbs:2:18...2:23: Could not find voida \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+      end
+    end
+  end
+
+  def test_undefined_absolute_name_in_context
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+        module Foo
+          interface _Bar
+          end
+
+          type baz = Integer
+
+          def bar: () -> ::_Bar
+
+          def baz: () -> ::baz
+        end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+        assert_match %r{a.rbs:7:17...7:23: Could not find ::_Bar \(.*RBS::NoTypeFoundError.*\)}, stdout.string
+        assert_match %r{a.rbs:9:17...9:22: Could not find ::baz \(.*RBS::NoTypeFoundError.*\)}, stdout.string
       end
     end
   end

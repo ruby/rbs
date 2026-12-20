@@ -482,11 +482,11 @@ class Proc
 
   # <!--
   #   rdoc-file=proc.c
-  #   - prc == other -> true or false
-  #   - prc.eql?(other) -> true or false
+  #   - self == other -> true or false
+  #   - eql?(other) -> true or false
   # -->
-  # Two procs are the same if, and only if, they were created from the same code
-  # block.
+  # Returns whether `self` and `other` were created from the same code block and
+  # the same binding:
   #
   #     def return_block(&block)
   #       block
@@ -507,11 +507,16 @@ class Proc
   #     block1 == proc { puts 'test' }
   #     #=> false
   #
+  #     # Proc with the same code block but different binding is not equal:
+  #     def new_proc = proc { 1 }
+  #     new_proc == new_proc
+  #     #=> false
+  #
   def ==: (untyped other) -> bool
 
   # <!-- rdoc-file=proc.c -->
-  # Two procs are the same if, and only if, they were created from the same code
-  # block.
+  # Returns whether `self` and `other` were created from the same code block and
+  # the same binding:
   #
   #     def return_block(&block)
   #       block
@@ -530,6 +535,11 @@ class Proc
   #
   #     # Another Proc will never be equal, even if the code is the "same"
   #     block1 == proc { puts 'test' }
+  #     #=> false
+  #
+  #     # Proc with the same code block but different binding is not equal:
+  #     def new_proc = proc { 1 }
+  #     new_proc == new_proc
   #     #=> false
   #
   alias eql? ==
@@ -833,8 +843,67 @@ class Proc
 
   # <!--
   #   rdoc-file=proc.c
+  #   - prc.refined(*modules) -> a_proc
+  # -->
+  # Returns a new Proc that behaves like the receiver but with the refinements
+  # activated by the given modules in effect inside its body.  The receiver is
+  # left unchanged.
+  #
+  #     module StringRefinement
+  #       refine String do
+  #         def shout = upcase + "!"
+  #       end
+  #     end
+  #
+  #     original = ->(s) { s.shout }
+  #     refined_proc = original.refined(StringRefinement)
+  #     refined_proc.call("hi")  #=> "HI!"
+  #     original.call("hi")      #=> NoMethodError
+  #
+  # If no modules are given, returns the receiver. Otherwise, only Procs created
+  # from a Ruby block are supported; calling this on a Proc backed by a C
+  # function, a Symbol, or a method raises ArgumentError.
+  #
+  # When calls of this method are chained, all the given modules are activated in
+  # the order they are given, so refinements activated by a later call take
+  # precedence.
+  #
+  # The refinement set of the returned Proc is fixed when it is created: calling
+  # `using` inside its body raises RuntimeError.
+  #
+  # The refinements are in effect throughout the body, including nested blocks and
+  # methods defined with `def` inside it.  As with a `def` inside a `using` scope,
+  # such a method keeps the refinements even when it is called later:
+  #
+  #     refined_proc = ->(s) {
+  #       -> { s.shout }.call          # nested block: "HI!"
+  #     }.refined(StringRefinement)
+  #
+  #     refined_proc = -> {
+  #       obj = Object.new
+  #       def obj.shout_hi = "hi".shout  # the method sees the refinement
+  #       obj.shout_hi                   #=> "HI!"
+  #     }.refined(StringRefinement)
+  #
+  # Running the returned Proc requires a copy of the instruction sequence of the
+  # block and of all of its nested blocks, so that the copy can resolve methods
+  # through the refinements without affecting the original Proc.  The copy is made
+  # when the Proc is first called, and is cached and reused for the same block and
+  # the same modules, whether they were given in one call or in a chain of calls;
+  # a Proc that is never called is never copied.  Applying refinements therefore
+  # increases memory use roughly in proportion to the size of the block, once the
+  # Proc runs.
+  #
+  def refined: (*Module modules) -> Proc
+
+  # <!--
+  #   rdoc-file=proc.c
   #   - proc.ruby2_keywords -> proc
   # -->
+  # Deprecated: will be removed in Ruby 4.4.  Use explicit delegation
+  # (<code>*args, **kwargs</code>) instead; it works correctly on Ruby 3.0 and
+  # later.  See https://bugs.ruby-lang.org/issues/22205 for the schedule.
+  #
   # Marks the proc as passing keywords through a normal argument splat. This
   # should only be called on procs that accept an argument splat
   # (<code>*args</code>) but not explicit keywords or a keyword splat.  It marks
@@ -848,36 +917,32 @@ class Proc
   # This should only be used for procs that delegate keywords to another method,
   # and only for backwards compatibility with Ruby versions before 2.7.
   #
-  # This method will probably be removed at some point, as it exists only for
-  # backwards compatibility. As it does not exist in Ruby versions before 2.7,
-  # check that the proc responds to this method before calling it. Also, be aware
-  # that if this method is removed, the behavior of the proc will change so that
-  # it does not pass through keywords.
-  #
-  #     module Mod
-  #       foo = ->(meth, *args, &block) do
-  #         send(:"do_#{meth}", *args, &block)
-  #       end
-  #       foo.ruby2_keywords if foo.respond_to?(:ruby2_keywords)
-  #     end
-  #
+  %a{deprecated}
   def ruby2_keywords: () -> self
 
   # <!--
   #   rdoc-file=proc.c
-  #   - prc.source_location  -> [String, Integer, Integer, Integer, Integer]
+  #   - prc.source_location  -> [String, Integer]
   # -->
-  # Returns the location where the Proc was defined. The returned Array contains:
-  #     (1) the Ruby source filename
-  #     (2) the line number where the definition starts
-  #     (3) the column number where the definition starts
-  #     (4) the line number where the definition ends
-  #     (5) the column number where the definitions ends
-  #
-  # This method will return `nil` if the Proc was not defined in Ruby (i.e.
-  # native).
+  # Returns the Ruby source filename and line number containing this proc or `nil`
+  # if this proc was not defined in Ruby (i.e. native).
   #
   def source_location: () -> [String, Integer]?
+
+  # <!--
+  #   rdoc-file=proc.c
+  #   - prc.source_range  -> Ruby::SourceRange or nil
+  # -->
+  # Returns a Ruby::SourceRange for this proc, or `nil` if this proc was not
+  # defined in Ruby (i.e. native) or has no source path.
+  #
+  # The returned Ruby::SourceRange includes the source path, absolute path when
+  # available, and the start and end line and byte-column coordinates.
+  #
+  # See https://github.com/ruby/spec/blob/master/core/proc/source_range_spec.rb
+  # for the location of start/end line/column in various cases.
+  #
+  def source_range: () -> Ruby::SourceRange?
 
   # <!--
   #   rdoc-file=proc.c

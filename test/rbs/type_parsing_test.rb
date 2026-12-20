@@ -966,6 +966,44 @@ class RBS::TypeParsingTest < Test::Unit::TestCase
     end
   end
 
+  def test_parse__string_unknown_escape
+    # An unknown escape drops the backslash, as in Ruby, and adds no NUL byte.
+    Parser.parse_type('"\\q"').yield_self do |type|
+      assert_equal "q", type.literal
+    end
+    Parser.parse_type('"a\\zb"').yield_self do |type|
+      assert_equal "azb", type.literal
+    end
+    Parser.parse_type('"\\`"').yield_self do |type|
+      assert_equal "`", type.literal
+    end
+    Parser.parse_type(':"\\q"').yield_self do |type|
+      assert_equal :q, type.literal
+    end
+  end
+
+  def test_parse__string_8_and_9_are_not_octal
+    Parser.parse_type('"\\8"').yield_self do |type|
+      assert_equal "8", type.literal
+    end
+    Parser.parse_type('"\\18"').yield_self do |type|
+      assert_equal "\18", type.literal
+    end
+  end
+
+  def test_parse__string_one_digit_hex_escape_at_end
+    # "\x4" is "\x04" in Ruby, also when it ends the string.
+    Parser.parse_type('"\\x4"').yield_self do |type|
+      assert_equal "\x04", type.literal
+    end
+    Parser.parse_type('"a\\x4"').yield_self do |type|
+      assert_equal "a\x04", type.literal
+    end
+    Parser.parse_type(':"\\x4"').yield_self do |type|
+      assert_equal :"\x04", type.literal
+    end
+  end
+
   def test_parse__string_hex_escape
     Parser.parse_type('"\x10"').yield_self do |type|
       assert_equal "\x10", type.literal

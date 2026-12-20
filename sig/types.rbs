@@ -133,6 +133,7 @@ module RBS
       end
 
       class Class < Base
+        def sub: (Substitution sub) -> t
       end
     end
 

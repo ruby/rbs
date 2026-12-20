@@ -174,12 +174,27 @@ class EncodingInstanceTest < Test::Unit::TestCase
       assert_const_type 'Encoding', "Encoding::#{encoding}"
     end
   end
+
+  def test_UNICODE_VERSION
+    if_ruby("4.0"...) do
+      assert_const_type "String", "Encoding::UNICODE_VERSION"
+    end
+  end
 end
 
 class Encoding::ConverterSingletonTest < Test::Unit::TestCase
   include TestHelper
 
   testing "singleton(::Encoding::Converter)"
+
+  def test_LF_NEWLINE_DECORATOR
+    assert_const_type "Integer", "Encoding::Converter::LF_NEWLINE_DECORATOR"
+    assert_send_type(
+      "(Encoding, Encoding, Integer) -> void",
+      Encoding::Converter, :new,
+      Encoding::UTF_8, Encoding::EUC_JP, Encoding::Converter::LF_NEWLINE_DECORATOR
+    )
+  end
 
   def test_new
     assert_send_type(
@@ -534,8 +549,12 @@ class Encoding::ConverterTest < Test::Unit::TestCase
 
   def test_replacement=
     assert_send_type(
-      "(String) -> String",
+      "(String) -> void",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, "Foo"
+    )
+    assert_send_type(
+      "(ToStr) -> void",
+      Encoding::Converter.new("UTF-8", "EUC-JP"), :replacement=, ToStr.new("Foo")
     )
   end
 
@@ -543,6 +562,34 @@ class Encoding::ConverterTest < Test::Unit::TestCase
     assert_send_type(
       "() -> Encoding",
       Encoding::Converter.new("UTF-8", "EUC-JP"), :source_encoding
+    )
+  end
+
+  def test_convert_implicit_conversions
+    assert_send_type(
+      "(ToStr) -> String",
+      Encoding::Converter.new("UTF-8", "EUC-JP"), :convert, ToStr.new("abc")
+    )
+  end
+
+  def test_insert_output_implicit_conversions
+    ec = Encoding::Converter.new("UTF-8", "EUC-JP")
+    assert_send_type(
+      "(ToStr) -> nil",
+      ec, :insert_output, ToStr.new("a")
+    )
+  end
+
+  def test_putback_implicit_conversions
+    ec = Encoding::Converter.new("UTF-16LE", "UTF-8")
+    ec.primitive_convert(+"a\x00\x00\xd8", +"", nil, 10)
+    assert_send_type(
+      "(ToInt) -> String",
+      ec, :putback, ToInt.new(2)
+    )
+    assert_send_type(
+      "(nil) -> String",
+      ec, :putback, nil
     )
   end
 end

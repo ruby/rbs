@@ -108,6 +108,14 @@ class ThreadTest < Test::Unit::TestCase
     assert_send_type "() -> nil", Thread.new{}.join, :native_thread_id
   end
 
+  def test_key?
+    th = Thread.new { Thread.current[:cat] = 'meow' }.join
+
+    with_interned :cat do |key|
+      assert_send_type "(interned) -> bool", th, :key?, key
+    end
+  end
+
   def test_fetch
     th = Thread.new { Thread.current[:cat] = 'meow' }.join
     assert_send_type "(Symbol) -> String", th, :fetch, :cat
@@ -194,10 +202,19 @@ class ThreadTest < Test::Unit::TestCase
                        t, :raise, Exception.new, cause: Exception.new
     end
 
+    assert_send_type "(singleton(StandardError), ToS) -> nil",
+                     t, :raise, StandardError, ToS.new('Error!')
+    assert_send_type "(singleton(ThreadTest::DataError), data: Integer) -> nil",
+                     t, :raise, DataError, data: 42
+
     t.kill
   end
 
   class Sub < Thread
+  end
+
+  class DataError < StandardError
+    def initialize(data) = super(data.inspect)
   end
 
   def test_kill
@@ -218,6 +235,11 @@ class ThreadTest < Test::Unit::TestCase
     assert_send_type "(0) -> nil", Thread.new { sleep 10 }, :join, 0
   end
 
+  def test_name
+    assert_send_type "() -> nil", Thread.new{}.join, :name
+    assert_send_type "() -> String", Thread.new{}.tap { _1.name = "foo" }.join, :name
+  end
+
   def test_run
     assert_send_type "() -> ThreadTest::Sub", Sub.new{}, :run
   end
@@ -234,6 +256,14 @@ class ThreadTest < Test::Unit::TestCase
     assert_send_type "(nil) -> nil", th, :set_trace_func, nil
   ensure
     th&.set_trace_func(nil)
+    th&.kill&.join
+  end
+
+  def test_priority_assign
+    th = Thread.new { sleep }
+    assert_send_type "(ToInt) -> untyped",
+                     th, :priority=, ToInt.new(th.priority)
+  ensure
     th&.kill&.join
   end
 end

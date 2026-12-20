@@ -156,6 +156,23 @@ $ RBS_TEST_LOGLEVEL=error \
 
 ## Testing tips
 
+### Enumerators
+
+`rbs test` checks an `Enumerator` by its class, and doesn't type check its elements. Iterating an enumerator runs the computation that produces the elements, which may consume data that the program reads later (from a socket, for example), or never terminate.
+
+The elements are checked when they are yielded from a method that `rbs test` checks. For example, `Producer#each_chunk` below is checked for the block arguments when `chunks` is iterated by the program.
+
+```rbs
+class Producer
+  def each_chunk: () { (String) -> void } -> void
+
+  # Returns `to_enum(:each_chunk)`
+  def chunks: () -> Enumerator[String, void]
+end
+```
+
+The block arguments are checked when the method returns, so they are not checked while the enumerator is iterated by `#next`, or if the iteration never ends.
+
 ### Skipping a method
 
 You can skip installing the instrumentation per-method basis using `rbs:test:skip` annotation.

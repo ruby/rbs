@@ -224,6 +224,7 @@ module Etc
   # *   sched_getaffinity(): Linux
   # *   sysconf(_SC_NPROCESSORS_ONLN): GNU/Linux, NetBSD, FreeBSD, OpenBSD,
   #     DragonFly BSD, OpenIndiana, Mac OS X, AIX
+  # *   GetActiveProcessorCount(ALL_PROCESSOR_GROUPS): Windows
   #
   # <strong>Example:</strong>
   #

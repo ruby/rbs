@@ -1,8 +1,22 @@
 %a{annotate:rdoc:skip}
 class IO
   # <!-- rdoc-file=io_buffer.c -->
-  # IO::Buffer is a efficient zero-copy buffer for input/output. There are typical
-  # use cases:
+  # IO::Buffer is the common byte-view interface. Its concrete subclasses are
+  # IO::Buffer::Storage, which manages backing storage, and IO::Buffer::Slice,
+  # which represents a parent-relative view. Both are IO::Buffer instances.
+  #
+  # IO::Buffer.new, IO::Buffer.for, and IO::Buffer.map create Storage objects. The
+  # abstract base itself cannot be allocated directly. Each factory creates one
+  # storage-bearing object, with no additional view needed for byte access.
+  #
+  # Storage#resize may reallocate; Storage#free and Storage#transfer manage the
+  # backing storage. Slice#resize and Slice#advance only change a view, and Slice
+  # never acquires its own storage. Duplicating Storage copies its bytes;
+  # duplicating a Slice copies its range and source reference without copying
+  # bytes.
+  #
+  # IO::Buffer is an efficient zero-copy buffer for input/output. There are
+  # typical use cases:
   #
   # *   Create an empty buffer with ::new, fill it with buffer using #copy or
   #     #set_value, #set_string, get buffer with #get_string or write it directly
@@ -21,6 +35,15 @@ class IO
   # The class is meant to be an utility for implementing more high-level
   # mechanisms like Fiber::Scheduler#io_read and Fiber::Scheduler#io_write and
   # parsing binary protocols.
+  #
+  # ## MemoryView Support
+  #
+  # IO::Buffer supports the C-level MemoryView protocol, so C extensions can use
+  # +rb_memory_view_get()+ to access the buffer's memory directly (zero-copy) as a
+  # 1-dimensional contiguous array of bytes. The memory view is writable if the
+  # buffer is not #readonly? and `RUBY_MEMORY_VIEW_WRITABLE` is specified.
+  #
+  # While a MemoryView is exported, the buffer is locked.
   #
   # ## Examples of Usage
   #
@@ -93,14 +116,14 @@ class IO
     #   - IO::Buffer.for(string) -> readonly io_buffer
     #   - IO::Buffer.for(string) {|io_buffer| ... read/write io_buffer ...}
     # -->
-    # Creates a zero-copy IO::Buffer from the given string's memory. Without a block
-    # a frozen internal copy of the string is created efficiently and used as the
-    # buffer source. When a block is provided, the buffer is associated directly
-    # with the string's internal buffer and updating the buffer will update the
-    # string.
+    # Creates a zero-copy IO::Buffer from the given string's memory. Without a
+    # block, a frozen snapshot of the string is used as the buffer source, so later
+    # changes to the original string do not affect the buffer. When a block is
+    # provided, the buffer is associated directly with the string's internal buffer
+    # and updating the buffer will update the string.
     #
-    # Until #free is invoked on the buffer, either explicitly or via the garbage
-    # collector, the source string will be locked and cannot be modified.
+    # In the block form, the string is locked and cannot be modified while the block
+    # is executing.
     #
     # If the string is frozen, it will create a read-only buffer which cannot be
     # modified. If the string is shared, it may trigger a copy-on-write when using
@@ -124,8 +147,8 @@ class IO
     #       # => "Test"
     #     end
     #
-    def self.for: (string) -> Buffer
-                | [A] (string) { (Buffer) -> A } -> A
+    def self.for: (string) -> Storage
+                | [A] (string) { (Storage) -> A } -> A
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -134,12 +157,19 @@ class IO
     # Create an IO::Buffer for reading from `file` by memory-mapping the file.
     # `file` should be a `File` instance, opened for reading or reading and writing.
     #
-    # Optional `size` and `offset` of mapping can be specified. Trying to map an
-    # empty file or specify `size` of 0 will raise an error. Valid values for
-    # `offset` are system-dependent.
+    # Optional `size` and `offset` of mapping can be specified. The `offset` must be
+    # a multiple of IO::Buffer::MAP_ALIGNMENT. The `size` does not need to be
+    # aligned. Trying to map an empty file or specify `size` of 0 will raise an
+    # error.
     #
     # By default, the buffer is writable and expects the file to be writable. It is
     # also shared, so several processes can use the same mapping.
+    #
+    # The mapping mode may be explicitly selected with IO::Buffer::SHARED or
+    # IO::Buffer::PRIVATE, but the two flags are mutually exclusive.
+    # IO::Buffer::MAPPED is accepted but redundant because this method always
+    # creates a mapped buffer. IO::Buffer::INTERNAL and IO::Buffer::EXTERNAL cannot
+    # be specified.
     #
     # You can pass IO::Buffer::READONLY in `flags` argument to make a read-only
     # buffer; this allows to work with files opened only for reading. Specifying
@@ -172,7 +202,17 @@ class IO
     # Note that some operating systems may not have cache coherency between mapped
     # buffers and file reads.
     #
-    def self.map: (File file, ?Integer? size, ?Integer offset, ?Integer flags) -> Buffer
+    def self.map: (File file, ?Integer? size, ?Integer offset, ?Integer flags) -> Storage
+
+    # <!--
+    #   rdoc-file=io_buffer.c
+    #   - IO::Buffer.new([size, [flags]]) -> storage
+    # -->
+    # Creates an IO::Buffer::Storage with the given size and flags. Buffer is the
+    # common byte-view interface; this factory creates one storage-bearing object,
+    # not a separate view and allocation. See IO::Buffer::Storage.new.
+    #
+    def self.new: (?Integer size, ?Integer flags) -> Storage
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -200,7 +240,7 @@ class IO
     #     end
     #     # => "Ruby"
     #
-    def self.string: (int) { (Buffer) -> void } -> String
+    def self.string: (int) { (Storage) -> void } -> String
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -211,19 +251,40 @@ class IO
     #
     #     IO::Buffer.for("1234567890") & IO::Buffer.for("\xFF\x00\x00\xFF")
     #     # =>
-    #     # #<IO::Buffer 0x00005589b2758480+4 INTERNAL>
+    #     # #<IO::Buffer 0x00005589b2758480+10 INTERNAL>
     #     # 0x00000000  31 00 00 34 35 00 00 38 39 00                   1..45..89.
     #
-    def &: (Buffer mask) -> Buffer
+    def &: (Buffer mask) -> Storage
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - <=>(other) -> true or false
+    #   - <=>(other) -> integer
     # -->
-    # Buffers are compared by size and exact contents of the memory they are
-    # referencing using `memcmp`.
+    # Returns a negative integer, zero, or a positive integer if the receiver is
+    # less than, equal to, or greater than `other`, respectively.
+    #
+    # Buffers are compared by size first, and if the sizes are equal, by the exact
+    # contents of the memory they are referencing using `memcmp`. Only the sign of
+    # the returned integer is meaningful; the result of `memcmp` is returned as is.
+    #
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("abc") # => 0
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("ab")  # => 1
+    #     IO::Buffer.for("abc") <=> IO::Buffer.for("abd") # => -1
     #
     def <=>: (Buffer) -> Integer
+
+    # <!--
+    #   rdoc-file=io_buffer.c
+    #   - ==(other) -> true or false
+    # -->
+    # Returns whether `other` is an IO::Buffer with the same contents as the
+    # receiver.
+    #
+    #     IO::Buffer.for("abc") == IO::Buffer.for("abc") # => true
+    #     IO::Buffer.for("abc") == IO::Buffer.for("ab")  # => false
+    #     IO::Buffer.for("abc") == "abc"                 # => false
+    #
+    def ==: (untyped other) -> bool
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -237,7 +298,7 @@ class IO
     #     # #<IO::Buffer 0x000055a2d5d10480+10 INTERNAL>
     #     # 0x00000000  ce 32 33 cb ca 36 37 c7 c6 30                   .23..67..0
     #
-    def ^: (Buffer mask) -> Buffer
+    def ^: (Buffer mask) -> Storage
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -251,13 +312,13 @@ class IO
     #     # #<IO::Buffer 0x0000561785ae3480+10 INTERNAL>
     #     # 0x00000000  ff 32 33 ff ff 36 37 ff ff 30                   .23..67..0
     #
-    def |: (Buffer mask) -> Buffer
+    def |: (Buffer mask) -> Storage
 
     # <!--
     #   rdoc-file=io_buffer.c
     #   - ~source -> io_buffer
     # -->
-    # Generate a new buffer the same size as the source by applying the binary NOT
+    # Generate a new buffer the same size as the source by applying the unary NOT
     # operation to the source.
     #
     #     ~IO::Buffer.for("1234567890")
@@ -265,7 +326,32 @@ class IO
     #     # #<IO::Buffer 0x000055a5ac42f120+10 INTERNAL>
     #     # 0x00000000  ce cd cc cb ca c9 c8 c7 c6 cf                   ..........
     #
-    def ~: () -> Buffer
+    def ~: () -> Storage
+
+    # <!--
+    #   rdoc-file=io_buffer.c
+    #   - advance(amount) -> self
+    # -->
+    # Advances the beginning of a non-owning buffer view by `amount` bytes, reducing
+    # its size by the same amount. The backing memory is not moved or modified. The
+    # buffer must refer to memory managed elsewhere or be a slice; a buffer which
+    # owns its allocation cannot be advanced.
+    #
+    # The source and allocation lock count are unchanged. Advancing is allowed while
+    # the bytes are read-only or the allocation is locked, because it only changes
+    # the view. If `amount` equals the current size, the buffer becomes an empty
+    # view at its previous end.
+    #
+    # Raises ArgumentError if `amount` is negative or exceeds the current size,
+    # IO::Buffer::InvalidatedError if the view is invalid, or
+    # IO::Buffer::AccessError if the buffer owns its allocation. A frozen buffer
+    # cannot be advanced.
+    #
+    #     buffer = IO::Buffer.for("test")
+    #     buffer.advance(1)
+    #     buffer.get_string # => "est"
+    #
+    def advance: (Integer amount) -> self
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -285,6 +371,22 @@ class IO
     #     # 0x00000000  31 00 00 34 35 00 00 38 39 00                   1..45..89.
     #
     def and!: (Buffer mask) -> self
+
+    # <!--
+    #   rdoc-file=io_buffer.c
+    #   - bit_count([offset, [length]]) -> integer
+    # -->
+    # Returns the number of set bits (1s) in the buffer, also known as the Hamming
+    # weight or population count. An optional `offset` and `length` can be provided
+    # to count bits in a subrange of the buffer.
+    #
+    #     IO::Buffer.for("\xFF\x00\x0F").bit_count
+    #     # => 12
+    #
+    #     IO::Buffer.for("\xFF\x00\x0F").bit_count(1, 2)
+    #     # => 4
+    #
+    def bit_count: (?Integer offset, ?Integer length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -432,52 +534,13 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - empty? -> true or false
     # -->
-    # If the buffer has 0 size: it is created by ::new with size 0, or with ::for
-    # from an empty string. (Note that empty files can't be mapped, so the buffer
-    # created with ::map will never be empty.)
+    # Returns whether the buffer has zero size.
+    #
+    # A buffer can be empty but have a non-null address, for example a zero-sized
+    # slice or a buffer created with ::for from an empty string. Therefore #empty?
+    # does not imply #null?.
     #
     def empty?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - external? -> true or false
-    # -->
-    # The buffer is *external* if it references the memory which is not allocated or
-    # mapped by the buffer itself.
-    #
-    # A buffer created using ::for has an external reference to the string's memory.
-    #
-    # External buffer can't be resized.
-    #
-    def external?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - free -> self
-    # -->
-    # If the buffer references memory, release it back to the operating system.
-    # *   for a *mapped* buffer (e.g. from file): unmap.
-    # *   for a buffer created from scratch: free memory.
-    # *   for a buffer created from string: undo the association.
-    #
-    # After the buffer is freed, no further operations can't be performed on it.
-    #
-    # You can resize a freed buffer to re-allocate it.
-    #
-    #     buffer = IO::Buffer.for('test')
-    #     buffer.free
-    #     # => #<IO::Buffer 0x0000000000000000+0 NULL>
-    #
-    #     buffer.get_value(:U8, 0)
-    #     # in `get_value': The buffer is not allocated! (IO::Buffer::AllocationError)
-    #
-    #     buffer.get_string
-    #     # in `get_string': The buffer is not allocated! (IO::Buffer::AllocationError)
-    #
-    #     buffer.null?
-    #     # => true
-    #
-    def free: () -> self
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -563,10 +626,13 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - hexdump([offset, [length, [width]]]) -> string
+    #   - hexdump([offset, [length, [width]]]) -> string or nil
     # -->
     # Returns a human-readable string representation of the buffer. The exact format
     # is subject to change.
+    #
+    # Returns `nil` if the buffer does not reference any memory, that is, if #null?
+    # returns `true` (for example after #free or #transfer).
     #
     #     buffer = IO::Buffer.for("Hello World")
     #     puts buffer.hexdump
@@ -597,36 +663,16 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - internal? -> true or false
-    # -->
-    # If the buffer is *internal*, meaning it references memory allocated by the
-    # buffer itself.
-    #
-    # An internal buffer is not associated with any external memory (e.g. string) or
-    # file mapping.
-    #
-    # Internal buffers are created using ::new and is the default when the requested
-    # size is less than the IO::Buffer::PAGE_SIZE and it was not requested to be
-    # mapped on creation.
-    #
-    # Internal buffers can be resized, and such an operation will typically
-    # invalidate all slices, but not always.
-    #
-    def internal?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
     #   - locked { ... }
     # -->
-    # Allows to process a buffer in exclusive way, for concurrency-safety. While the
-    # block is performed, the buffer is considered locked, and no other code can
-    # enter the lock. Also, locked buffer can't be changed with #resize or #free.
+    # Prevents the buffer or its buffer source from being moved or freed while the
+    # block is executing. Locks are nested and shared with slices backed by the same
+    # buffer source. The source remains locked until every nested lock has been
+    # released.
     #
-    # The following operations acquire a lock: #resize, #free.
-    #
-    # Locking is not thread safe. It is designed as a safety net around non-blocking
-    # system calls. You can only share a buffer between threads with appropriate
-    # synchronisation techniques.
+    # Locking protects allocation lifetime; it does not serialize access to the
+    # bytes. Code that shares mutable buffer contents between threads must still use
+    # appropriate synchronization.
     #
     #     buffer = IO::Buffer.new(4)
     #     buffer.locked? #=> false
@@ -638,9 +684,8 @@ class IO
     #     end
     #
     #     Fiber.schedule do
-    #       # in `locked': Buffer already locked! (IO::Buffer::LockedError)
     #       buffer.locked do
-    #         buffer.set_string("test", 0)
+    #         buffer.set_string("test", 0) # Nested locking is allowed.
     #       end
     #     end
     #
@@ -650,12 +695,11 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - locked? -> true or false
     # -->
-    # If the buffer is *locked*, meaning it is inside #locked block execution.
-    # Locked buffer can't be resized or freed, and another lock can't be acquired on
-    # it.
+    # If the buffer is *locked*, its underlying allocation cannot be resized, freed
+    # or transferred. Locks are shared with slices and may be nested.
     #
-    # Locking is not thread safe, but is a semantic used to ensure buffers don't
-    # move while being used by a system call.
+    # Locking is a lifetime mechanism used to ensure buffers don't move while being
+    # used by a system call or other native operation.
     #
     #     buffer.locked do
     #       buffer.write(io) # theoretical system call interface
@@ -665,25 +709,13 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - mapped? -> true or false
-    # -->
-    # If the buffer is *mapped*, meaning it references memory mapped by the buffer.
-    #
-    # Mapped buffers are either anonymous, if created by ::new with the
-    # IO::Buffer::MAPPED flag or if the size was at least IO::Buffer::PAGE_SIZE, or
-    # backed by a file if created with ::map.
-    #
-    # Mapped buffers can usually be resized, and such an operation will typically
-    # invalidate all slices, but not always.
-    #
-    def mapped?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
     #   - null? -> true or false
     # -->
-    # If the buffer was freed with #free, transferred with #transfer, or was never
-    # allocated in the first place.
+    # Returns whether the buffer has no recorded base address.
+    #
+    # A buffer is null if it was freed with #free, transferred with #transfer, or
+    # was never allocated in the first place. A zero-sized buffer or slice may have
+    # a non-null address, so #null? and #empty? are distinct properties.
     #
     #     buffer = IO::Buffer.new(0)
     #     buffer.null? #=> true
@@ -699,7 +731,7 @@ class IO
     #   rdoc-file=io_buffer.c
     #   - source.not! -> io_buffer
     # -->
-    # Modify the source buffer in place by applying the binary NOT operation to the
+    # Modify the source buffer in place by applying the unary NOT operation to the
     # source.
     #
     #     source = IO::Buffer.for("1234567890").dup # Make a read/write copy.
@@ -735,19 +767,16 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - pread(io, from, [length, [offset]]) -> read length or -errno
+    #   - pread(io, from, [offset, [length]]) -> read length or -errno
     # -->
-    # Read at least `length` bytes from the `io` starting at the specified `from`
-    # position, into the buffer starting at `offset`. If an error occurs, return
+    # Perform one read operation of at most `length` bytes from `io` at `from` into
+    # the buffer starting at `offset`. A short read is a normal result and the IO's
+    # current position is not modified. If an error occurs, return
     # <code>-errno</code>.
     #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `pread` operation will occur.
-    #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     IO::Buffer.for('test') do |buffer|
     #       p buffer
@@ -764,89 +793,57 @@ class IO
     #       # 0x00000000  05 35 73 74         te.5
     #     end
     #
-    def pread: (io, Integer from, ?Integer? length, ?Integer? offset) -> Integer
+    def pread: (io, Integer from, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - private? -> true or false
+    #   - pwrite(io, from, [offset, [length]]) -> written length or -errno
     # -->
-    # If the buffer is *private*, meaning modifications to the buffer will not be
-    # replicated to the underlying file mapping.
-    #
-    #     # Create a test file:
-    #     File.write('test.txt', 'test')
-    #
-    #     # Create a private mapping from the given file. Note that the file here
-    #     # is opened in read-only mode, but it doesn't matter due to the private
-    #     # mapping:
-    #     buffer = IO::Buffer.map(File.open('test.txt'), nil, 0, IO::Buffer::PRIVATE)
-    #     # => #<IO::Buffer 0x00007fce63f11000+4 MAPPED PRIVATE>
-    #
-    #     # Write to the buffer (invoking CoW of the underlying file buffer):
-    #     buffer.set_string('b', 0)
-    #     # => 1
-    #
-    #     # The file itself is not modified:
-    #     File.read('test.txt')
-    #     # => "test"
-    #
-    def private?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - pwrite(io, from, [length, [offset]]) -> written length or -errno
-    # -->
-    # Write at least `length` bytes from the buffer starting at `offset`, into the
-    # `io` starting at the specified `from` position. If an error occurs, return
+    # Perform one write operation of at most `length` bytes to `io` at `from` from
+    # the buffer starting at `offset`. A short write is a normal result and the IO's
+    # current position is not modified. If an error occurs, return
     # <code>-errno</code>.
     #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `pwrite` operation will occur.
-    #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     # If the `from` position is beyond the end of the file, the gap will be filled
     # with null (0 value) bytes.
     #
     #     out = File.open('output.txt', File::RDWR) # open for read/write, no truncation
-    #     IO::Buffer.for('1234567').pwrite(out, 2, 3, 1)
+    #     IO::Buffer.for('1234567').pwrite(out, 2, 1, 3)
     #
     # This leads to `234` (3 bytes, starting from position 1) being written into
     # <code>output.txt</code>, starting from file position 2.
     #
-    def pwrite: (io, Integer from, ?Integer? length, ?Integer? offset) -> Integer
+    def pwrite: (io, Integer from, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - read(io, [length, [offset]]) -> read length or -errno
+    #   - read(io, [offset, [length]]) -> read length or -errno
     # -->
-    # Read at least `length` bytes from the `io`, into the buffer starting at
-    # `offset`. If an error occurs, return <code>-errno</code>.
-    #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `read` operation will occur.
+    # Perform one read operation of at most `length` bytes from `io` into the buffer
+    # starting at `offset`. A short read is a normal result. If an error occurs,
+    # return <code>-errno</code>.
     #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     IO::Buffer.for('test') do |buffer|
     #       p buffer
     #       # =>
     #       # <IO::Buffer 0x00007fca40087c38+4 SLICE>
     #       # 0x00000000  74 65 73 74         test
-    #       buffer.read(File.open('/dev/urandom', 'rb'), 2)
+    #       buffer.read(File.open('/dev/urandom', 'rb'), 0, 2)
     #       p buffer
     #       # =>
     #       # <IO::Buffer 0x00007f3bc65f2a58+4 EXTERNAL SLICE>
     #       # 0x00000000  05 35 73 74         .5st
     #     end
     #
-    def read: (io, ?Integer? length, ?Integer? offset) -> Integer
+    def read: (io, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -855,28 +852,13 @@ class IO
     # If the buffer is *read only*, meaning the buffer cannot be modified using
     # #set_value, #set_string or #copy and similar.
     #
-    # Frozen strings and read-only files create read-only buffers.
+    # A buffer created by IO::Buffer.for without a block is read-only, as is one
+    # backed by a frozen string or a read-only file.
+    #
+    # A slice derives read-only access from its current source. Replacing the
+    # source's storage can therefore change the slice's read-only status.
     #
     def readonly?: () -> bool
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - resize(new_size) -> self
-    # -->
-    # Resizes a buffer to a `new_size` bytes, preserving its content. Depending on
-    # the old and new size, the memory area associated with the buffer might be
-    # either extended, or rellocated at different address with content being copied.
-    #
-    #     buffer = IO::Buffer.new(4)
-    #     buffer.set_string("test", 0)
-    #     buffer.resize(8) # resize to 8 bytes
-    #     # =>
-    #     # #<IO::Buffer 0x0000555f5d1a1630+8 INTERNAL>
-    #     # 0x00000000  74 65 73 74 00 00 00 00                         test....
-    #
-    # External buffer (created with ::for), and locked buffer can not be resized.
-    #
-    def resize: (Integer) -> self
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -909,7 +891,8 @@ class IO
     #   - set_value(type, offset, value) -> offset
     # -->
     # Write to a buffer a `value` of `type` at `offset`. `type` should be one of
-    # symbols described in #get_value.
+    # symbols described in #get_value. Returns the offset just after the written
+    # value.
     #
     #     buffer = IO::Buffer.new(8)
     #     # =>
@@ -917,7 +900,7 @@ class IO
     #     # 0x00000000  00 00 00 00 00 00 00 00
     #
     #     buffer.set_value(:U8, 1, 111)
-    #     # => 1
+    #     # => 2
     #
     #     buffer
     #     # =>
@@ -944,41 +927,18 @@ class IO
     # -->
     # Write `values` of `buffer_types` at `offset` to the buffer. `buffer_types`
     # should be an array of symbols as described in #get_value. `values` should be
-    # an array of values to write.
+    # an array of values to write. Returns the offset just after the last written
+    # value.
     #
     #     buffer = IO::Buffer.new(8)
     #     buffer.set_values([:U8, :U16], 0, [1, 2])
+    #     # => 3
     #     buffer
     #     # =>
     #     # #<IO::Buffer 0x696f717561746978+8 INTERNAL>
     #     # 0x00000000  01 00 02 00 00 00 00 00                         ........
     #
     def set_values: (Array[int_get_type | float_get_type] buffer_types, Integer offset, Array[Integer | Float] values) -> Integer
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - shared? -> true or false
-    # -->
-    # If the buffer is *shared*, meaning it references memory that can be shared
-    # with other processes (and thus might change without being modified locally).
-    #
-    #     # Create a test file:
-    #     File.write('test.txt', 'test')
-    #
-    #     # Create a shared mapping from the given file, the file must be opened in
-    #     # read-write mode unless we also specify IO::Buffer::READONLY:
-    #     buffer = IO::Buffer.map(File.open('test.txt', 'r+'), nil, 0)
-    #     # => #<IO::Buffer 0x00007f1bffd5e000+4 EXTERNAL MAPPED SHARED>
-    #
-    #     # Write to the buffer, which will modify the mapped file:
-    #     buffer.set_string('b', 0)
-    #     # => 1
-    #
-    #     # The file itself is modified:
-    #     File.read('test.txt')
-    #     # => "best"
-    #
-    def shared?: () -> bool
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -996,8 +956,14 @@ class IO
     # Produce another IO::Buffer which is a slice (or view into) the current one
     # starting at `offset` bytes and going for `length` bytes.
     #
-    # The slicing happens without copying of memory, and the slice keeps being
-    # associated with the original buffer's source (string, or file), if any.
+    # Slicing does not copy memory. The slice retains `self` as its source and
+    # tracks a logical offset and length within that view. Nested slices retain
+    # their immediate parent rather than being flattened.
+    #
+    # A slice becomes invalid if its source is freed, transferred, resized so that
+    # the slice is outside its bounds, or otherwise invalidated. It becomes valid
+    # again if the source becomes valid and the range fits within it. Reallocating
+    # the underlying storage does not invalidate the slice.
     #
     # If the offset is not given, it will be zero. If the offset is negative, it
     # will raise an ArgumentError.
@@ -1040,7 +1006,33 @@ class IO
     #     # #<IO::Buffer 0x00007fc3d31e2d80+4 INTERNAL>
     #     # 0x00000000  74 6f 73 74                                     tost
     #
-    def slice: (?Integer? offset, ?Integer? length) -> Buffer
+    def slice: (?Integer? offset, ?Integer? length) -> Slice
+
+    # <!--
+    #   rdoc-file=io_buffer.c
+    #   - source -> io_buffer, string, or nil
+    # -->
+    # Returns the object backing this view, or `nil` for a source-less buffer. A
+    # slice's source is the buffer on which #slice was called, including when that
+    # buffer is itself a slice. The source is retained while the view lives.
+    #
+    #     root = IO::Buffer.new(8)
+    #     parent = root.slice(1, 6)
+    #     child = parent.slice(1, 2)
+    #     child.source.equal?(parent) # => true
+    #     parent.source.equal?(root)  # => true
+    #     root.source                 # => nil
+    #
+    # For a String-backed buffer the source is its backing String. Without a block,
+    # IO::Buffer.for may use a frozen internal copy rather than the original String.
+    # A source-less buffer may own or borrow its memory; a `nil` source does not
+    # imply allocation ownership.
+    #
+    # An invalid slice still retains and returns its source. Storage#free or
+    # Storage#transfer clears that Storage object's source; Slice has neither
+    # operation. There is no source setter.
+    #
+    def source: () -> (Buffer | String)?
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -1056,33 +1048,20 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - transfer -> new_io_buffer
-    # -->
-    # Transfers ownership of the underlying memory to a new buffer, causing the
-    # current buffer to become uninitialized.
-    #
-    #     buffer = IO::Buffer.new('test')
-    #     other = buffer.transfer
-    #     other
-    #     # =>
-    #     # #<IO::Buffer 0x00007f136a15f7b0+4 SLICE>
-    #     # 0x00000000  74 65 73 74                                     test
-    #     buffer
-    #     # =>
-    #     # #<IO::Buffer 0x0000000000000000+0 NULL>
-    #     buffer.null?
-    #     # => true
-    #
-    def transfer: () -> Buffer
-
-    # <!--
-    #   rdoc-file=io_buffer.c
     #   - valid? -> true or false
     # -->
-    # Returns whether the buffer buffer is accessible.
+    # A buffer without a source is always valid, including a null buffer. A
+    # source-backed buffer is valid when its offset and length fit within its
+    # source's current size.
     #
-    # A buffer becomes invalid if it is a slice of another buffer (or string) which
-    # has been freed or re-allocated at a different address.
+    # Relocating a source does not invalidate a source-backed buffer. Freeing,
+    # transferring, or shrinking the source can make it invalid; if the same source
+    # later grows to include the range again, the buffer becomes valid and refers to
+    # the current contents at its original offset.
+    #
+    # An empty source-backed range at offset zero can be valid even when its source
+    # has no storage. #valid?, #null? and #empty? describe distinct properties: a
+    # buffer can be valid, null, and empty at the same time.
     #
     def valid?: () -> bool
 
@@ -1102,25 +1081,22 @@ class IO
 
     # <!--
     #   rdoc-file=io_buffer.c
-    #   - write(io, [length, [offset]]) -> written length or -errno
+    #   - write(io, [offset, [length]]) -> written length or -errno
     # -->
-    # Write at least `length` bytes from the buffer starting at `offset`, into the
-    # `io`. If an error occurs, return <code>-errno</code>.
-    #
-    # If `length` is not given or `nil`, it defaults to the size of the buffer minus
-    # the offset, i.e. the entire buffer.
-    #
-    # If `length` is zero, exactly one `write` operation will occur.
+    # Perform one write operation of at most `length` bytes to `io` from the buffer
+    # starting at `offset`. A short write is a normal result. If an error occurs,
+    # return <code>-errno</code>.
     #
     # If `offset` is not given, it defaults to zero, i.e. the beginning of the
-    # buffer.
+    # buffer. If `length` is not given, it defaults to the size of the buffer minus
+    # the offset. A zero length is a no-op.
     #
     #     out = File.open('output.txt', 'wb')
-    #     IO::Buffer.for('1234567').write(out, 3)
+    #     IO::Buffer.for('1234567').write(out, 0, 3)
     #
     # This leads to `123` being written into <code>output.txt</code>
     #
-    def write: (io, ?Integer? length, ?Integer? offset) -> Integer
+    def write: (io, ?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -1140,34 +1116,6 @@ class IO
     #     # 0x00000000  ce 32 33 cb ca 36 37 c7 c6 30                   .23..67..0
     #
     def xor!: (Buffer mask) -> self
-
-    private
-
-    # <!--
-    #   rdoc-file=io_buffer.c
-    #   - IO::Buffer.new([size = DEFAULT_SIZE, [flags = 0]]) -> io_buffer
-    # -->
-    # Create a new zero-filled IO::Buffer of `size` bytes. By default, the buffer
-    # will be *internal*: directly allocated chunk of the memory. But if the
-    # requested `size` is more than OS-specific IO::Buffer::PAGE_SIZE, the buffer
-    # would be allocated using the virtual memory mechanism (anonymous `mmap` on
-    # Unix, `VirtualAlloc` on Windows). The behavior can be forced by passing
-    # IO::Buffer::MAPPED as a second parameter.
-    #
-    #     buffer = IO::Buffer.new(4)
-    #     # =>
-    #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
-    #     # 0x00000000  00 00 00 00                                     ....
-    #
-    #     buffer.get_string(0, 1) # => "\x00"
-    #
-    #     buffer.set_string("test")
-    #     buffer
-    #     # =>
-    #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
-    #     # 0x00000000  74 65 73 74                                     test
-    #
-    def initialize: (?Integer size, ?Integer flags) -> void
 
     # <!-- rdoc-file=io_buffer.c -->
     # Refers to big endian byte order, where the most significant byte is stored
@@ -1206,16 +1154,16 @@ class IO
     LITTLE_ENDIAN: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
-    # Indicates that the memory in the buffer is locked and cannot be resized or
-    # freed. See #locked? and #locked for more details.
-    #
-    LOCKED: Integer
-
-    # <!-- rdoc-file=io_buffer.c -->
     # Indicates that the memory in the buffer is mapped by the operating system. See
     # #mapped? for more details.
     #
     MAPPED: Integer
+
+    # <!-- rdoc-file=io_buffer.c -->
+    # The alignment required for file mapping offsets. Mapping sizes do not need to
+    # be aligned.
+    #
+    MAP_ALIGNMENT: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
     # Refers to network byte order, which is the same as big endian. See #get_value
@@ -1246,6 +1194,11 @@ class IO
     # shared with other processes. See #shared? for more details.
     #
     SHARED: Integer
+
+    # <!-- rdoc-file=io_buffer.c -->
+    # The IO::Buffer interface version.
+    #
+    VERSION: Integer
 
     # <!-- rdoc-file=io_buffer.c -->
     # Raised when an operation would resize or re-allocate a locked buffer.
@@ -1279,6 +1232,324 @@ class IO
     # overlaps the target buffer.
     #
     class MaskError < ArgumentError
+    end
+
+    # <!-- rdoc-file=io_buffer.c -->
+    # A buffer that manages backing storage, including internally allocated, mapped,
+    # String-backed, and borrowed memory. Storage provides Buffer's byte-access
+    # interface together with allocation resizing, #free, #transfer, and
+    # storage-specific predicates. It need not own the bytes it references.
+    #
+    # IO::Buffer.new, IO::Buffer.for, and IO::Buffer.map create Storage objects. The
+    # Storage object is directly usable as a buffer; no separate view object is
+    # needed unless a caller requests a slice. Duplicating Storage copies its bytes
+    # into independent storage, unlike duplicating an IO::Buffer::Slice.
+    #
+    class Storage < Buffer
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - external? -> true or false
+      # -->
+      # The buffer is *external* if it references the memory which is not allocated or
+      # mapped by the buffer itself.
+      #
+      # A buffer created using ::for has an external reference to the string's memory.
+      #
+      # External buffer can't be resized.
+      #
+      def external?: () -> bool
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - free -> self
+      # -->
+      # If the buffer references memory, release it back to the operating system.
+      # *   for a *mapped* buffer (e.g. from file): unmap.
+      # *   for a buffer created from scratch: free memory.
+      # *   for a buffer created from string: undo the association.
+      #
+      # After releasing any referenced memory, the buffer is reset to a valid, empty,
+      # null state. It has no backing storage and its size is zero. Zero-length
+      # operations remain valid, while operations requiring bytes fail normal bounds
+      # checking.
+      #
+      # Repeated calls on an unlocked, unfrozen Storage are harmless and return
+      # `self`. You can resize the buffer to allocate new storage. This method is not
+      # available on Slice, which never manages storage.
+      #
+      #     buffer = IO::Buffer.for('test')
+      #     buffer.free
+      #     # => #<IO::Buffer 0x0000000000000000+0 NULL>
+      #
+      #     buffer.null?      # => true
+      #     buffer.empty?     # => true
+      #     buffer.valid?     # => true
+      #     buffer.get_string # => ""
+      #
+      #     buffer.get_value(:U8, 0) # raises ArgumentError
+      #
+      # A frozen buffer cannot be freed, as that would release the memory its contents
+      # live in:
+      #
+      #     buffer = IO::Buffer.for('test').freeze
+      #     buffer.free
+      #     # in `free': can't modify frozen IO::Buffer (FrozenError)
+      #
+      def free: () -> self
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - internal? -> true or false
+      # -->
+      # If the buffer is *internal*, meaning it references memory allocated by the
+      # buffer itself.
+      #
+      # An internal buffer is not associated with any external memory (e.g. string) or
+      # file mapping.
+      #
+      # Internal buffers are created using ::new and is the default when the requested
+      # size is less than the IO::Buffer::PAGE_SIZE and it was not requested to be
+      # mapped on creation.
+      #
+      # Internal buffers can be resized. Slices remain valid if their ranges still fit
+      # within the resized buffer, including when its storage is relocated.
+      #
+      def internal?: () -> bool
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - mapped? -> true or false
+      # -->
+      # If the buffer is *mapped*, meaning it references memory mapped by the buffer.
+      #
+      # Mapped buffers are either anonymous, if created by ::new with the
+      # IO::Buffer::MAPPED flag or if the size was at least IO::Buffer::PAGE_SIZE, or
+      # backed by a file if created with ::map.
+      #
+      # Mapped buffers can usually be resized. Slices remain valid if their ranges
+      # still fit within the resized buffer, including when its mapping is moved.
+      #
+      def mapped?: () -> bool
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - private? -> true or false
+      # -->
+      # If the buffer is *private*, meaning modifications to the buffer will not be
+      # replicated to the underlying file mapping.
+      #
+      #     # Create a test file:
+      #     File.write('test.txt', 'test')
+      #
+      #     # Create a private mapping from the given file. Note that the file here
+      #     # is opened in read-only mode, but it doesn't matter due to the private
+      #     # mapping:
+      #     buffer = IO::Buffer.map(File.open('test.txt'), nil, 0, IO::Buffer::PRIVATE)
+      #     # => #<IO::Buffer 0x00007fce63f11000+4 MAPPED PRIVATE>
+      #
+      #     # Write to the buffer (invoking CoW of the underlying file buffer):
+      #     buffer.set_string('b', 0)
+      #     # => 1
+      #
+      #     # The file itself is not modified:
+      #     File.read('test.txt')
+      #     # => "test"
+      #
+      def private?: () -> bool
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - resize(new_size) -> self
+      # -->
+      # Resizes a buffer to a `new_size` bytes, preserving its content. Depending on
+      # the old and new size, the memory area associated with the buffer might be
+      # either extended, or rellocated at different address with content being copied.
+      #
+      #     buffer = IO::Buffer.new(4)
+      #     buffer.set_string("test", 0)
+      #     buffer.resize(8) # resize to 8 bytes
+      #     # =>
+      #     # #<IO::Buffer 0x0000555f5d1a1630+8 INTERNAL>
+      #     # 0x00000000  74 65 73 74 00 00 00 00                         test....
+      #
+      # When the buffer is a slice, resizing changes the size of the view without
+      # modifying the source buffer or allocating new storage. The resized view must
+      # remain within the source buffer. Growing the view exposes the existing bytes
+      # in the source; they are not cleared. Because the source allocation does not
+      # change, a slice can be resized while its source is locked.
+      #
+      # External owning buffers (created with ::for), and locked owning buffers cannot
+      # be resized. Frozen buffers cannot be resized.
+      #
+      def resize: (Integer) -> self
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - shared? -> true or false
+      # -->
+      # If the buffer is *shared*, meaning it references memory that can be shared
+      # with other processes (and thus might change without being modified locally).
+      #
+      #     # Create a test file:
+      #     File.write('test.txt', 'test')
+      #
+      #     # Create a shared mapping from the given file, the file must be opened in
+      #     # read-write mode unless we also specify IO::Buffer::READONLY:
+      #     buffer = IO::Buffer.map(File.open('test.txt', 'r+'), nil, 0)
+      #     # => #<IO::Buffer 0x00007f1bffd5e000+4 EXTERNAL MAPPED SHARED>
+      #
+      #     # Write to the buffer, which will modify the mapped file:
+      #     buffer.set_string('b', 0)
+      #     # => 1
+      #
+      #     # The file itself is modified:
+      #     File.read('test.txt')
+      #     # => "best"
+      #
+      def shared?: () -> bool
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - transfer -> new_io_buffer
+      # -->
+      # Transfers ownership of the underlying memory to a new buffer, causing the
+      # current buffer to become uninitialized.
+      #
+      #     buffer = IO::Buffer.for('test')
+      #     other = buffer.transfer
+      #     other
+      #     # =>
+      #     # #<IO::Buffer 0x00007f136a15f7b0+4 EXTERNAL READONLY SLICE>
+      #     # 0x00000000  74 65 73 74                                     test
+      #     buffer
+      #     # =>
+      #     # #<IO::Buffer 0x0000000000000000+0 NULL EXTERNAL READONLY>
+      #     buffer.null?
+      #     # => true
+      #
+      # A frozen buffer cannot transfer ownership, as that would leave it
+      # uninitialized:
+      #
+      #     buffer = IO::Buffer.for('test').freeze
+      #     buffer.transfer
+      #     # in `transfer': can't modify frozen IO::Buffer (FrozenError)
+      #
+      def transfer: () -> Storage
+
+      private
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - IO::Buffer.new([size = DEFAULT_SIZE, [flags]]) -> io_buffer
+      # -->
+      # Create a new zero-filled IO::Buffer of `size` bytes. By default, the buffer
+      # will be *internal*: directly allocated chunk of the memory. But if the
+      # requested `size` is more than OS-specific IO::Buffer::PAGE_SIZE, the buffer
+      # would be allocated using the virtual memory mechanism (anonymous `mmap` on
+      # Unix, `VirtualAlloc` on Windows). The behavior can be forced by passing
+      # IO::Buffer::MAPPED as a second parameter.
+      #
+      # IO::Buffer::SHARED and IO::Buffer::PRIVATE imply IO::Buffer::MAPPED and are
+      # mutually exclusive. Otherwise, if `flags` do not include an allocation mode,
+      # IO::Buffer::INTERNAL or IO::Buffer::MAPPED is inferred from the requested
+      # size. The two allocation modes are mutually exclusive.
+      #
+      #     buffer = IO::Buffer.new(4)
+      #     # =>
+      #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
+      #     # 0x00000000  00 00 00 00                                     ....
+      #
+      #     buffer.get_string(0, 1) # => "\x00"
+      #
+      #     buffer.set_string("test")
+      #     buffer
+      #     # =>
+      #     # #<IO::Buffer 0x000055b34497ea10+4 INTERNAL>
+      #     # 0x00000000  74 65 73 74                                     test
+      #
+      def initialize: (?Integer size, ?Integer flags) -> void
+    end
+
+    # <!-- rdoc-file=io_buffer.c -->
+    # A zero-copy, parent-relative view of an IO::Buffer or another Slice. Create a
+    # view with IO::Buffer#slice or IO::Buffer::Slice.new:
+    #
+    #     buffer = IO::Buffer.new(6)
+    #     buffer.set_string("abcdef")
+    #     parent = buffer.slice(1, 4)
+    #     child = parent.slice(1, 2)
+    #     child.source.equal?(parent) # => true
+    #     child.get_string            # => "cd"
+    #     parent.advance(1)
+    #     child.get_string            # => "de"
+    #
+    # A slice retains its immediate source and follows that source's current view.
+    # Its range is valid only while every parent is valid and the range fits within
+    # its source. Moving the backing allocation does not itself invalidate a slice.
+    # Shrinking a parent can invalidate descendants; growing it again can restore
+    # their validity.
+    #
+    # Slice inherits Buffer's byte-access interface but does not manage storage.
+    # Resizing a slice only changes its extent within its parent's bounds, and
+    # advancing it consumes bytes from the front of its view. Neither operation
+    # allocates or releases storage. Slice has no `free` or `transfer` method, nor
+    # Storage's predicates such as <code>mapped?</code> or <code>internal?</code>.
+    #
+    # Writes modify the source's bytes and respect its current permissions. Locking
+    # a slice protects the backing allocation; <code>locked?</code> reports that
+    # shared lock state. Locked or read-only views may still be resized or advanced,
+    # but frozen views cannot change their range. Locking does not serialize access
+    # to bytes or view metadata.
+    #
+    # Duplicating or cloning a Slice copies its view rather than its bytes. Both
+    # Slice and Storage are subclasses of IO::Buffer.
+    #
+    class Slice < Buffer
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - IO::Buffer::Slice.new(source, [offset, [length]]) -> slice
+      # -->
+      # Creates a parent-relative view of a Buffer or another Slice. The source is
+      # retained, not copied. Resizing or advancing this view never allocates storage.
+      #
+      def self.new: (Buffer source, ?Integer offset, ?Integer length) -> instance
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - resize(new_size) -> self
+      # -->
+      # Resizes a buffer to a `new_size` bytes, preserving its content. Depending on
+      # the old and new size, the memory area associated with the buffer might be
+      # either extended, or rellocated at different address with content being copied.
+      #
+      #     buffer = IO::Buffer.new(4)
+      #     buffer.set_string("test", 0)
+      #     buffer.resize(8) # resize to 8 bytes
+      #     # =>
+      #     # #<IO::Buffer 0x0000555f5d1a1630+8 INTERNAL>
+      #     # 0x00000000  74 65 73 74 00 00 00 00                         test....
+      #
+      # When the buffer is a slice, resizing changes the size of the view without
+      # modifying the source buffer or allocating new storage. The resized view must
+      # remain within the source buffer. Growing the view exposes the existing bytes
+      # in the source; they are not cleared. Because the source allocation does not
+      # change, a slice can be resized while its source is locked.
+      #
+      # External owning buffers (created with ::for), and locked owning buffers cannot
+      # be resized. Frozen buffers cannot be resized.
+      #
+      def resize: (Integer) -> self
+
+      private
+
+      # <!--
+      #   rdoc-file=io_buffer.c
+      #   - IO::Buffer::Slice.new(source, [offset, [length]]) -> slice
+      # -->
+      # Creates a parent-relative view of a Buffer or another Slice. The source is
+      # retained, not copied. Resizing or advancing this view never allocates storage.
+      #
+      def initialize: (Buffer source, ?Integer offset, ?Integer length) -> void
     end
   end
 end

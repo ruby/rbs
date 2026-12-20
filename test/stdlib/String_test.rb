@@ -322,6 +322,212 @@ class StringInstanceTest < Test::Unit::TestCase
                       'hello', :b
   end
 
+  def test_bit_clear
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> String',
+                          +"\xFF", :bit_clear, offset
+        assert_send_type  '(int, lsb_first: bool) -> String',
+                          +"\xFF", :bit_clear, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> String',
+                            +"\xFF", :bit_clear, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> String',
+                        +"\xFF", :bit_clear, 0..3
+      assert_send_type  '(Range[Integer?]) -> String',
+                        +"\xFF", :bit_clear, 4..
+    end
+  end
+
+  def test_bit_count
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Integer',
+                        "\xAA", :bit_count
+      assert_send_type  '(lsb_first: bool) -> Integer',
+                        "\xAA", :bit_count, lsb_first: true
+      with_int(0) do |offset|
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xAA", :bit_count, offset, length
+          assert_send_type  '(int, int, lsb_first: bool) -> Integer',
+                            "\xAA", :bit_count, offset, length, lsb_first: false
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> Integer',
+                        "\xAA", :bit_count, 0..3
+    end
+  end
+
+  def test_bit_flip
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> String',
+                          +"\xAA", :bit_flip, offset
+        assert_send_type  '(int, lsb_first: bool) -> String',
+                          +"\xAA", :bit_flip, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> String',
+                            +"\xAA", :bit_flip, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> String',
+                        +"\xAA", :bit_flip, 0..3
+    end
+  end
+
+  def test_bit_get
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> Integer',
+                          "\xAA", :bit_get, offset
+        assert_send_type  '(int, lsb_first: bool) -> Integer',
+                          "\xAA", :bit_get, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xAA", :bit_get, offset, length
+        end
+      end
+      with_int(8) do |offset|
+        assert_send_type  '(int) -> nil',
+                          "\xAA", :bit_get, offset
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> nil',
+                            "\xAA", :bit_get, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> Integer',
+                        "\xAA", :bit_get, 0..3
+      assert_send_type  '(Range[Integer?], lsb_first: bool) -> Integer',
+                        "\xAA", :bit_get, 4.., lsb_first: false
+      assert_send_type  '(Range[Integer]) -> nil',
+                        "\xAA", :bit_get, 4..9
+    end
+  end
+
+  def test_bit_index
+    if_ruby("4.1"..) do
+      with_int(1) do |bit|
+        assert_send_type  '(int) -> Integer',
+                          "\xF0", :bit_index, bit
+        assert_send_type  '(int, lsb_first: bool) -> Integer',
+                          "\xF0", :bit_index, bit, lsb_first: false
+        with_int(5) do |offset|
+          assert_send_type  '(int, int) -> Integer',
+                            "\xF0", :bit_index, bit, offset
+          with_int(2) do |length|
+            assert_send_type  '(int, int, int) -> Integer',
+                              "\xF0", :bit_index, bit, offset, length
+          end
+        end
+        assert_send_type  '(int, Range[Integer]) -> nil',
+                          "\xF0", :bit_index, bit, 0...4
+      end
+      assert_send_type  '(Integer) -> nil',
+                        "\x00", :bit_index, 1
+    end
+  end
+
+  def test_bit_put
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        with_int(1) do |value|
+          assert_send_type  '(int, int) -> String',
+                            +"\x00", :bit_put, offset, value
+          assert_send_type  '(int, int, lsb_first: bool) -> String',
+                            +"\x00", :bit_put, offset, value, lsb_first: false
+        end
+      end
+      with_int(4) do |offset|
+        with_int(4) do |length|
+          with_int(0xA) do |value|
+            assert_send_type  '(int, int, int) -> String',
+                              +"\x00", :bit_put, offset, length, value
+          end
+        end
+      end
+      with_int(0xA) do |value|
+        assert_send_type  '(Range[Integer], int) -> String',
+                          +"\x00", :bit_put, 0..3, value
+      end
+    end
+  end
+
+  def test_bit_set
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> String',
+                          +"\x00", :bit_set, offset
+        assert_send_type  '(int, lsb_first: bool) -> String',
+                          +"\x00", :bit_set, offset, lsb_first: false
+        with_int(4) do |length|
+          assert_send_type  '(int, int) -> String',
+                            +"\x00", :bit_set, offset, length
+        end
+      end
+      assert_send_type  '(Range[Integer]) -> String',
+                        +"\x00", :bit_set, 0..3
+    end
+  end
+
+  def test_bit_set?
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(int) -> bool',
+                          "\xAA", :bit_set?, offset
+        assert_send_type  '(int, lsb_first: bool) -> bool',
+                          "\xAA", :bit_set?, offset, lsb_first: false
+      end
+      with_int(8) do |offset|
+        assert_send_type  '(int) -> nil',
+                          "\xAA", :bit_set?, offset
+      end
+    end
+  end
+
+  def test_bitwise_and
+    if_ruby("4.1"..) do
+      with_string("\xCC") do |other|
+        assert_send_type  '(string) -> String',
+                          "\xF0", :bitwise_and, other
+        assert_send_type  '(string) -> String',
+                          +"\xF0", :bitwise_and!, other
+      end
+    end
+  end
+
+  def test_bitwise_not
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> String',
+                        "\xF0", :bitwise_not
+      assert_send_type  '() -> String',
+                        +"\xF0", :bitwise_not!
+    end
+  end
+
+  def test_bitwise_or
+    if_ruby("4.1"..) do
+      with_string("\xCC") do |other|
+        assert_send_type  '(string) -> String',
+                          "\xF0", :bitwise_or, other
+        assert_send_type  '(string) -> String',
+                          +"\xF0", :bitwise_or!, other
+      end
+    end
+  end
+
+  def test_bitwise_xor
+    if_ruby("4.1"..) do
+      with_string("\xCC") do |other|
+        assert_send_type  '(string) -> String',
+                          "\xF0", :bitwise_xor, other
+        assert_send_type  '(string) -> String',
+                          +"\xF0", :bitwise_xor!, other
+      end
+    end
+  end
+
   def test_byteindex
     with_string('e').and /e/ do |pattern|
       assert_send_type  '(Regexp | string) -> Integer',
@@ -1653,6 +1859,13 @@ class StringInstanceTest < Test::Unit::TestCase
                           'hello', :tr, source, replacement
       end
     end
+
+    if_ruby("4.1"..) do
+      with_string 'er' do |value|
+        assert_send_type  '(Hash[String, string]) -> String',
+                          'hello', :tr, { 'e' => value }
+      end
+    end
   end
 
   def test_tr!
@@ -1662,6 +1875,15 @@ class StringInstanceTest < Test::Unit::TestCase
                           +'hello', :tr!, source, replacement
         assert_send_type  '(string, string) -> nil',
                           +'crwth', :tr!, source, replacement # fun fact: crwth is a word.
+      end
+    end
+
+    if_ruby("4.1"..) do
+      with_string 'er' do |value|
+        assert_send_type  '(Hash[String, string]) -> String',
+                          +'hello', :tr!, { 'e' => value }
+        assert_send_type  '(Hash[String, string]) -> nil',
+                          +'crwth', :tr!, { 'e' => value }
       end
     end
   end
@@ -1694,6 +1916,11 @@ class StringInstanceTest < Test::Unit::TestCase
   def test_unicode_normalize
     assert_send_type  '() -> String',
                       'a'.encode('ASCII'), :unicode_normalize
+
+    # The result can be a plain String even when the receiver is a subclass instance.
+    subclass = Class.new(String)
+    assert_send_type  '() -> String',
+                      subclass.new("a\u0300"), :unicode_normalize
 
     assert_send_type  '() -> String',
                       "\u00E0", :unicode_normalize

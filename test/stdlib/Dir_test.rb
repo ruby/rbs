@@ -67,6 +67,21 @@ class DirSingletonTest < Test::Unit::TestCase
         assert_send_type "(::ToStr) -> ::Integer",
                          Dir, :rmdir, ToStr.new(path)
       end
+
+      if_ruby("4.1"..) do
+        # Keep `d` non-empty, so that removing the parents stops there
+        File.write(File.join(d, "keep"), "")
+
+        File.join(d, "baz", "qux").tap do |path|
+          Dir.mkdir path, parents: true
+          assert_send_type "(::String, parents: bool) -> ::Integer",
+                           Dir, :unlink, path, parents: false
+          assert_send_type "(::String, parents: bool, ignore_non_empty: bool) -> ::Integer",
+                           Dir, :rmdir, d, parents: true, ignore_non_empty: true
+          assert_send_type "(::String, parents: bool, ignore_non_empty: :parents) -> ::Integer",
+                           Dir, :delete, File.join(d, "baz"), parents: true, ignore_non_empty: :parents
+        end
+      end
     end
   end
 
@@ -151,6 +166,15 @@ class DirSingletonTest < Test::Unit::TestCase
                      Dir, :glob, [ToStr.new("test_*.rb")], 0, base: ToStr.new(__dir__)
     assert_send_type "(::String) { (::String) -> 3 } -> nil",
                      Dir, :glob, "**/*.rbs" do 3 end
+
+    with_int File::FNM_DOTMATCH do |flags|
+      assert_send_type "(::String, flags: ::int) -> ::Array[::String]",
+                       Dir, :glob, "*", flags: flags
+      assert_send_type "(::String, ::Integer, flags: ::int, base: ::String) -> ::Array[::String]",
+                       Dir, :glob, "*", 0, flags: flags, base: __dir__
+      assert_send_type "(::String, flags: ::int) { (::String) -> 3 } -> nil",
+                       Dir, :glob, "*", flags: flags do 3 end
+    end
   end
 
   def test_home
@@ -166,6 +190,20 @@ class DirSingletonTest < Test::Unit::TestCase
                        Dir, :mkdir, File.join(path, "foo")
       assert_send_type "(::String, ::Integer) -> ::Integer",
                        Dir, :mkdir, File.join(path, "bar"), 0700
+
+      if_ruby("4.1"..) do
+        assert_send_type "(::String, nil) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "baz"), nil
+        count = 0
+        with_int(0700) do |perm|
+          assert_send_type "(::String, perm: int) -> ::Integer",
+                           Dir, :mkdir, File.join(path, "qux#{count += 1}"), perm: perm
+        end
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+        assert_send_type "(::String, parents: bool) -> ::Integer",
+                         Dir, :mkdir, File.join(path, "a", "b"), parents: true
+      end
     end
   end
 
@@ -185,6 +223,24 @@ class DirSingletonTest < Test::Unit::TestCase
   def test_pwd
     assert_send_type "() -> ::String",
                      Dir, :pwd
+  end
+
+  def test_scan
+    if_ruby("4.1"..) do
+      assert_send_type "(::ToPath) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, ToPath.new(__dir__)
+      assert_send_type "(::String, encoding: ::Encoding) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: Encoding::UTF_8
+      assert_send_type "(::String, encoding: ::ToStr) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: ToStr.new("UTF-8")
+      assert_send_type "(::String, encoding: nil) -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir, :scan, __dir__, encoding: nil
+
+      assert_send_type "(::ToPath) { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir, :scan, ToPath.new(__dir__) do 3 end
+      assert_send_type "(::String, encoding: nil) { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir, :scan, __dir__, encoding: nil do 3 end
+    end
   end
 end
 
@@ -271,6 +327,15 @@ class DirInstanceTest < Test::Unit::TestCase
   def test_rewind
     assert_send_type "() -> ::Dir",
                      Dir.new(__dir__), :rewind
+  end
+
+  def test_scan
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Array[[::String, ::Dir::entry_type]]",
+                       Dir.new(__dir__), :scan
+      assert_send_type "() { (::String, ::Dir::entry_type) -> 3 } -> nil",
+                       Dir.new(__dir__), :scan do 3 end
+    end
   end
 
   def test_seek

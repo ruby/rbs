@@ -39,7 +39,7 @@ class Time
 
   # <!--
   #   rdoc-file=lib/time.rb
-  #   - parse(date, now=self.now) { |year| ... }
+  #   - parse(date, now=self.now, zone: nil) { |year| ... }
   # -->
   # Takes a string representation of a Time and attempts to parse it using a
   # heuristic.
@@ -128,6 +128,9 @@ class Time
   # abbreviation does not match any of them, it is ignored and the given time is
   # regarded as a local time.
   #
+  # A `zone` argument can be provided to specify the zone for the given `date`, if
+  # the `date` does not include a time zone or offset.
+  #
   # ArgumentError is raised if Date._parse cannot extract information from `date`
   # or if the Time class cannot represent specified date.
   #
@@ -141,7 +144,7 @@ class Time
   #
   # You must require 'time' to use this method.
   #
-  def self.parse: (String date, ?_TimeLike now) ?{ (Integer) -> Integer } -> Time
+  def self.parse: (String date, ?_TimeLike now, ?zone: String?) ?{ (Integer) -> Integer } -> Time
 
   # <!--
   #   rdoc-file=lib/time.rb
@@ -323,7 +326,7 @@ class Time
   #     require 'time'
   #
   #     Time.rfc2822("Wed, 05 Oct 2011 22:26:12 -0400")
-  #     #=> 2010-10-05 22:26:12 -0400
+  #     #=> 2011-10-05 22:26:12 -0400
   #
   # You must require 'time' to use this method.
   #
@@ -388,6 +391,27 @@ class Time
 
   # <!--
   #   rdoc-file=lib/time.rb
+  #   - rfc3339(time)
+  # -->
+  # Parses `time` as a dateTime defined by RFC3339 and converts it to a Time
+  # object.
+  #
+  # ArgumentError is raised if `time` is not compliant with the format or if the
+  # Time class cannot represent the specified time.
+  #
+  # See #xmlschema for more information on this format.
+  #
+  #     require 'time'
+  #
+  #     Time.rfc3339("2011-10-05T22:26:12-04:00")
+  #     #=> 2011-10-05 22:26:12-04:00
+  #
+  # You must require 'time' to use this method.
+  #
+  def self.rfc3339: (String time) -> Time
+
+  # <!--
+  #   rdoc-file=lib/time.rb
   #   - rfc2822()
   # -->
   # Returns a string which represents the time as date-time defined by RFC 2822:
@@ -433,4 +457,6 @@ class Time
   # You must require 'time' to use this method.
   #
   def httpdate: () -> String
+
+  alias rfc3339 xmlschema
 end

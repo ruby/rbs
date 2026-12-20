@@ -34,6 +34,17 @@ class IntegerInstanceTest < Test::Unit::TestCase
     # omit 'todo'
   end
 
+  def test_aref
+    assert_send_type "(Integer) -> Integer",
+                     0b1010, :[], 1
+    assert_send_type "(Integer, Integer) -> Integer",
+                     0b1010, :[], 1, 2
+    assert_send_type "(Range[Integer]) -> Integer",
+                     0b1010, :[], 1..2
+    assert_send_type "(Range[Integer?]) -> Integer",
+                     0b1010, :[], (1..)
+  end
+
   def test_op_and
     # omit 'todo'
   end
@@ -133,6 +144,15 @@ class IntegerInstanceTest < Test::Unit::TestCase
                         0, :anybits?, mask
       assert_send_type  '(int) -> bool',
                         1, :anybits?, mask
+    end
+  end
+
+  def test_bit_count
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Integer',
+                        0b101010, :bit_count
+      assert_send_type  '() -> Integer',
+                        2**100 - 1, :bit_count
     end
   end
 

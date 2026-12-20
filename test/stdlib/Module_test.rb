@@ -516,6 +516,17 @@ class ModuleInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_autoload_relative
+    if_ruby("4.1"..) do
+      with_interned :Constant do |constant|
+        with_path("does_not_exist.rb") do |path|
+          assert_send_type  '(interned, path) -> nil',
+                            Module.new, :autoload_relative, constant, path
+        end
+      end
+    end
+  end
+
   def test_autoload?
     autoloaded = Module.new
     autoloaded.autoload(:Constant, 'Bar')
@@ -672,6 +683,18 @@ class ModuleInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_descendants
+    if_ruby("4.1"..) do
+      mod = Module.new
+      Class.new { include mod }
+
+      assert_send_type  '() -> Array[Module]',
+                        mod, :descendants
+      assert_send_type  '() -> Array[Module]',
+                        Module.new, :descendants
+    end
+  end
+
   def test_define_method
     with_interned :meth do |name|
       assert_send_type  '(interned, ^(?) [self: top] -> untyped) -> Symbol',
@@ -816,6 +839,17 @@ class ModuleInstanceTest < Test::Unit::TestCase
       with_boolish do |inherit|
         assert_send_type  '(interned, boolish) -> bool',
                           mod, :method_defined?, baz, inherit
+      end
+    end
+
+    if_ruby("4.1"..) do
+      mod.send(:private, :foo)
+
+      with_interned :foo do |foo|
+        with_boolish do |boolish|
+          assert_send_type  '(interned, boolish, boolish) -> bool',
+                            mod, :method_defined?, foo, boolish, boolish
+        end
       end
     end
   end

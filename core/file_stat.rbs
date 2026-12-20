@@ -1,20 +1,45 @@
 # <!-- rdoc-file=file.c -->
-# Objects of class File::Stat encapsulate common status information for File
-# objects. The information is recorded at the moment the File::Stat object is
-# created; changes made to the file after that point will not be reflected.
-# File::Stat objects are returned by IO#stat, File::stat, File#lstat, and
-# File::lstat. Many of these methods return platform-specific values, and not
-# all values are meaningful on all systems. See also Kernel#test.
+# A File::Stat object contains information about an entry in the filesystem.
+# Each of these methods returns a new File::Stat object.
+# the first three follow symbolic links; the others don't:
+# *   File::Stat.new
+# *   File::stat
+# *   IO#stat
+# *   File#lstat
+# *   File::lstat
+# ## Snapshot
+# A new File::Stat object takes an immediate "snapshot" of the filesystem entry
+# at the given 'path';
+# the snapshot is never updated, regardless of changes in the entry (even its
+# deletion):
+#     filepath = '/tmp/t.tmp'
+# File.stat(filepath) # Raises Errno::ENOENT: No such file or directory.
+# File.write(filepath, 'foo')
+# stat = File.stat(filepath)
+# stat.birthtime # => 2026-10-03 12:19:23.723062465 -0500
+# File.delete(filepath)
+# stat.birthtime # => 2026-10-03 12:19:23.723062465 -0500
+#
+# ## Filesystem Dependencies
+# Methods in a File::Stat object may return filesystem-dependent values,
+# and not all values are meaningful on all filesystems;
+# for example, File::Stat#blocks returns `nil` on a Windows filesystem,
+# but returns an integer on others.
+# See also Kernel#test.
 #
 class File::Stat
   include Comparable
 
   # <!--
   #   rdoc-file=file.c
-  #   - File::Stat.new(file_name)  -> stat
+  #   - File::Stat.new(path) -> stat
   # -->
-  # Create a File::Stat object for the given file name (raising an exception if
-  # the file doesn't exist).
+  # Returns a new File::Stat object containing a
+  # [snapshot](rdoc-ref:File::Stat@Snapshot)
+  # of the filesystem entry at the given `path`:
+  #     File::Stat.new('/etc/passwd')
+  # File::Stat.new('/tmp')
+  # File::Stat.new('nosuch') # Raises Errno::ENOENT: No such file or directory.
   #
   def initialize: (path file_name) -> void
 
@@ -24,355 +49,575 @@ class File::Stat
   #   rdoc-file=file.c
   #   - self <=> other -> -1, 0, 1, or nil
   # -->
-  # Compares `self` and `other`, by comparing their modification times; that is,
-  # by comparing <code>self.mtime</code> and <code>other.mtime</code>.
-  #
+  # Compares the [snapshots](rdoc-ref:File::Stat@Snapshot)
+  # in `self` and `other`, by comparing their modification times
+  # <code>self.mtime</code> and <code>other.mtime</code>.
   # Returns:
-  #
   # *   <code>-1</code>, if <code>self.mtime</code> is earlier.
   # *   `0`, if the two values are equal.
   # *   `1`, if <code>self.mtime</code> is later.
   # *   `nil`, if `other` is not a File::Stat object.
-  #
   # Examples:
+  #     stat0 = File.stat('/etc')
+  # stat1 = File.stat('/tmp')
+  # stat0.mtime         # => 2026-10-02 07:52:03.151556038 -0500
+  # stat1.mtime         # => 2026-10-03 12:22:25.719215899 -0500
+  # stat0 <=> stat1     # => -1
+  # stat0 <=> stat0.dup # => 0
+  # stat1 <=> stat0     # => 1
+  # stat0 <=> :foo      # => nil
   #
-  #     stat0 = File.stat('README.md')
-  #     stat1 = File.stat('NEWS.md')
-  #     stat0.mtime         # => 2025-12-20 15:33:05.6972341 -0600
-  #     stat1.mtime         # => 2025-12-20 16:02:08.2672945 -0600
-  #     stat0 <=> stat1     # => -1
-  #     stat0 <=> stat0.dup # => 0
-  #     stat1 <=> stat0     # => 1
-  #     stat0 <=> :foo      # => nil
-  #
-  # Class File::Stat includes module Comparable, each of whose methods uses
-  # File::Stat#<=> for comparison.
+  # Class File::Stat includes module Comparable,
+  # each of whose methods uses File::Stat#<=> for comparison.
   #
   def <=>: (self other) -> (-1 | 0 | 1)
          | (untyped) -> (-1 | 0 | 1)?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.atime   -> time
+  #   - atime -> time
   # -->
-  # Returns the last access time for this file as an object of class Time.
+  # Returns a new Time object containing the access time
+  # of the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`.
+  # See [File System Timestamps](rdoc-ref:file/timestamps.md).
+  # Access time for a file is established when it is created,
+  # and may be updated when the file content is read:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.atime(filepath)        # => 2026-10-04 14:58:58.805179514 -0500
+  # stat0 = File.stat(filepath) # Take snapshot.
+  # stat0.atime                 # => 2026-10-04 14:58:58.805179514 -0500
+  # File.read(filepath)         # Updates file atime.
+  # File.atime(filepath)        # => 2026-10-04 14:59:47.707059351 -0500
+  # stat0.atime                 # => 2026-10-04 14:58:58.805179514 -0500 # Not updated.
+  # stat1 = File.stat(filepath) # Take new snapshot.
+  # stat1.atime                 # => 2026-10-04 14:59:47.707059351 -0500 # Updated.
+  # File.delete(filepath)       # Clean up.
   #
-  #     File.stat("testfile").atime   #=> Wed Dec 31 18:00:00 CST 1969
+  # Access time for a directory is established when it is created,
+  # and may be updated when its entries are read:
+  # ```ruby
+  # dirpath = '/tmp/dir'
+  # Dir.mkdir(dirpath)
+  # File.atime(dirpath) # => 2026-10-04 15:07:26.194548647 -0500
+  # stat0 = File.stat(dirpath) # Take snapshot.
+  # stat0.atime # => 2026-10-04 15:07:26.194548647 -0500
+  # Dir.entries(dirpath) # Updates directory atime.
+  # File.atime(dirpath) # => 2026-10-04 15:08:14.818746815 -0500 # Updated.
+  # stat0.atime # => 2026-10-04 15:07:26.194548647 -0500 # Not updated.
+  # stat1 = File.stat(dirpath) # Take new shapshot.
+  # stat1.atime # => 2026-10-04 15:08:14.818746815 -0500 # Updated.
+  # Dir.rmdir(dirpath) # Clean up.
   #
   def atime: () -> Time
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.birthtime  ->  time
+  #   - birthtime -> new_time
   # -->
-  # Returns the birth time for *stat*.
-  #
-  # If the platform doesn't have birthtime, raises NotImplementedError.
-  #
-  #     File.write("testfile", "foo")
-  #     sleep 10
-  #     File.write("testfile", "bar")
-  #     sleep 10
-  #     File.chmod(0644, "testfile")
-  #     sleep 10
-  #     File.read("testfile")
-  #     File.stat("testfile").birthtime   #=> 2014-02-24 11:19:17 +0900
-  #     File.stat("testfile").mtime       #=> 2014-02-24 11:19:27 +0900
-  #     File.stat("testfile").ctime       #=> 2014-02-24 11:19:37 +0900
-  #     File.stat("testfile").atime       #=> 2014-02-24 11:19:47 +0900
+  # Returns a new Time object containing the creation time
+  # of the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`.
+  # See [File System Timestamps](rdoc-ref:file/timestamps.md):
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # stat = File.stat(filepath) # Take shapshot.
+  # stat.birthtime             # => 2026-10-05 13:14:24.844158315 -0500
+  # File.delete(filepath)
+  # stat.birthtime             # => 2026-10-05 13:14:24.844158315 -0500  # Unchanged.
   #
   def birthtime: () -> Time
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.blksize   -> integer or nil
+  #   - blksize -> integer or nil
   # -->
-  # Returns the native file system's block size. Will return `nil` on platforms
-  # that don't support this information.
-  #
-  #     File.stat("testfile").blksize   #=> 4096
+  # Returns the block size of the filesystem
+  # of the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`,
+  # or `nil` on Windows:
+  #     File.stat('/etc').blksize        # => 4096
+  # File.stat('/etc/passwd').blksize # => 4096
+  # File.stat('nosuch').blksize      # Raises Errno::ENOENT: No such file or directory.
   #
   def blksize: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.blockdev?   -> true or false
+  #   - blockdev? -> true or false
   # -->
-  # Returns `true` if the file is a block device, `false` if it isn't or if the
-  # operating system doesn't support this feature.
+  # Returns whether the entry in the [snapshot](rdoc-ref:File::Stat@Snapshot) in
+  # `self`
+  # is a block device (i.e., a direct-access device):
+  #     File.stat('/dev/nvme0n1').blockdev? # => true
+  # File.stat('/dev/loop0').blockdev?   # => true
+  # File.stat('/dev/tty').blockdev?     # => false
+  # File.stat('/dev/null').blockdev?    # => false
   #
-  #     File.stat("testfile").blockdev?    #=> false
-  #     File.stat("/dev/hda1").blockdev?   #=> true
+  # The returned value is filesystem-dependent; returns `false` on Windows or
+  # MacOS.
   #
   def blockdev?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.blocks    -> integer or nil
+  #   - blocks -> integer or nil
   # -->
-  # Returns the number of native file system blocks allocated for this file, or
-  # `nil` if the operating system doesn't support this feature.
+  # Returns the number of filesystem blocks allocated for the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc').blocks        # => 24
+  # File.stat('/etc/passwd').blocks # => 8
   #
-  #     File.stat("testfile").blocks   #=> 2
+  # Returns `nil` on Windows.
   #
   def blocks: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.chardev?    -> true or false
+  #   - chardev? -> true or false
   # -->
-  # Returns `true` if the file is a character device, `false` if it isn't or if
-  # the operating system doesn't support this feature.
+  # Returns whether the entry in the [snapshot](rdoc-ref:File::Stat@Snapshot) in
+  # `self`
+  # is a character device (i.e., a sequential-access device):
+  #     File.stat('/dev/tty').chardev?     # => true
+  # File.stat('/dev/null').chardev?    # => true
+  # File.stat('/dev/nvme0n1').chardev? # => false
+  # File.stat('/dev/loop0').chardev?   # => false
   #
-  #     File.stat("/dev/tty").chardev?   #=> true
+  # The returned value is filesystem-dependent; on Windows, always `false`.
   #
   def chardev?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.ctime  ->  time
+  #   - ctime -> time
   # -->
-  # Returns the change time for *stat* (that is, the time directory information
-  # about the file was changed, not the file itself).
+  # On Windows, returns the birthtime for the entry in `self`.
+  # On other systems, returns the time of the most recent metadata change
+  # to the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     dirpath = '/tmp/dir'
+  # Dir.mkdir(dirpath)                     # Establishes directory ctime.
+  # dirstat0 = File.stat(dirpath)          # Take directory snapshot.
+  # dirstat0.ctime     # => 2026-10-06 11:07:18.073533542 -0500 # Initial directory ctime.
+  # filepath = File.join(dirpath, 't.tmp') # => "/tmp/dir/t.tmp"
+  # File.write(filepath, 'foo')            # Establishes file ctime; upates directory ctime.
+  # filestat0 = File.stat(filepath)        # Take file snapshot.
+  # filestat0.ctime    # => 2026-10-06 11:07:52.555027213 -0500 # Initial file ctime.
+  # dirstat0.ctime     # => 2026-10-06 11:07:18.073533542 -0500 # Directory snapshot unchanged.
+  # dirstat1 = File.stat(dirpath)          # Take new directory snapshot.
+  # dirstat1.ctime     # => 2026-10-06 11:07:52.555027213 -0500 # Snapshot has new ctime.
+  # File.write(filepath, 'bar')            # Updates file ctime.
+  # filestat0.ctime    # => 2026-10-06 11:07:52.555027213 -0500 # Old file snapshot unchanged.
+  # filestat1 = File.stat(filepath)        # Take new file snapshot.
+  # filestat1.ctime    # => 2026-10-06 11:14:11.19290223 -0500  # Snapshot shows change.
+  # FileUtils.rmtree(dirpath)              # Clean up.
   #
-  # Note that on Windows (NTFS), returns creation time (birth time).
-  #
-  #     File.stat("testfile").ctime   #=> Wed Apr 09 08:53:14 CDT 2003
+  # See [File System Timestamps](rdoc-ref:file/timestamps.md).
   #
   def ctime: () -> Time
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.dev    -> integer
+  #   - dev -> integer
   # -->
-  # Returns an integer representing the device on which *stat* resides.
-  #
-  #     File.stat("testfile").dev   #=> 774
+  # Returns the device number for the [snapshot](rdoc-ref:File::Stat@Snapshot) in
+  # `self`:
+  #     File.stat('/etc').dev # => 66306
+  # File.stat('/dev').dev # => 5
   #
   def dev: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.dev_major   -> integer
+  #   - dev_major -> integer
   # -->
-  # Returns the major part of <code>File_Stat#dev</code> or `nil`.
-  #
-  #     File.stat("/dev/fd1").dev_major   #=> 2
-  #     File.stat("/dev/tty").dev_major   #=> 5
+  # Returns `nil` on Windows.
+  # On other systems, returns the major part of the device number
+  # for the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc').dev_major # => 259
+  # File.stat('/dev').dev_major # => 0
   #
   def dev_major: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.dev_minor   -> integer
+  #   - dev_minor -> integer
   # -->
-  # Returns the minor part of <code>File_Stat#dev</code> or `nil`.
-  #
-  #     File.stat("/dev/fd1").dev_minor   #=> 1
-  #     File.stat("/dev/tty").dev_minor   #=> 0
+  # Returns `nil` on Windows.
+  # On other systems, returns the minor part of the device number
+  # for the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc').dev_minor # => 2
+  # File.stat('/dev').dev_minor # => 5
   #
   def dev_minor: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.directory?   -> true or false
+  #   - directory? -> true or false
   # -->
-  # Returns `true` if *stat* is a directory, `false` otherwise.
-  #
-  #     File.stat("testfile").directory?   #=> false
-  #     File.stat(".").directory?          #=> true
+  # Returns whether the entry in the [snapshot](rdoc-ref:File::Stat@Snapshot) in
+  # `self`
+  # is a directory:
+  #     File.stat('/etc').directory?        # => true
+  # File.stat('/etc/passwd').directory? # => false
   #
   def directory?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.executable?    -> true or false
+  #   - executable? -> true or false
   # -->
-  # Returns `true` if *stat* is executable or if the operating system doesn't
-  # distinguish executable files from nonexecutable files. The tests are made
-  # using the effective owner of the process.
+  # Returns whether the filesystem entry represented by `self`
+  # is [executable](rdoc-ref:file/filesystem_modes.md@Executable+Files)
+  # by the effective owner/group of the current process:
+  #     File.stat('/bin/ruby').executable?   # => true
+  # File.stat('/etc').executable?        # => true
+  # File.stat('/etc/passwd').executable? # => false
   #
-  #     File.stat("testfile").executable?   #=> false
+  # Raises Errno::ENOENT if the entry does not exist.
+  # Note that some filesystem settings may cause this method to return `true`
+  # even though the entry is not executable by the effective owner/group.
   #
   def executable?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.executable_real?    -> true or false
+  #   - executable_real? -> true or false
   # -->
-  # Same as <code>executable?</code>, but tests using the real owner of the
-  # process.
+  # Like Pathname#executable?, but checks against the real owner/group
+  # instead of the effective owner/group.
   #
   def executable_real?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.file?    -> true or false
+  #   - file? -> true or false
   # -->
-  # Returns `true` if *stat* is a regular file (not a device file, pipe, socket,
-  # etc.).
-  #
-  #     File.stat("testfile").file?   #=> true
+  # Returns whether `self` represents a filesystem entry that exists and is a
+  # regular file;
+  # see File::Stat.ftype:
+  #     File.stat('/etc/passwd').file? # => true
+  # File.stat('/etc').file?        # => false
   #
   def file?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.ftype   -> string
+  #   - ftype -> string
   # -->
-  # Identifies the type of *stat*. The return string is one of: ```file`'',
-  # ```directory`'', ```characterSpecial`'', ```blockSpecial`'', ```fifo`'',
-  # ```link`'', ```socket`'', or ```unknown`''.
+  # Returns the string type of the path in the
+  # [snapshot](rdoc-ref:File::Stat@Snapshot)
+  # in `self`, one of:
+  # *   <code>'file'</code>.
+  # *   <code>'directory'</code>.
+  # *   <code>'characterSpecial'</code>.
+  # *   <code>'blockSpecial'</code>.
+  # *   <code>'fifo'</code>.
+  # *   <code>'link'</code>.
+  # *   <code>'socket'</code>.
+  # Examples:
+  #     File.stat('/etc/passwd').ftype   # => "file"
+  # File.stat('/etc').ftype          # => "directory"
+  # File.stat('/dev/null').ftype     # => "characterSpecial"
+  # File.stat('/dev/loop0').ftype    # => "blockSpecial"
   #
-  #     File.stat("/dev/tty").ftype   #=> "characterSpecial"
+  # File.mkfifo('/tmp/pipe', 0o666)
+  # File.stat('/tmp/pipe').ftype     # => "fifo"
+  #
+  # File.symlink('/etc/passwd', '/tmp/link')
+  # File.lstat('/tmp/link').ftype    # => "link"
+  #
+  # require 'socket'
+  # UNIXServer.new('/tmp/socket')
+  # File.stat('/tmp/socket').ftype   # => "socket"
+  #
+  # File.delete('/tmp/link', '/tmp/pipe', '/tmp/socket') # Clean up.
+  #
+  # Returns <code>'unknown'</code> if the type cannot be determined.
   #
   def ftype: () -> File::ftype
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.gid   -> integer
+  #   - gid -> integer
   # -->
-  # Returns the numeric group id of the owner of *stat*.
-  #
-  #     File.stat("testfile").gid   #=> 500
+  # On Windows, returns `0`.
+  # On other systems, returns the group identifier of the owner of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc').gid   # => 0
+  # filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.stat(filepath).gid # => 1000
+  # File.delete(filepath)   # Clean up.
   #
   def gid: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.grpowned?   -> true or false
+  #   - grpowned?(path) -> true or false
   # -->
-  # Returns true if the effective group id of the process is the same as the group
-  # id of *stat*. On Windows, returns `false`.
-  #
-  #     File.stat("testfile").grpowned?      #=> true
-  #     File.stat("/etc/passwd").grpowned?   #=> false
+  # Returns `false` on Windows.
+  # On other systems, returns whether the effective group id of the calling
+  # process
+  # is the owner of the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.stat(filepath).grpowned?      # => true
+  # File.stat('/etc').grpowned?        # => false
+  # File.stat('/etc/passwd').grpowned? # => false
+  # File.delete(filepath)              # Clean up.
   #
   def grpowned?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.ino   -> integer
+  #   - ino -> integer
   # -->
-  # Returns the inode number for *stat*.
-  #
-  #     File.stat("testfile").ino   #=> 1083669
+  # Returns the inode value for the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc').ino        # => 11141121
+  # File.stat('/etc/passwd').ino # => 11141413
   #
   def ino: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.inspect  ->  string
+  #   - inspect ->  string
   # -->
-  # Produce a nicely formatted description of *stat*.
+  # Returns a string representation of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`;
+  # here we split the returned strings for readability:
+  #      puts File.stat('/etc/passwd').inspect.split(', ')
   #
-  #     File.stat("/etc/passwd").inspect
-  #        #=> "#<File::Stat dev=0xe000005, ino=1078078, mode=0100644,
-  #        #    nlink=1, uid=0, gid=0, rdev=0x0, size=1374, blksize=4096,
-  #        #    blocks=8, atime=Wed Dec 10 10:16:12 CST 2003,
-  #        #    mtime=Fri Sep 12 15:41:41 CDT 2003,
-  #        #    ctime=Mon Oct 27 11:20:27 CST 2003,
-  #        #    birthtime=Mon Aug 04 08:13:49 CDT 2003>"
+  # Output:
+  #     #<File::Stat dev=0x10302
+  # ino=11141413
+  # mode=0100644
+  # nlink=1
+  # uid=0
+  # gid=0
+  # rdev=0x0
+  # size=3092
+  # blksize=4096
+  # blocks=8
+  # atime=2026-10-07 11:25:01.307589569 -0500
+  # mtime=2025-06-10 11:10:47.358999941 -0500
+  # ctime=2025-06-10 11:10:47.38899994 -0500>
+  #
+  #     puts File.stat('/etc').inspect.split(', ')
+  #
+  # Output:
+  #     #<File::Stat dev=0x10302
+  # ino=11141121
+  # mode=040755
+  # nlink=143
+  # uid=0
+  # gid=0
+  # rdev=0x0
+  # size=12288
+  # blksize=4096
+  # blocks=24
+  # atime=2026-10-04 14:29:46.907775905 -0500
+  # mtime=2026-10-07 06:13:35.116915307 -0500
+  # ctime=2026-10-07 06:13:35.116915307 -0500>
   #
   def inspect: () -> String
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.mode   -> integer
+  #   - mode -> integer
   # -->
-  # Returns an integer representing the permission bits of *stat*. The meaning of
-  # the bits is platform dependent; on Unix systems, see <code>stat(2)</code>.
-  #
-  #     File.chmod(0644, "testfile")   #=> 1
-  #     s = File.stat("testfile")
-  #     sprintf("%o", s.mode)          #=> "100644"
+  # Returns an integer representing the permissions of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`;
+  # see [Filesystem Modes](rdoc-ref:file/filesystem_modes.md).
+  # The integer is most usefully formatted as six octal digits:
+  #     '%06o' % File.stat('/etc').mode        # => "040755"
+  # '%06o' % File.stat('/etc/passwd').mode # => "100644"
   #
   def mode: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.mtime  ->  time
+  #   - mtime -> time
   # -->
-  # Returns the modification time of *stat*.
-  #
-  #     File.stat("testfile").mtime   #=> Wed Apr 09 08:53:14 CDT 2003
+  # Returns a new Time object containing
+  # the [modification time](rdoc-ref:file/timestamps.md@Modification+Time)
+  # of the object in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')                                    # Create file.
+  # File.mtime(filepath) # => 2026-10-13 10:48:10.477675435 -0500  # File mtime.
+  # stat0 = File.stat(filepath)                                    # Take snapshot.
+  # stat0.mtime          # => 2026-10-13 10:48:10.477675435 -0500  # Snapshot mtime.
+  # File.write(filepath, 'bar')                                    # Modify file.
+  # File.mtime(filepath) # => 2026-10-13 10:48:37.584264035 -0500  # File mtime updated.
+  # stat0.mtime          # => 2026-10-13 10:48:10.477675435 -0500  # Snapshot mtime not updated.
+  # stat1 = File.stat(filepath)                                    # Take new snapshot.
+  # stat1.mtime          # => 2026-10-13 10:48:37.584264035 -0500  # New snapshot mtime.
+  # File.delete(filepath)                                          # Clean up.
   #
   def mtime: () -> Time
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.nlink   -> integer
+  #   - nlink -> integer
   # -->
-  # Returns the number of hard links to *stat*.
-  #
-  #     File.stat("testfile").nlink             #=> 1
-  #     File.link("testfile", "testfile.bak")   #=> 0
-  #     File.stat("testfile").nlink             #=> 2
+  # Returns the number of [hard links](rdoc-ref:file/hard_links.md) to the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     filepath = '/tmp/t.txt'
+  # File.write(filepath, 'foo')    # Creates hard link.
+  # stat0 = File.stat(filepath)    # Take snapshot.
+  # stat0.nlink # => 1             # One hard link.
+  # linkpath = '/tmp/t.bak'
+  # File.link(filepath, linkpath)  # Creates another hard link.
+  # stat0.nlink # => 1             # Snapshot not updated.
+  # stat1 = File.stat(filepath)    # Take new snapshot.
+  # stat1.nlink # => 2             # Updated nlink count.
+  # File.unlink(linkpath)          # Remove one hard link.
+  # stat1.nlink # => 2             # Snapshot not updated.
+  # stat2 = File.stat(filepath)    # Take new shapshot.
+  # stat2.nlink # => 1             # Updated nlink count.
+  # File.unlink(filepath)          # Clean up.
   #
   def nlink: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.owned?    -> true or false
+  #   - owned? -> true or false
   # -->
-  # Returns `true` if the effective user id of the process is the same as the
-  # owner of *stat*.
-  #
-  #     File.stat("testfile").owned?      #=> true
-  #     File.stat("/etc/passwd").owned?   #=> false
+  # Returns whether the owner in the [snapshot](rdoc-ref:File::Stat@Snapshot) in
+  # `self`
+  # is the owner of the current process:
+  #     dirpath = '/tmp/dir'
+  # Dir.mkdir(dirpath)
+  # filepath = File.join(dirpath, 't.tmp') # => "/tmp/dir/t.tmp"
+  # File.write(filepath, 'foo')
+  # dirstat = File.stat(dirpath)           # Snapshot of directory.
+  # filestat = File.stat(filepath)         # Snapshot of file.
+  # dirstat.owned?                         # => true
+  # filestat.owned?                        # => true
+  # FileUtils.rm_rf(dirpath)               # Clean up.
+  # dirstat.owned?                         # => true  # Snapshot not updated.
+  # filestat.owned?                        # => true  # Snapshot not updated.
   #
   def owned?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.pipe?    -> true or false
+  #   - pipe? -> true or false
   # -->
-  # Returns `true` if the operating system supports pipes and *stat* is a pipe;
-  # `false` otherwise.
+  # Returns whether the entry at the path in `self` is a pipe:
+  #     pipepath = '/tmp/pipe'
+  # File.mkfifo(pipepath)                       # Make pipe.
+  # stat = File.stat(pipepath)                  # Take snapshot.
+  # stat.pipe?                       # => true  # In snapshot.
+  # File.delete(pipepath)                       # Clean up.
+  # stat.pipe?                       # => true  # Snapshot not updated.
+  # File.stat('/etc').pipe?          # => false
+  # File.stat('/etc/passwd').pipe?   # => false
   #
   def pipe?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.rdev   ->  integer or nil
+  #   - rdev -> integer or nil
   # -->
-  # Returns an integer representing the device type on which *stat* resides.
-  # Returns `nil` if the operating system doesn't support this feature.
+  # Returns the integer device type of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`.
+  # On a non-Windows system, returns a filesystem-dependent device type;
+  # the returned value is non-zero only for character-special
+  # and block-special devices.
+  # In these hexadecimal-formatted examples:
+  # *   The two-low order digits contain the device-type minor value,
+  #      which identifies a specific instance, port, or partition managed by a
+  #     device driver;
+  #      see #rdev_minor.
+  # *   The higher-order digits contain the device-type major value,
+  #      which identifies the device driver;
+  #      see #rdev_major.
+  #     # Character-special devices.
+  # '%08x' % File.stat('/dev/null').rdev      # => "00000103"
+  # '%08x' % File.stat('/dev/zero').rdev      # => "00000105"
+  # '%08x' % File.stat('/dev/random').rdev    # => "00000108"
+  # '%08x' % File.stat('/dev/tty').rdev       # => "00000500"
+  # '%08x' % File.stat('/dev/tty0').rdev      # => "00000400"
+  # '%08x' % File.stat('/dev/tty1').rdev      # => "00000401"
+  # # Block-special devices.
+  # '%08x' % File.stat('/dev/nvme0n1').rdev   # => "00010300"
+  # '%08x' % File.stat('/dev/nvme0n1p1').rdev # => "00010301"
+  # '%08x' % File.stat('/dev/nvme0n1p2').rdev # => "00010302"
   #
-  #     File.stat("/dev/fd1").rdev   #=> 513
-  #     File.stat("/dev/tty").rdev   #=> 1280
+  # On Windows, returns a number corresponding to the given device:
+  #     File.stat('C:/').rdev      # => 2
+  # File.stat('C:/Users').rdev # => 2
+  # File.stat('D:/').rdev      # => 3
   #
   def rdev: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.rdev_major   -> integer
+  #   - rdev_major -> integer
   # -->
-  # Returns the major part of <code>File_Stat#rdev</code> or `nil`.
+  # Returns the integer major portion of the device type of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`;
+  # see also #rdev, which returns the entire device type (major and minor).
+  # On a non-Windows system, returns a filesystem-dependent major device type,
+  # which identifies the device driver;
+  # the returned value is non-zero only for character-special
+  # and block-special devices:
+  #     # Character-special devices.
+  # '%04x' % File.stat('/dev/null').rdev_major      # => "0001"
+  # '%04x' % File.stat('/dev/zero').rdev_major      # => "0001"
+  # '%04x' % File.stat('/dev/random').rdev_major    # => "0001"
+  # '%04x' % File.stat('/dev/tty').rdev_major       # => "0005"
+  # '%04x' % File.stat('/dev/tty0').rdev_major      # => "0004"
+  # '%04x' % File.stat('/dev/tty1').rdev_major      # => "0004"
+  # # Block-special devices.
+  # '%04x' % File.stat('/dev/nvme0n1').rdev_major   # => "0103"
+  # '%04x' % File.stat('/dev/nvme0n1p1').rdev_major # => "0103"
+  # '%04x' % File.stat('/dev/nvme0n1p2').rdev_major # => "0103"
   #
-  #     File.stat("/dev/fd1").rdev_major   #=> 2
-  #     File.stat("/dev/tty").rdev_major   #=> 5
+  # On Windows, returns `nil`.
   #
   def rdev_major: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.rdev_minor   -> integer
+  #   - rdev_minor -> integer
   # -->
-  # Returns the minor part of <code>File_Stat#rdev</code> or `nil`.
+  # Returns the integer minor portion of the device type of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`;
+  # see also #rdev, which returns the entire device type (major and minor).
+  # On a non-Windows system, returns a filesystem-dependent minor device type,
+  # which identifies a specific instance, port, or partition on its device;
+  # the returned value is non-zero only for character-special
+  # and block-special devices:
+  #     # Character-special devices.
+  # '%02x' % File.stat('/dev/null').rdev_minor      # => "03"
+  # '%02x' % File.stat('/dev/zero').rdev_minor      # => "05"
+  # '%02x' % File.stat('/dev/random').rdev_minor    # => "08"
+  # '%02x' % File.stat('/dev/tty').rdev_minor       # => "00"
+  # '%02x' % File.stat('/dev/tty0').rdev_minor      # => "00"
+  # '%02x' % File.stat('/dev/tty1').rdev_minor      # => "01"
+  # # Block-special devices.
+  # '%02x' % File.stat('/dev/nvme0n1').rdev_minor   # => "00"
+  # '%02x' % File.stat('/dev/nvme0n1p1').rdev_minor # => "01"
+  # '%02x' % File.stat('/dev/nvme0n1p2').rdev_minor # => "02"
   #
-  #     File.stat("/dev/fd1").rdev_minor   #=> 1
-  #     File.stat("/dev/tty").rdev_minor   #=> 0
+  # On Windows, returns `nil`.
   #
   def rdev_minor: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.readable?    -> true or false
+  #   - readable? -> true or false
   # -->
-  # Returns `true` if *stat* is readable by the effective user id of this process.
-  #
-  #     File.stat("testfile").readable?   #=> true
+  # Returns whether the entry represented by `self`
+  # exists and is readable by the owner and group of the current process;
+  # see [Permissions](rdoc-ref:file/filesystem_modes.md@Permissions):
+  #     path = '/tmp/secret.txt'
+  # File.write(path, 'foo')
+  # File.stat(path).readable? # => true
+  # File.chmod(0o000, path)
+  # File.stat(path).readable? # => false
+  # File.delete(path)         # Clean up.
   #
   def readable?: () -> bool
 
@@ -380,155 +625,285 @@ class File::Stat
   #   rdoc-file=file.c
   #   - stat.readable_real?  ->  true or false
   # -->
-  # Returns `true` if *stat* is readable by the real user id of this process.
-  #
-  #     File.stat("testfile").readable_real?   #=> true
+  # Like #readable?, but checks against the real owner and group ids
+  # instead of the effective ids.
   #
   def readable_real?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.setgid?   -> true or false
+  #   - setgid? -> true or false
   # -->
-  # Returns `true` if *stat* has the set-group-id permission bit set, `false` if
-  # it doesn't or if the operating system doesn't support this feature.
+  # Returns whether the setgid bit is set
+  # in the [special bits](rdoc-ref:file/filesystem_modes.md@Special+Bits)
+  # for the entry represented in `self`:
+  #     path = '/tmp/t.tmp'
+  # File.write(path, 'foo')
+  # stat = File.stat(path)   # Take a snapshot.
+  # stat.setgid?             # => false
+  # stat.mode.to_s(8)        # => "100664"
+  # File.chmod(0o2644, path) # Set the bit; stat snapshot unchanged.
+  # stat.setgid?             # => false
+  # stat.mode.to_s(8)        # => "100664"
+  # stat = File.stat(path)   # Fresh stat; snapshot changed.
+  # stat.setgid?             # => true
+  # stat.mode.to_s(8)        # => "102644"
+  # File.delete(path)        # Clean up.
   #
-  #     File.stat("/usr/sbin/lpc").setgid?   #=> true
+  # On Windows, the bit is never set; the method always returns `false`.
   #
   def setgid?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.setuid?    -> true or false
+  #   - setuid? -> true or false
   # -->
-  # Returns `true` if *stat* has the set-user-id permission bit set, `false` if it
-  # doesn't or if the operating system doesn't support this feature.
+  # Returns whether the setuid bit is set
+  # in the [special bits](rdoc-ref:file/filesystem_modes.md@Special+Bits)
+  # for the entry represented in `self`:
+  #     path = '/tmp/t.tmp'
+  # File.write(path, 'foo')
+  # stat = File.stat(path)   # Take snapshot; bit not set.
+  # stat.setuid?             # => false
+  # stat.mode.to_s(8)        # => "100664"
+  # File.chmod(0o4644, path) # Set the bit; snapshot not updated.
+  # stat.setuid?             # => false
+  # stat.mode.to_s(8)        # => "100664"
+  # stat = File.stat(path)   # Fresh snapshot.
+  # stat.setuid?             # => true
+  # stat.mode.to_s(8)        # => "104644"
+  # File.delete(path)        # Clean up.
   #
-  #     File.stat("/bin/su").setuid?   #=> true
+  # On Windows, the bit is never set; the method always returns `false`.
   #
   def setuid?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.size    -> integer
+  #   - size -> integer
   # -->
-  # Returns the size of *stat* in bytes.
-  #
-  #     File.stat("testfile").size   #=> 66
+  # Returns the size (in bytes) of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     File.stat('/etc/passwd').size # => 3092   # Regular file.
+  # File.stat('/etc').size        # => 12288  # Directory.
+  # # When the file size changes.
+  # filepath = '/tmp/t.tmp'
+  # file = File.new(filepath, 'w+')
+  # file.write('foo')
+  # file.size                     # => 3
+  # stat0 = File.stat(filepath)               # Take snapshot.
+  # stat0.size                    # => 3
+  # file.write('bar')                         # Change file size.
+  # file.size                     # => 6
+  # stat0.size                    # => 3      # Snapshot not updated.
+  # stat1 = File.stat(filepath)               # Take new snapshot.
+  # stat1.size                    # => 6      # Snapshot has updated size.
+  # File.delete(filepath)                     # Clean up.
   #
   def size: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.size?    -> Integer or nil
+  #   - size? -> integer or nil
   # -->
-  # Returns `nil` if *stat* is a zero-length file, the size of the file otherwise.
-  #
-  #     File.stat("testfile").size?   #=> 66
-  #     File.stat(File::NULL).size?   #=> nil
+  # Returns the size in bytes of the entry in `self`
+  # if the entry exists and has non-zero size, `nil` otherwise:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.size(filepath) # => 3
+  # stat = File.stat(filepath)    # Take snapshot.
+  # stat.size?          # => 3    # Non-zero size.
+  # File.write(filepath, '')
+  # File.size(filepath) # => 0
+  # stat.size?          # => 3    # Snapshot unchanged.
+  # stat = File.stat(filepath)    # Take new snapshot.
+  # stat.size?          # => nil  # Zero size
+  # File.delete(filepath)         # Clean up.
   #
   def size?: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.socket?    -> true or false
+  #   - socket? -> true or false
   # -->
-  # Returns `true` if *stat* is a socket, `false` if it isn't or if the operating
-  # system doesn't support this feature.
-  #
-  #     File.stat("testfile").socket?   #=> false
+  # Returns whether entry in the [snapshot](rdoc-ref:File::Stat@Snapshot)
+  # in `self` is a socket:
+  #     require 'socket'
+  # socket_path = '/tmp/socket'
+  # server = UNIXServer.new(socket_path)
+  # stat = File.stat(socket_path)         # Take snapshot.
+  # stat.socket?              # => true
+  # server.close                          # Clean up.
+  # File.delete(socket_path)              # Clean up.
+  # stat.socket?              # => true   # Snapshot not updated.
+  # File.stat('/tmp').socket? # => false  # Not a socket.
   #
   def socket?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.sticky?    -> true or false
+  #   - sticky? -> true or false
   # -->
-  # Returns `true` if *stat* has its sticky bit set, `false` if it doesn't or if
-  # the operating system doesn't support this feature.
+  # Returns whether the sticky bit is set
+  # in the [special bits](rdoc-ref:file/filesystem_modes.md@Special+Bits)
+  # for `self`:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # stat = File.stat(filepath)
+  # stat.sticky?                # => false
+  # stat.mode.to_s(8)           # => "100664"
+  # File.chmod(01644, filepath) # => 1        # Stat unchanged.
+  # stat.sticky?                # => false
+  # stat.mode.to_s(8)           # => "100664"
+  # stat = File.stat(filepath)                # Fresh stat.
+  # stat.sticky?                # => true
+  # stat.mode.to_s(8)           # => "101644"
+  # File.delete(filepath)                     # Clean up.
   #
-  #     File.stat("testfile").sticky?   #=> false
+  # Returns `false` on Windows.
   #
   def sticky?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.symlink?    -> true or false
+  #   - symlink? -> true or false
   # -->
-  # Returns `true` if *stat* is a symbolic link, `false` if it isn't or if the
-  # operating system doesn't support this feature. As File::stat automatically
-  # follows symbolic links, #symlink? will always be `false` for an object
-  # returned by File::stat.
-  #
-  #     File.symlink("testfile", "alink")   #=> 0
-  #     File.stat("alink").symlink?         #=> false
-  #     File.lstat("alink").symlink?        #=> true
+  # Returns whether the entry in `self` (see
+  # [Snapshot](rdoc-ref:File::Stat@Snapshot))
+  # is a [symbolic link](rdoc-ref:file/symbolic_links.md):
+  #     filepath = '/etc/passwd'
+  # linkpath = '/tmp/foo'
+  # File.symlink(filepath, linkpath)
+  # File.stat(filepath).symlink?  # => false
+  # File.lstat(filepath).symlink? # => false
+  # stat = File.stat(linkpath)    # Snapshot with stat follows link.
+  # stat.symlink?                 # => false
+  # lstat = File.lstat(linkpath)  # Snapshot with lstat does not follow link.
+  # lstat.symlink?                # => true
+  # File.delete(linkpath)         # Clean up.
+  # # Snapshots are unchanged, even when link deleted.
+  # stat.symlink?                 # => false
+  # lstat.symlink?                # => true
   #
   def symlink?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.uid    -> integer
+  #   - uid -> integer
   # -->
-  # Returns the numeric user id of the owner of *stat*.
-  #
-  #     File.stat("testfile").uid   #=> 501
+  # Returns the integer id of the owner of the entry
+  # in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`:
+  #     Process.uid # => 0                # Superuser; can change owner.
+  # filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')       # Create file.
+  # stat0 = File.stat(filepath)       # Take snapshot.
+  # stat0.uid   # => 0                # Snapshot has uid.
+  # File.chown(1000, 1000, filepath)  # Change owner.
+  # stat0.uid   # => 0                # Snapshot not updated.
+  # stat1 = File.stat(filepath)       # Take new snapshot.
+  # stat1.uid   # => 1000             # Snapshot has new uid.
+  # File.delete(filepath)             # Clean up.
   #
   def uid: () -> Integer
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.world_readable? -> integer or nil
+  #   - world_readable? -> integer or nil
   # -->
-  # If *stat* is readable by others, returns an integer representing the file
-  # permission bits of *stat*. Returns `nil` otherwise. The meaning of the bits is
-  # platform dependent; on Unix systems, see <code>stat(2)</code>.
-  #
-  #     m = File.stat("/etc/passwd").world_readable?  #=> 420
-  #     sprintf("%o", m)                              #=> "644"
+  # Returns the integer
+  # [permissions](rdoc-ref:file/filesystem_modes.md@Permissions)
+  # for the entry in the [snapshot](rdoc-ref:File::Stat@Snapshot) in `self`
+  # if those permissions allow reading by others;
+  # otherwise, returns `nil`:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')               # Create file.
+  # File.chmod(0o000, filepath)               # Make file unreadable.
+  # stat0 = File.stat(filepath)               # Take snapshot.
+  # stat0.world_readable?         # => nil    # Snapshot shows not world-readable.
+  # File.chmod(0o644, filepath)               # Make file world-readable.
+  # stat0.world_readable?         # => nil    # Snapshot not updated.
+  # stat1 = File.stat(filepath)               # Take new snapshot.
+  # stat1.world_readable?.to_s(8) # => "644"  # Snapshot shows world-readable.
+  # File.delete(filepath)                     # Clean up.
+  # stat1.world_readable?.to_s(8) # => "644"  # Snapshot not updated.
   #
   def world_readable?: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.world_writable?  ->  integer or nil
+  #   - world_writable? -> integer or nil
   # -->
-  # If *stat* is writable by others, returns an integer representing the file
-  # permission bits of *stat*. Returns `nil` otherwise. The meaning of the bits is
-  # platform dependent; on Unix systems, see <code>stat(2)</code>.
-  #
-  #     m = File.stat("/tmp").world_writable?         #=> 511
-  #     sprintf("%o", m)                              #=> "777"
+  # If the entry in `self` exists and is writable by others,
+  # returns the integer
+  # [permissions](rdoc-ref:file/filesystem_modes.md@Permissions)
+  # for the entry;
+  # otherwise, returns `nil`:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.stat(filepath).world_writable?         # => nil   # Not world-writable.
+  # File.chmod(0o777, filepath)                            # Make world-writable.
+  # File.stat(filepath).world_writable?.to_s(8) # => "777" # World-writable.
+  # File.delete(filepath)                                  # Clean up.
+  # File.stat('/tmp').world_writable?.to_s(8)   # => "777" # Directory.
   #
   def world_writable?: () -> Integer?
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.writable?  ->  true or false
+  #   - writable? -> true or false
   # -->
-  # Returns `true` if *stat* is writable by the effective user id of this process.
+  # Returns whether the entry at the path in `self` exists and is writable
+  # by the effective owner and group in the current process:
+  #     filepath = '/tmp/secret.txt'
+  # File.write(filepath, 'foo')
+  # File.stat(filepath).writable? # => true   # Writable.
+  # File.chmod(0o000, filepath)               # Make non-writable.
+  # File.stat(filepath).writable? # => false  # Not writable.
+  # File.delete(filepath)                     # Clean up.
+  # File.stat('/etc').writable?   # => false  # Directory.
   #
-  #     File.stat("testfile").writable?   #=> true
+  # Note that filesystem security features may cause this method to return `true`
+  # even when the file is not writable by the effective owner and group.
   #
   def writable?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.writable_real?  ->  true or false
+  #   - writable_real? -> true or false
   # -->
-  # Returns `true` if *stat* is writable by the real user id of this process.
-  #
-  #     File.stat("testfile").writable_real?   #=> true
+  # Like File::Stat.writable?, but checks against the real owner and group
+  #  instead of the effective owner and group.
+  # Note that filesystem security features may cause this method to return `true`
+  # even when the entry in `self` is not writable by the real owner and group.
   #
   def writable_real?: () -> bool
 
   # <!--
   #   rdoc-file=file.c
-  #   - stat.zero?    -> true or false
+  #   - zero? -> true or false
   # -->
-  # Returns `true` if *stat* is a zero-length file; `false` otherwise.
+  # Returns whether the entry at the path in `self` has size zero.
+  # The entry may be a file:
+  #     filepath = '/tmp/t.tmp'
+  # File.write(filepath, 'foo')
+  # File.stat(filepath).zero? # => false
+  # File.truncate(filepath, 0)
+  # File.stat(filepath).zero? # => true
+  # File.delete(filepath)     # Clean up.
   #
-  #     File.stat("testfile").zero?   #=> false
+  # The entry may be a directory:
+  #     dirpath = '/tmp/foo'
+  # Dir.mkdir(dirpath)
+  # stat = File.stat(dirpath)
+  # # Size is filesystem-dependent; may or may not be zero.
+  # stat.size                              # => 4096
+  # stat.zero?                             # => false
+  # filepath = File.join(dirpath, 't.tmp') # => "/tmp/foo/t.tmp"
+  # File.write(filepath, 'foo')
+  # stat = File.stat(dirpath)
+  # stat.size                              # => 4096
+  # stat.zero?                             # => false
+  # FileUtils.rm_rf(dirpath)               # Clean up.
   #
   def zero?: () -> bool
 end

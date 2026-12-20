@@ -82,27 +82,61 @@ module RBS
         end
       end
 
+      class ContextConstants
+        attr_reader :own, :lexical, :inherited, :base
+
+        def initialize(own:, lexical:, inherited:, base:)
+          @own = own
+          @lexical = lexical
+          @inherited = inherited
+          @base = base
+        end
+
+        def [](name)
+          return own[name] if own.key?(name)
+
+          lexical.each do |constants|
+            if constant = constants[name]
+              return constant
+            end
+          end
+
+          inherited[name] || base[name]
+        end
+
+        def to_h
+          # @type var constants: Hash[Symbol, Constant]
+          constants = {}
+
+          constants.merge!(base)
+          constants.merge!(inherited)
+          lexical.reverse_each { |consts| constants.merge!(consts) }
+          constants.merge!(own)
+        end
+      end
+
       attr_reader :builder, :table
-      attr_reader :context_constants_cache, :child_constants_cache
+      attr_reader :context_constants_cache, :child_constants_cache, :inherited_constants_cache
 
       def initialize(builder:)
         @builder = builder
         @table = Table.new(builder.env)
         @context_constants_cache = {}
         @child_constants_cache = {}
+        @inherited_constants_cache = {}
       end
 
       def resolve(name, context:)
-        cs = constants(context) or raise "Broken context is given"
+        cs = context_constants(context) or raise "Broken context is given"
         cs[name]
       end
 
       def constants(context)
-        unless context_constants_cache.key?(context)
-          load_context_constants(context)
-        end
+        context_constants(context)&.to_h
+      end
 
-        context_constants_cache[context]
+      def context_constants(context)
+        context_constants_cache[context] || load_context_constants(context)
       end
 
       def resolve_child(module_name, name)
@@ -120,19 +154,19 @@ module RBS
       end
 
       def load_context_constants(context)
-        # @type var consts: Hash[Symbol, Constant]
-        consts = {}
+        inherited = inherited_constants(context&.[](1) || BuiltinNames::Object.name)
+        lexical = lexical_constants(context) or return
 
-        if last = context&.[](1)
-          constants_from_ancestors(last, constants: consts)
-        else
-          constants_from_ancestors(BuiltinNames::Object.name, constants: consts)
-        end
+        # @type var own: Hash[Symbol, Constant]
+        own = {}
+        constants_itself(context, constants: own)
 
-        constants_from_context(context, constants: consts) or return
-        constants_itself(context, constants: consts)
-
-        context_constants_cache[context] = consts
+        context_constants_cache[context] = ContextConstants.new(
+          own: own,
+          lexical: lexical,
+          inherited: inherited,
+          base: base_constants
+        )
       end
 
       def load_child_constants(name)
@@ -160,41 +194,60 @@ module RBS
         child_constants_cache[name] = constants
       end
 
-      def constants_from_context(context, constants:)
-        if context
-          parent, last = context
+      def lexical_constants(context)
+        # @type var lexical: Array[Hash[Symbol, Constant]]
+        lexical = []
 
-          constants_from_context(parent, constants: constants) or return false
+        while context
+          context, last = context
 
           if last
-            consts = table.children(builder.env.normalize_module_name(last)) or return false
-            constants.merge!(consts)
+            consts = table.children(builder.env.normalize_module_name(last)) or return
+            lexical << consts
           end
         end
 
-        true
+        lexical
       end
 
-      def constants_from_ancestors(module_name, constants:)
-        entry = builder.env.module_class_entry(module_name, normalized: true) or raise
-
-        if entry.is_a?(Environment::ClassEntry) || entry.is_a?(Environment::ModuleEntry)
+      def base_constants
+        @base_constants ||= begin
+          # @type var constants: Hash[Symbol, Constant]
+          constants = {}
           constants.merge!(table.children(BuiltinNames::Object.name) || raise)
           constants.merge!(table.toplevel)
         end
+      end
 
-        builder.ancestor_builder.instance_ancestors(entry.name).ancestors.reverse_each do |ancestor|
-          if ancestor.is_a?(Definition::Ancestor::Instance)
-            case ancestor.source
-            when AST::Members::Include, :super, nil
-              consts = table.children(ancestor.name) or raise
-              if ancestor.name == BuiltinNames::Object.name && entry.is_a?(Environment::ClassEntry)
-                # Insert toplevel constants as ::Object's constants
-                consts.merge!(table.toplevel)
+      def inherited_constants(module_name)
+        entry = builder.env.module_class_entry(module_name, normalized: true) or raise
+
+        inherited_constants_cache[entry.name] ||= begin
+          # @type var constants: Hash[Symbol, Constant]
+          constants = {}
+          base = base_constants
+
+          builder.ancestor_builder.instance_ancestors(entry.name).ancestors.reverse_each do |ancestor|
+            if ancestor.is_a?(Definition::Ancestor::Instance)
+              case ancestor.source
+              when AST::Members::Include, :super, nil
+                consts = table.children(ancestor.name) or raise
+                if ancestor.name == BuiltinNames::Object.name && entry.is_a?(Environment::ClassEntry)
+                  # Insert toplevel constants as ::Object's constants
+                  unless @toplevel_inserted
+                    consts.merge!(table.toplevel)
+                    @toplevel_inserted = true
+                  end
+                  # `base` has them, and they hide the constants of the ancestors of ::Object
+                  constants.reject! { |name, _| base.key?(name) }
+                else
+                  constants.merge!(consts)
+                end
               end
-              constants.merge!(consts)
             end
           end
+
+          constants
         end
       end
 

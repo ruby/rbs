@@ -33,7 +33,7 @@ class Random < RBS::Unnamed::Random_Base
   #
   # See Random.srand for more information on the use of seed values.
   #
-  def initialize: (?Integer seed) -> void
+  def initialize: (?int seed) -> void
 
   # <!--
   #   rdoc-file=random.c
@@ -42,7 +42,7 @@ class Random < RBS::Unnamed::Random_Base
   # Returns a random binary string. The argument `size` specifies the length of
   # the returned string.
   #
-  def self.bytes: (Integer size) -> String
+  def self.bytes: (int size) -> String
 
   # <!--
   #   rdoc-file=random.c
@@ -135,7 +135,7 @@ class Random < RBS::Unnamed::Random_Base
   #     srand 1234               # => 1234
   #     [ rand, rand ]           # => [0.1915194503788923, 0.6221087710398319]
   #
-  def self.srand: (?Integer number) -> Integer
+  def self.srand: (?int number) -> Integer
 
   # <!--
   #   rdoc-file=random.c
@@ -152,7 +152,7 @@ class Random < RBS::Unnamed::Random_Base
   #
   #     Random.urandom(8)  #=> "\x78\x41\xBA\xAF\x7D\xEA\xD8\xEA"
   #
-  def self.urandom: (Integer) -> String
+  def self.urandom: (int) -> String
 
   # <!--
   #   rdoc-file=random.c

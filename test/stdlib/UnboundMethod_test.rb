@@ -86,14 +86,23 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '() -> ::Method::param_types',
                       ParamMeths.instance_method(:shorthand), :parameters
+    assert_send_type  '() -> ::Method::param_types',
+                      Integer.instance_method(:+), :parameters
   end
 
   def test_source_location
-    if_ruby(..."4.1") do
-      assert_send_type  '() -> [String, Integer]?',
-                        UMETH, :source_location
-      assert_send_type  '() -> [String, Integer]?',
-                        ParamMeths.instance_method(:leading_optional), :source_location
+    assert_send_type  '() -> [String, Integer]?',
+                      UMETH, :source_location
+    assert_send_type  '() -> [String, Integer]?',
+                      ParamMeths.instance_method(:leading_optional), :source_location
+  end
+
+  def test_source_range
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> Ruby::SourceRange',
+                        ParamMeths.instance_method(:leading_optional), :source_range
+      assert_send_type  '() -> nil',
+                        UMETH, :source_range
     end
   end
 

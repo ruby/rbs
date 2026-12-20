@@ -208,6 +208,14 @@ class RubyVM::InstructionSequence < Object
 
   # <!--
   #   rdoc-file=iseq.c
+  #   - node_id()
+  # -->
+  # Returns the node id of the AST node this iseq corresponds to.
+  #
+  def node_id: () -> Integer
+
+  # <!--
+  #   rdoc-file=iseq.c
   #   - path()
   # -->
   # Returns the path of this instruction sequence.
@@ -245,6 +253,15 @@ class RubyVM::InstructionSequence < Object
   # not use this for any other purpose. The compatibility is not guaranteed.
   #
   def script_lines: () -> Array[String]?
+
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - source_hash()
+  # -->
+  # Returns the hash of the source this iseq was compiled from, or nil if it is
+  # unavailable.
+  #
+  def source_hash: () -> Integer?
 
   # <!--
   #   rdoc-file=iseq.c
@@ -390,6 +407,10 @@ class RubyVM::InstructionSequence < Object
   #     > RubyVM::InstructionSequence.of(method(:foo))
   #     > #=> <RubyVM::InstructionSequence:foo@(irb)>
   #
+  #     # for a proc created from a method
+  #     > RubyVM::InstructionSequence.of(method(:foo).to_proc)
+  #     > #=> <RubyVM::InstructionSequence:foo@(irb)>
+  #
   # Using ::compile_file:
   #
   #     # /tmp/iseq_of.rb
@@ -426,9 +447,11 @@ end
 # guaranteed, the number of children nodes might change, there is no way to
 # access children nodes by name, etc.
 #
-# If you are looking for a stable API or an API working under multiple Ruby
-# implementations, consider using the *prism* gem, which is the official Ruby
-# API to parse Ruby code.
+# Prism is the official Ruby API to parse Ruby code. It has a stable API and is
+# available on most Ruby implementations. Therefore, it is the recommended
+# replacement. Using RubyVM::AbstractSyntaxTree is discouraged for new code for
+# the reasons above and because AbstractSyntaxTree might become deprecated in
+# the future.
 #
 module RubyVM::AbstractSyntaxTree
   # <!--
@@ -769,6 +792,29 @@ module RubyVM::YJIT
 
   # <!--
   #   rdoc-file=yjit.rb
+  #   - max_compile_time_ns()
+  # -->
+  # The maximum amount of time `YJIT` is allowed to spend compiling.
+  # When `total_compile_time_ns` goes over `max_compile_time_ns`, `YJIT`
+  # pause compilation until `max_compile_time_ns` is raised.
+  # If set to `0`, there is no limit.
+  # This is a best-effort functionality, there are situations in which `YJIT` may
+  # still compile even when paused.
+  # This feature is intended to be used to control how fast the JIT warms up,
+  # to spread the compilation overhead over a longer period of time.
+  #
+  def self.max_compile_time_ns: () -> Integer
+
+  # <!--
+  #   rdoc-file=yjit.rb
+  #   - max_compile_time_ns=(max_compile_time_ns)
+  # -->
+  # Set the maximum amount of time YJIT is allowed to spend compiling.
+  #
+  def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
+
+  # <!--
+  #   rdoc-file=yjit.rb
   #   - reset_stats!()
   # -->
   # Discard statistics collected for <code>--yjit-stats</code>.
@@ -803,6 +849,15 @@ module RubyVM::YJIT
   # content only when <code>--yjit-stats</code> is enabled.
   #
   def self.stats_string: () -> String
+
+  # <!--
+  #   rdoc-file=yjit.rb
+  #   - total_compile_time_ns()
+  # -->
+  # Monotonically increasing counter representing the amount of wall time
+  # nanoseconds spent compiling.
+  #
+  def self.total_compile_time_ns: () -> Integer
 end
 
 module RubyVM::RJIT

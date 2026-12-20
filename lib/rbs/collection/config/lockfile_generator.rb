@@ -23,6 +23,8 @@ module RBS
           "observable" => nil,
           "cgi" => nil,
           "pstore" => nil,
+          "json" => nil,
+          "tsort" => nil,
         }
 
         # Stdlibs in `ALUMNI_STDLIBS` whose gem name differs from the library name.
@@ -234,7 +236,8 @@ module RBS
                 RBS.logger.info {
                   "`#{name}` is included in the RBS dependencies of `#{from_gem}`, but the type definition as a stdlib in rbs-gem is deprecated. Delete `#{name}` from the RBS dependencies of `#{from_gem}`."
                 }
-                assign_gem(name: name, version: nil)
+                # Pick the RBS that matches the version in Gemfile.lock, not the latest one in the source.
+                assign_gem(name: name, version: gem_hash[gem_name]&.version)
                 return
               end
             else

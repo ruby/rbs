@@ -26,6 +26,7 @@ class WeakRefTest < Test::Unit::TestCase
   testing "::WeakRef"
 
   def setup
+    super
     @obj = "foo"
     @ref = WeakRef.new(@obj)
   end

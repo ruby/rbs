@@ -33,7 +33,9 @@ module RBS
       end
 
       def primary_decl
-        each_decl.first or raise
+        # Read the array directly, not to allocate an enumerator on each call
+        _, decl = context_decls.first || raise
+        decl
       end
 
       def type_params
@@ -50,11 +52,12 @@ module RBS
             self_types
           else
             self_types.map do |self_type|
-              AST::Declarations::Module::Self.new(
-                name: self_type.name,
-                args: self_type.args.map {|type| type.sub(subst) },
-                location: self_type.location
-              )
+              case self_type
+              when AST::Declarations::Module::Self
+                self_type.update(args: self_type.args.map {|type| type.sub(subst) })
+              when AST::Declarations::Module::SingletonSelf
+                self_type
+              end
             end
           end
         end.uniq

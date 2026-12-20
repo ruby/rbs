@@ -98,7 +98,14 @@ Class singleton type denotes _the type of a singleton object of a class_.
 ```rbs
 singleton(String)
 singleton(::Hash)            # Class singleton type
-singleton(Array)[String]     # Class singleton type with type application
+```
+
+A class singleton type is not generic, even if the class is generic. `singleton(::Hash)` is the type of `Hash` itself, and its `new` is a generic method that returns `Hash[K, V]`.
+
+A class singleton type can take a type argument, which is the type of the instance that `new` returns. This is a special singleton type: `singleton(Array)[Array[String]]` is `singleton(Array)` where `new` returns `Array[String]`.
+
+```rbs
+singleton(Array)[Array[String]]    # `singleton(Array)` where `new` returns `Array[String]`
 ```
 
 ### Literal type
@@ -637,8 +644,9 @@ _class-alias-decl_ ::= `class` _class-name_ `=` _class-name_
 
 _module-alias-decl_ ::= `module` _module-name_ `=` _module-name_
 
-_module-self-types_ ::= _class-name_ _type-arguments_ `,` _module-self-types_            (Class instance)
-                      | _interface-name_ _type-arguments_ `,` _module-self-types_        (Interface)
+_module-self-types_ ::= _class-name_ _type-arguments_ `,` _module-self-types_                     (Class instance)
+                      | _interface-name_ _type-arguments_ `,` _module-self-types_                 (Interface)
+                      | `singleton(` _class-name_ `)` `,` _module-self-types_                     (Class singleton)
 
 _interface-decl_ ::= `interface` _interface-name_ _module-type-parameters_ _interface-members_ `end`
 
@@ -680,6 +688,26 @@ end
 ```
 
 The `Enumerable` module above requires `each` method for enumerating objects.
+
+The self type can be a class singleton type, which declares that the module is `extend`ed to the class (or its subclasses).
+
+```rbs
+class Model
+  def self.find: (Integer) -> instance
+end
+
+module ClassMethods : singleton(Model)
+  def find_or_raise: (Integer) -> Model   # Can call `find` of `singleton(Model)`
+end
+
+class User < Model
+  extend ClassMethods
+end
+```
+
+The class singleton self type cannot have type arguments, like `singleton(Model)[Model]`.
+
+In the module, `instance` and `class` in the methods of a class self type, `C` or `singleton(C)`, are the instance type and the singleton type of the class: `find` returns `Model` in `ClassMethods`. The type arguments of a generic class are `untyped`.
 
 * Self type arguments and generic class bounds are not *classish-context* nor *self-context*
 

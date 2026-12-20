@@ -29,4 +29,11 @@ class Thread::Backtrace::LocationTest < Test::Unit::TestCase
     assert_send_type  "() -> ::String?",
                       caller_locations[0], :path
   end
+
+  def test_source_range
+    if_ruby("4.1"..) do
+      assert_send_type  "() -> ::Ruby::SourceRange",
+                        caller_locations(0)[0], :source_range
+    end
+  end
 end

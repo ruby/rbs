@@ -347,6 +347,141 @@ a.emit(:bar, 1, 2) { |a| "this is A: #{a}" }
 RUBY
   end
 
+  def test_basic_object_subclass
+    rbs = <<RBS
+class Proxy < BasicObject
+  def size: () -> Integer
+
+  def each: () { (Integer) -> void } -> Integer
+end
+RBS
+
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "Proxy" }, rbs_content: rbs, ruby_content: <<RUBY)
+class Proxy < BasicObject
+  def size = 1
+
+  def each
+    yield 1
+    2
+  end
+end
+
+::Kernel.raise unless Proxy.new.size == 1
+::Kernel.raise unless Proxy.new.each { } == 2
+RUBY
+
+    output = refute_test_success(other_env: { "RBS_TEST_TARGET" => "Proxy" }, rbs_content: rbs, ruby_content: <<RUBY)
+class Proxy < BasicObject
+  def size = "1"
+end
+
+Proxy.new.size
+RUBY
+    assert_match(/TypeError: \[Proxy#size\] ReturnTypeError: expected `::Integer` but returns `"1"`/, output)
+  end
+
+  def test_core_class_integer
+    output = assert_test_success(other_env: { "RBS_TEST_TARGET" => "Integer" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class Integer
+  def double: () -> Integer
+end
+RBS
+class Integer
+  def double = self * 2
+end
+
+raise unless 21.double == 42
+RUBY
+    assert_match(/Setting up method hook in #double/, output)
+  end
+
+  def test_core_class_hash
+    output = assert_test_success(other_env: { "RBS_TEST_TARGET" => "Hash" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class Hash[unchecked out K, unchecked out V]
+  def double_values: () -> Hash[K, V]
+end
+RBS
+class Hash
+  def double_values = transform_values { _1 * 2 }
+end
+
+raise unless { a: 1 }.double_values == { a: 2 }
+RUBY
+    assert_match(/Setting up method hook in #double_values/, output)
+  end
+
+  def test_core_class_method_called_in_method_under_test
+    # `Integer#+` called inside `Integer#add_coercible` is checked, and the call doesn't match `Integer#+`'s overloads
+    output = refute_test_success(other_env: { "RBS_TEST_TARGET" => "Integer" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class Integer
+  def add_coercible: () -> Integer
+end
+RBS
+class Coercible
+  def coerce(other) = [other, 2]
+end
+
+class Integer
+  def add_coercible = self + Coercible.new
+end
+
+1.add_coercible
+RUBY
+    assert_match(/TypeError: \[Integer#\+\] UnresolvedOverloadingError/, output)
+  end
+
+  def test_signature_of_receiver_class
+    # `Circle.build` runs `Shape.build`
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "Shape,Circle" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class Shape
+  def self.build: () -> instance
+  def initialize: () -> void
+end
+
+class Circle < Shape
+  def self.build: (Float radius) -> instance
+  def initialize: (Float radius) -> void
+end
+RBS
+class Shape
+  def self.build(*args) = new(*args)
+  def initialize(*) = nil
+end
+
+class Circle < Shape
+  def initialize(radius) = @radius = radius
+end
+
+raise unless Circle.build(1.5).is_a?(Circle)
+raise unless Shape.build.is_a?(Shape)
+RUBY
+
+    # `File.open` runs `IO.open`
+    assert_test_success(other_env: { "RBS_TEST_TARGET" => "IO" }, rbs_content: "", ruby_content: <<RUBY)
+class IO
+end
+
+File.open(__FILE__) { }
+RUBY
+  end
+
+  def test_unhookable_method
+    output = assert_test_success(other_env: { "RBS_TEST_TARGET" => "UnboundMethod" }, rbs_content: <<RBS, ruby_content: <<RUBY)
+class UnboundMethod
+  def arity_plus_one: () -> Integer
+end
+RBS
+class UnboundMethod
+  def arity_plus_one = arity + 1
+end
+
+raise unless Integer.instance_method(:+).arity_plus_one == 2
+RUBY
+    assert_match(/Skipping #bind_call because `rbs test` calls it to run hooks/, output)
+    refute_match(/Setting up method hook in #bind_call/, output)
+    assert_match(/Setting up method hook in #arity_plus_one/, output)
+  end
+
   def test_block_arg
     assert_test_success(ruby_content: <<RUBY, rbs_content: <<RBS)
 class Hello

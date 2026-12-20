@@ -1,5 +1,5 @@
 module RBS
-  # Substitution from type variables to types.
+  # Substitution from type variables, `instance`, and `class` to types.
   #
   # The substitution construction is in _destructive_ manner.
   #
@@ -7,6 +7,7 @@ module RBS
   #    sub.add(from: :A, to: type1)
   #    sub.add(from: :B, to: type2)
   #    sub.instance_type = type3
+  #    sub.class_type = type4
   #
   class Substitution
     # A hash containing mapping from type variable name to type.
@@ -16,6 +17,10 @@ module RBS
     # `nil` maps to `instance` type itself.
     attr_accessor instance_type: Types::t?
 
+    # The result of applying this substitution to `class` type.
+    # `nil` maps to `class` type itself.
+    attr_accessor class_type: Types::t?
+
     def initialize: () -> void
 
     # Add mapping to this substitution.
@@ -24,11 +29,11 @@ module RBS
 
     # Utility method to construct a substitution.
     # Raises an error when `variables.size != types.size`.
-    # `instance_type` defaults to `nil`.
+    # `instance_type` and `class_type` default to `nil`.
     #
     # Yields types in `types` and the block value is used if block is given.
     #
-    def self.build: (Array[Symbol] variables, Array[Types::t] types, ?instance_type: Types::t?) ?{ (Types::t) -> Types::t } -> instance
+    def self.build: (Array[Symbol] variables, Array[Types::t] types, ?instance_type: Types::t?, ?class_type: Types::t?) ?{ (Types::t) -> Types::t } -> instance
 
     # Applies the substitution to given type.
     def apply: (Types::t) -> Types::t
@@ -41,8 +46,10 @@ module RBS
 
     alias [] apply
 
-    # (s1 + s2)[t] == s2[s1[t]]
-    # 
-    def +: (Substitution) -> Substitution
+    # Returns a substitution that applies `other`, and then `self`
+    #
+    # (s1 + s2)[t] == s1[s2[t]]
+    #
+    def +: (Substitution other) -> Substitution
   end
 end

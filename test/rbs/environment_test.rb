@@ -680,6 +680,78 @@ end
     end
   end
 
+  def test_use_resolve__wildcard_without_children
+    buf, dirs, decls = RBS::Parser.parse_signature(<<-RBS)
+use Foo::*, Unknown::*
+
+module Foo
+end
+
+class Bar
+end
+    RBS
+
+    env = Environment.new
+    env.add_source(RBS::Source::RBS.new(buf, dirs, decls))
+
+    env.resolve_type_names.tap do |env|
+      assert_operator env.class_decls, :key?, RBS::TypeName.parse("::Foo")
+      assert_operator env.class_decls, :key?, RBS::TypeName.parse("::Bar")
+    end
+  end
+
+  def test_resolve_type_names__unresolved_old_name
+    env = Environment.new
+
+    buf = RBS::Buffer.new(name: Pathname("a.rbs"), content: <<~RBS)
+      use Foo::Bar
+
+      module M
+        class A = B
+
+        module C = ::Foo
+
+        class D = Bar
+
+        class E = Unknown
+      end
+
+      class B
+      end
+
+      module Foo
+        class Bar
+        end
+      end
+    RBS
+    _, dirs, decls = RBS::Parser.parse_signature(buf)
+    env.add_source(RBS::Source::RBS.new(buf, dirs, decls))
+
+    names = ->(env) {
+      env.class_alias_decls.to_h do |name, entry|
+        [name.to_s, [entry.decl.old_name.to_s, entry.decl.unresolved_old_name.to_s]]
+      end
+    }
+
+    # The name is `old_name` before the resolution
+    assert_equal(
+      { "::M::A" => ["B", "B"], "::M::C" => ["::Foo", "::Foo"], "::M::D" => ["Bar", "Bar"], "::M::E" => ["Unknown", "Unknown"] },
+      names[env]
+    )
+
+    env = env.resolve_type_names
+    resolved_names = {
+      "::M::A" => ["::B", "B"],
+      "::M::C" => ["::Foo", "::Foo"],
+      "::M::D" => ["::Foo::Bar", "Bar"],
+      "::M::E" => ["Unknown", "Unknown"]
+    }
+    assert_equal resolved_names, names[env]
+
+    # Resolving the resolved declarations keeps the name
+    assert_equal resolved_names, names[env.resolve_type_names]
+  end
+
   def test_resolve_type_names_magic_comment
     buf, dirs, decls = RBS::Parser.parse_signature(<<-RBS)
 # resolve-type-names: false
@@ -1066,5 +1138,44 @@ end
 
     assert_operator resolved_env.class_alias_decls, :key?, type_name("::ProcessedKernel")
     assert_instance_of Environment::ModuleAliasEntry, resolved_env.class_alias_decls[type_name("::ProcessedKernel")]
+  end
+
+  def test_module_singleton_self_type
+    buf, dirs, decls = RBS::Parser.parse_signature(<<EOF)
+module Foo
+  class Bar
+  end
+
+  module Baz : singleton(Bar), singleton(::Array)
+  end
+end
+
+class Box[T]
+end
+
+module M[A] : singleton(Box)
+end
+
+module M[B] : singleton(Box)
+end
+EOF
+
+    env = Environment.new
+    env.add_source(RBS::Source::RBS.new(buf, dirs, decls))
+
+    env.resolve_type_names.tap do |env|
+      baz = env.class_decls[type_name("::Foo::Baz")]
+
+      assert_equal [
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Foo::Bar"), location: nil),
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Array"), location: nil),
+                   ], baz.self_types
+
+      # The declarations with different type parameter names have the same singleton self type
+      m = env.class_decls[type_name("::M")]
+      assert_equal [
+                     RBS::AST::Declarations::Module::SingletonSelf.new(name: type_name("::Box"), location: nil),
+                   ], m.self_types
+    end
   end
 end

@@ -69,6 +69,18 @@ class MatchDataInstanceTest < Test::Unit::TestCase
       end
     end
 
+    with_int 10 do |start|
+      with_int 1 do |length|
+        assert_send_type  '(int, int) -> nil',
+                          INSTANCE, :[], start, length
+      end
+    end
+
+    with_range with_int(10), with_int(11) do |range|
+      assert_send_type  '(range[int?]) -> nil',
+                        INSTANCE, :[], range
+    end
+
     with_backref do |backref|
       assert_send_type  '(MatchData::capture) -> String',
                         INSTANCE, :[], backref
@@ -159,6 +171,24 @@ class MatchDataInstanceTest < Test::Unit::TestCase
 
   def test_length
     test_size(method: :length)
+  end
+
+  def test_integer_at
+    if_ruby("4.1"..) do
+      match = /(?<year>\d{4})-(?<month>\d{2})/.match('2026-12')
+
+      [1, 'year', :year].each do |backref|
+        assert_send_type  '(Integer | String | Symbol) -> Integer',
+                          match, :integer_at, backref
+        with_int(16) do |radix|
+          assert_send_type  '(Integer | String | Symbol, int) -> Integer',
+                            match, :integer_at, backref, radix
+        end
+      end
+
+      assert_send_type  '(Integer) -> nil',
+                        match, :integer_at, 3
+    end
   end
 
   def test_named_captures

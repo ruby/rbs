@@ -599,6 +599,17 @@ class ArrayInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '() -> Enumerator[Rational, Integer?]',
                       [1r, 2r, 3r], method
+
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(Rational, offset: int) -> Integer',
+                          [1r, 2r, 3r], method, 2r, offset: offset
+        assert_send_type  '(offset: int) { (Rational) -> boolish } -> Integer',
+                          [1r, 2r, 3r], method, offset: offset do true end
+        assert_send_type  '(offset: int) -> Enumerator[Rational, Integer?]',
+                          [1r, 2r, 3r], method, offset: offset
+      end
+    end
   end
 
   def test_index
@@ -972,6 +983,17 @@ class ArrayInstanceTest < Test::Unit::TestCase
 
     assert_send_type  '() -> Enumerator[Rational, Integer?]',
                       [1r, 2r, 3r], :rindex
+
+    if_ruby("4.1"..) do
+      with_int(1) do |offset|
+        assert_send_type  '(Rational, offset: int) -> Integer',
+                          [1r, 2r, 3r], :rindex, 2r, offset: offset
+        assert_send_type  '(offset: int) { (Rational) -> boolish } -> Integer',
+                          [1r, 2r, 3r], :rindex, offset: offset do true end
+        assert_send_type  '(offset: int) -> Enumerator[Rational, Integer?]',
+                          [1r, 2r, 3r], :rindex, offset: offset
+      end
+    end
   end
 
   def test_rotate
@@ -1352,7 +1374,12 @@ class ArrayInstanceTest < Test::Unit::TestCase
   end
 
   def test_reject
-    test_delete_if(method: :reject)
+    assert_send_type  '() { (Rational) -> boolish } -> Array[Rational]',
+                      [1r, 2r, 3r], :reject do |ele| ele > 2 ? :truthy : nil end
+    assert_send_type  '() { (Rational) -> boolish } -> Array[Rational]',
+                      ArraySubclass.new([1r, 2r]), :reject do false end
+    assert_send_type  '() -> Enumerator[Rational, Array[Rational]]',
+                      [1r], :reject
   end
 
   def test_freeze

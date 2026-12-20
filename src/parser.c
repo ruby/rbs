@@ -922,10 +922,13 @@ static bool parse_proc_type(rbs_parser_t *parser, rbs_types_proc_t **proc, bool 
     return true;
 }
 
-static void check_key_duplication(rbs_parser_t *parser, rbs_hash_t *fields, rbs_node_t *key) {
+RBS_NODISCARD
+static bool check_key_duplication(rbs_parser_t *parser, rbs_hash_t *fields, rbs_node_t *key) {
     if (rbs_hash_find(fields, ((rbs_node_t *) key))) {
         rbs_parser_set_error(parser, parser->current_token, true, "duplicated record key");
+        return false;
     }
+    return true;
 }
 
 /**
@@ -958,7 +961,7 @@ static bool parse_record_attributes(rbs_parser_t *parser, rbs_hash_t **fields, b
             // { foo: type } syntax
             CHECK_PARSE(parse_keyword_key(parser, &key));
 
-            check_key_duplication(parser, *fields, (rbs_node_t *) key);
+            CHECK_PARSE(check_key_duplication(parser, *fields, (rbs_node_t *) key));
             ADVANCE_ASSERT(parser, pCOLON);
         } else {
             // { key => type } syntax
@@ -981,7 +984,7 @@ static bool parse_record_attributes(rbs_parser_t *parser, rbs_hash_t **fields, b
                 rbs_parser_set_error(parser, parser->next_token, true, "unexpected record key token");
                 return false;
             }
-            check_key_duplication(parser, *fields, (rbs_node_t *) key);
+            CHECK_PARSE(check_key_duplication(parser, *fields, (rbs_node_t *) key));
             ADVANCE_ASSERT(parser, pFATARROW);
         }
 
@@ -1474,6 +1477,12 @@ static bool parse_type_params(rbs_parser_t *parser, rbs_range_t *rg, bool module
 
     bool required_param_allowed = true;
 
+    if (parser->next_token.type == pAREF_OPR ||
+        (parser->next_token.type == pLBRACKET && parser->next_token2.type == pRBRACKET)) {
+        rbs_parser_set_error(parser, parser->next_token, true, "type parameter list cannot be empty");
+        return false;
+    }
+
     if (parser->next_token.type == pLBRACKET) {
         rbs_parser_advance(parser);
 
@@ -1890,7 +1899,8 @@ static bool parse_method_name(rbs_parser_t *parser, rbs_range_t *range, rbs_ast_
         rbs_string_t string = rbs_parser_peek_current_token(parser);
         rbs_string_t unquoted_str = rbs_unquote_string(ALLOCATOR(), string, parser->lexer->encoding);
         rbs_constant_id_t constant_id = rbs_constant_pool_insert_string(&parser->constant_pool, unquoted_str);
-        *symbol = rbs_ast_symbol_new(ALLOCATOR(), rbs_location_range_current_token(parser), &parser->constant_pool, constant_id);
+        *range = parser->current_token.range;
+        *symbol = rbs_ast_symbol_new(ALLOCATOR(), RBS_RANGE_LEX2AST(*range), &parser->constant_pool, constant_id);
         return true;
     }
 
@@ -2649,6 +2659,7 @@ static bool parse_interface_decl(rbs_parser_t *parser, rbs_position_t comment_po
 
   module_self_type ::= <module_name>
                      | module_name `[` type_list <`]`>
+                     | `singleton` `(` module_name <`)`>
 */
 RBS_NODISCARD
 static bool parse_module_self_types(rbs_parser_t *parser, rbs_node_list_t *array) {
@@ -2660,24 +2671,43 @@ static bool parse_module_self_types(rbs_parser_t *parser, rbs_node_list_t *array
 
         rbs_range_t name_range;
         rbs_type_name_t *module_name = NULL;
-        CHECK_PARSE(parse_type_name(parser, (TypeNameKind) (CLASS_NAME | INTERFACE_NAME), &name_range, &module_name));
-        self_range.end = name_range.end;
 
-        rbs_node_list_t *args = rbs_node_list_new(ALLOCATOR());
-        rbs_range_t args_range = NULL_RANGE;
-        if (parser->next_token.type == pLBRACKET) {
+        if (parser->current_token.type == kSINGLETON) {
+            ADVANCE_ASSERT(parser, pLPAREN);
             rbs_parser_advance(parser);
-            args_range.start = parser->current_token.range.start;
-            CHECK_PARSE(parse_type_list(parser, pRBRACKET, args, true, false, false));
-            rbs_parser_advance(parser);
-            self_range.end = args_range.end = parser->current_token.range.end;
+            CHECK_PARSE(parse_type_name(parser, CLASS_NAME, &name_range, &module_name));
+            ADVANCE_ASSERT(parser, pRPAREN);
+            self_range.end = parser->current_token.range.end;
+
+            if (parser->next_token.type == pLBRACKET) {
+                rbs_parser_set_error(parser, parser->next_token, true, "type arguments are not allowed for singleton self types");
+                return false;
+            }
+
+            rbs_location_range loc = RBS_RANGE_LEX2AST(self_range);
+
+            rbs_ast_declarations_module_singleton_self_t *self_type = rbs_ast_declarations_module_singleton_self_new(ALLOCATOR(), loc, module_name, RBS_RANGE_LEX2AST(name_range));
+            rbs_node_list_append(array, (rbs_node_t *) self_type);
+        } else {
+            CHECK_PARSE(parse_type_name(parser, (TypeNameKind) (CLASS_NAME | INTERFACE_NAME), &name_range, &module_name));
+            self_range.end = name_range.end;
+
+            rbs_node_list_t *args = rbs_node_list_new(ALLOCATOR());
+            rbs_range_t args_range = NULL_RANGE;
+            if (parser->next_token.type == pLBRACKET) {
+                rbs_parser_advance(parser);
+                args_range.start = parser->current_token.range.start;
+                CHECK_PARSE(parse_type_list(parser, pRBRACKET, args, true, false, false));
+                rbs_parser_advance(parser);
+                self_range.end = args_range.end = parser->current_token.range.end;
+            }
+
+            rbs_location_range loc = RBS_RANGE_LEX2AST(self_range);
+
+            rbs_ast_declarations_module_self_t *self_type = rbs_ast_declarations_module_self_new(ALLOCATOR(), loc, module_name, args, RBS_RANGE_LEX2AST(name_range));
+            self_type->args_range = RBS_RANGE_LEX2AST(args_range);
+            rbs_node_list_append(array, (rbs_node_t *) self_type);
         }
-
-        rbs_location_range loc = RBS_RANGE_LEX2AST(self_range);
-
-        rbs_ast_declarations_module_self_t *self_type = rbs_ast_declarations_module_self_new(ALLOCATOR(), loc, module_name, args, RBS_RANGE_LEX2AST(name_range));
-        self_type->args_range = RBS_RANGE_LEX2AST(args_range);
-        rbs_node_list_append(array, (rbs_node_t *) self_type);
 
         if (parser->next_token.type == pCOMMA) {
             rbs_parser_advance(parser);
@@ -3386,7 +3416,7 @@ bool rbs_parse_signature(rbs_parser_t *parser, rbs_signature_t **signature) {
 }
 
 bool rbs_parse_type_params(rbs_parser_t *parser, bool module_type_params, rbs_node_list_t **params) {
-    if (parser->next_token.type != pLBRACKET) {
+    if (parser->next_token.type != pLBRACKET && parser->next_token.type != pAREF_OPR) {
         rbs_parser_set_error(parser, parser->next_token, true, "expected a token `pLBRACKET`");
         return false;
     }

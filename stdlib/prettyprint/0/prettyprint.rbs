@@ -31,6 +31,11 @@
 # Tanaka Akira <akr@fsij.org>
 #
 class PrettyPrint
+  # <!-- rdoc-file=lib/prettyprint.rb -->
+  # The version string
+  #
+  VERSION: String
+
   interface _Output
     def <<: (String) -> void
   end
@@ -308,8 +313,10 @@ class PrettyPrint
   # It is passed to be similar to a PrettyPrint object itself, by responding to:
   # *   #text
   # *   #breakable
+  # *   #fill_breakable
   # *   #nest
   # *   #group
+  # *   #group_sub
   # *   #flush
   # *   #first?
   #
@@ -352,6 +359,16 @@ class PrettyPrint
     # `width` argument is here for compatibility. It is a noop argument.
     #
     def breakable: (?String sep, ?Integer? width) -> void
+
+    # <!--
+    #   rdoc-file=lib/prettyprint.rb
+    #   - fill_breakable(sep=' ', width=nil)
+    # -->
+    # Appends `sep` to the text to be output. By default `sep` is ' '
+    #
+    # `width` argument is here for compatibility. It is a noop argument.
+    #
+    def fill_breakable: (?String sep, ?Integer? width) -> void
 
     def nest: (untyped indent) { () -> untyped } -> void
 

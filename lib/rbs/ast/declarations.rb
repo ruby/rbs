@@ -156,6 +156,10 @@ module RBS
             @location = location
           end
 
+          def update(name: self.name, args: self.args, location: self.location)
+            self.class.new(name: name, args: args, location: location)
+          end
+
           def ==(other)
             other.is_a?(Self) && other.name == name && other.args == args
           end
@@ -180,6 +184,42 @@ module RBS
             else
               "#{name}[#{args.join(", ")}]"
             end
+          end
+        end
+
+        class SingletonSelf
+          attr_reader :name
+          attr_reader :location
+
+          def initialize(name:, location:)
+            @name = name
+            @location = location
+          end
+
+          def update(name: self.name, location: self.location)
+            self.class.new(name: name, location: location)
+          end
+
+          def ==(other)
+            other.is_a?(SingletonSelf) && other.name == name
+          end
+
+          alias eql? ==
+
+          def hash
+            self.class.hash ^ name.hash
+          end
+
+          def to_json(state = nil)
+            {
+              singleton: true,
+              name: name,
+              location: location
+            }.to_json(state)
+          end
+
+          def to_s
+            "singleton(#{name})"
           end
         end
 
@@ -421,11 +461,12 @@ module RBS
       end
 
       class AliasDecl < Base
-        attr_reader :new_name, :old_name, :location, :comment, :annotations
+        attr_reader :new_name, :old_name, :unresolved_old_name, :location, :comment, :annotations
 
-        def initialize(new_name:, old_name:, location:, comment:, annotations: [])
+        def initialize(new_name:, old_name:, location:, comment:, annotations: [], unresolved_old_name: old_name)
           @new_name = new_name
           @old_name = old_name
+          @unresolved_old_name = unresolved_old_name
           @location = location
           @comment = comment
           @annotations = annotations
