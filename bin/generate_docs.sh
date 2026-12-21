@@ -37,4 +37,7 @@ rm -rf ${RUBY_SRC_DIR} ${RDOC_OUT_DIR}
   bundle exec --gemfile=${REPO_ROOT}/Gemfile rdoc --output=${RDOC_OUT_DIR} --root="." --all --ri --page-dir="doc" "."
 )
 
-bundle exec rbs annotate --no-system --no-gems --no-site --no-home -d ${RDOC_OUT_DIR} core stdlib
+# stdlib/json is skipped because it has the types of json 2.18, while newer Ruby ships json 3.x.
+STDLIB_DIRS=$(ls -d stdlib/*/ | grep -v '^stdlib/json/$')
+
+bundle exec rbs annotate --no-system --no-gems --no-site --no-home -d ${RDOC_OUT_DIR} core ${STDLIB_DIRS}
