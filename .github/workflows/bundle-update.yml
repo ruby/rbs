@@ -5,6 +5,9 @@ on:
     - cron: '0 0 * * 2'
   workflow_dispatch:
 
+permissions:
+  contents: write # git push of the update branch, the PR itself uses DEPENDABOT_MERGE_GH_TOKEN
+
 jobs:
   bundle-update:
     runs-on: ubuntu-latest
