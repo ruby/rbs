@@ -1675,7 +1675,8 @@ end
   def test_build_with_unresolved_super_class_with_same_name_at_top_level
     SignatureManager.new do |manager|
       manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
-module HTTP
+# `Foo` in `Outer` is `::Outer::Foo`, which has no `Bar`
+module Outer
   class Foo
   end
 
@@ -1683,7 +1684,7 @@ module HTTP
   end
 end
 
-# Unrelated to `::HTTP::Foo`
+# `::Foo` has it, but it is not the `Foo` that `Outer::A` refers to
 class Foo
   class Bar
   end
@@ -1694,12 +1695,12 @@ end
         builder = DefinitionBuilder.new(env: env)
 
         error = assert_raises RBS::NoSuperclassFoundError do
-          builder.build_instance(type_name("::HTTP::A"))
+          builder.build_instance(type_name("::Outer::A"))
         end
         assert_equal type_name("Foo::Bar"), error.type_name
 
         error = assert_raises RBS::NoSuperclassFoundError do
-          builder.build_singleton(type_name("::HTTP::A"))
+          builder.build_singleton(type_name("::Outer::A"))
         end
         assert_equal type_name("Foo::Bar"), error.type_name
       end

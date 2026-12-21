@@ -1496,7 +1496,8 @@ EOF
   def test_one_ancestors_module_unresolved_self_types_with_same_name_at_top_level
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF
-module HTTP
+# `Foo` in `Outer` is `::Outer::Foo`, which has no `Bar` and `_Baz`
+module Outer
   class Foo
   end
 
@@ -1510,7 +1511,7 @@ module HTTP
   end
 end
 
-# Unrelated to `::HTTP::Foo`
+# `::Foo` has them, but it is not the `Foo` that the modules in `Outer` refer to
 class Foo
   class Bar
   end
@@ -1523,9 +1524,9 @@ EOF
         builder = DefinitionBuilder::AncestorBuilder.new(env: env)
 
         {
-          "::HTTP::ClassSelf" => "Foo::Bar",
-          "::HTTP::InterfaceSelf" => "Foo::_Baz",
-          "::HTTP::SingletonSelf" => "Foo::Bar"
+          "::Outer::ClassSelf" => "Foo::Bar",
+          "::Outer::InterfaceSelf" => "Foo::_Baz",
+          "::Outer::SingletonSelf" => "Foo::Bar"
         }.each do |module_name, self_type_name|
           error = assert_raises(RBS::NoSelfTypeFoundError, module_name) do
             builder.one_instance_ancestors(type_name(module_name))
