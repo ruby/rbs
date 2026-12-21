@@ -692,12 +692,13 @@ singleton(::BasicObject)
   def test_validate_unresolved_type_name_with_same_name_at_top_level
     with_cli do |cli|
       Dir.mktmpdir do |dir|
+        # `Foo` in `Outer::Test` is `::Outer::Foo`, which has no `Bar`, `_Baz`, and `baz`
         (Pathname(dir) + 'a.rbs').write(<<~RBS)
-          module HTTP
+          module Outer
             class Foo
             end
 
-            class Cookie
+            class Test
               def a: () -> Foo::Bar
               def b: () -> singleton(Foo::Bar)
               def c: () -> Foo::_Baz
@@ -706,7 +707,7 @@ singleton(::BasicObject)
           end
         RBS
 
-        # Unrelated to `::HTTP::Foo`
+        # `::Foo` has them, but it is not the `Foo` that `Outer::Test` refers to
         (Pathname(dir) + 'b.rbs').write(<<~RBS)
           class Foo
             class Bar
