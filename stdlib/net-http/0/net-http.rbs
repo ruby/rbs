@@ -646,10 +646,10 @@ module Net
   #     extra X509 certificates to be added to the certificate chain.
   # *   [:extra_chain_cert=](rdoc-ref:Net::HTTP#extra_chain_cert=): Sets the extra
   #     X509 certificates to be added to the certificate chain.
-  # *   [:key](rdoc-ref:Net::HTTP#key): Returns the OpenSSL::PKey::RSA or
-  #     OpenSSL::PKey::DSA object.
-  # *   [:key=](rdoc-ref:Net::HTTP#key=): Sets the OpenSSL::PKey::RSA or
-  #     OpenSSL::PKey::DSA object.
+  # *   [:key](rdoc-ref:Net::HTTP#key): Returns the client certificate's private
+  #     key (OpenSSL::PKey::PKey).
+  # *   [:key=](rdoc-ref:Net::HTTP#key=): Sets the client certificate's private
+  #     key (OpenSSL::PKey::PKey).
   # *   [:max_version](rdoc-ref:Net::HTTP#max_version): Returns the maximum SSL
   #     version.
   # *   [:max_version=](rdoc-ref:Net::HTTP#max_version=): Sets the maximum SSL
@@ -1380,7 +1380,7 @@ module Net
     attr_accessor extra_chain_cert: untyped
 
     # <!-- rdoc-file=lib/net/http.rb -->
-    # Sets or returns the OpenSSL::PKey::RSA or OpenSSL::PKey::DSA object.
+    # Sets or returns the client certificate's private key (OpenSSL::PKey::PKey).
     #
     attr_accessor key: untyped
 

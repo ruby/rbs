@@ -1,108 +1,60 @@
 # <!-- rdoc-file=struct.c -->
-# Class Struct provides a convenient way to create a simple class that can store
-# and fetch values.
+# Class Struct provides a convenient way to create simple classes.
+# You can create such a class with method Struct::new.
+# The new class may be named or anonymous,
+# and may have members (added setter and getter methods) or be memberless.
+# ## Working with the Created Class
+# ### Instantiating the Created Class
+# Like most Ruby classes, the created class has method ::new,
+# which returns a new instance of the class;
+#     Point = Struct.new(:x, :y)
+# point = Point.new(2, 3) # => #<struct Point x=2, y=3>
 #
-# This example creates a subclass of `Struct`, <code>Struct::Customer</code>;
-# the first argument, a string, is the name of the subclass; the other
-# arguments, symbols, determine the *members* of the new subclass.
-#
-#     Customer = Struct.new('Customer', :name, :address, :zip)
-#     Customer.name       # => "Struct::Customer"
-#     Customer.class      # => Class
-#     Customer.superclass # => Struct
-#
-# Corresponding to each member are two methods, a writer and a reader, that
-# store and fetch values:
-#
-#     methods = Customer.instance_methods false
-#     methods # => [:zip, :address=, :zip=, :address, :name, :name=]
-#
-# An instance of the subclass may be created, and its members assigned values,
-# via method <code>::new</code>:
-#
-#     joe = Customer.new("Joe Smith", "123 Maple, Anytown NC", 12345)
-#     joe # => #<struct Struct::Customer name="Joe Smith", address="123 Maple, Anytown NC", zip=12345>
-#
-# The member values may be managed thus:
-#
-#     joe.name    # => "Joe Smith"
-#     joe.name = 'Joseph Smith'
-#     joe.name    # => "Joseph Smith"
-#
-# And thus; note that member name may be expressed as either a string or a
-# symbol:
-#
-#     joe[:name]  # => "Joseph Smith"
-#     joe[:name] = 'Joseph Smith, Jr.'
-#     joe['name'] # => "Joseph Smith, Jr."
-#
-# See Struct::new.
-#
-# ## What's Here
-#
-# First, what's elsewhere. Class Struct:
-#
+# ### Inherited and Included Methods
+# The created class:
+# *   Inherits from class Struct.
 # *   Inherits from [class Object](rdoc-ref:Object@Whats+Here).
-# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here), which
-#     provides dozens of additional methods.
+# *   Includes [module Enumerable](rdoc-ref:Enumerable@Whats+Here),
+#      which provides dozens of additional methods.
+# ### Member-Generated Methods
+# The created class also has setters and getters specified by its members:
+#     Point = Struct.new(:x, :y)
+# point = Point.new(2, 3) # => #<struct Point x=2, y=3>
+# point.respond_to?(:x)   # => true
+# point.respond_to?(:y)   # => true
+# point.respond_to?(:x=)  # => true
+# point.respond_to?(:y=)  # => true
 #
-# See also Data, which is a somewhat similar, but stricter concept for defining
-# immutable value objects.
-#
-# Here, class Struct provides methods that are useful for:
-#
-# *   [Creating a Struct
-#     Subclass](rdoc-ref:Struct@Methods+for+Creating+a+Struct+Subclass)
-# *   [Querying](rdoc-ref:Struct@Methods+for+Querying)
-# *   [Comparing](rdoc-ref:Struct@Methods+for+Comparing)
-# *   [Fetching](rdoc-ref:Struct@Methods+for+Fetching)
-# *   [Assigning](rdoc-ref:Struct@Methods+for+Assigning)
-# *   [Iterating](rdoc-ref:Struct@Methods+for+Iterating)
-# *   [Converting](rdoc-ref:Struct@Methods+for+Converting)
-#
-# ### Methods for Creating a Struct Subclass
-#
-# *   ::new: Returns a new subclass of Struct.
-#
-# ### Methods for Querying
-#
-# *   #hash: Returns the integer hash code.
-# *   #size (aliased as #length): Returns the number of members.
-#
-# ### Methods for Comparing
-#
-# *   #==: Returns whether a given object is equal to `self`, using
-#     <code>==</code> to compare member values.
-# *   #eql?: Returns whether a given object is equal to `self`, using
-#     <code>eql?</code> to compare member values.
-#
+# ### Methods for Assigning
+# *   #[]=: Assigns a given value to a given member name.
 # ### Methods for Fetching
-#
 # *   #[]: Returns the value associated with a given member name.
 # *   #to_a (aliased as #values, #deconstruct): Returns the member values in
 #     `self` as an array.
-# *   #deconstruct_keys: Returns a hash of the name/value pairs for given member
-#     names.
-# *   #dig: Returns the object in nested objects that is specified by a given
-#     member name and additional arguments.
+# *   #deconstruct_keys: Returns a hash of the name/value pairs
+#      for given member names.
+# *   #dig: Returns the object in nested objects that is specified
+#      by a given member name and additional arguments.
 # *   #members: Returns an array of the member names.
 # *   #select (aliased as #filter): Returns an array of member values from
-#     `self`, as selected by the given block.
+#     `self`,
+#      as selected by the given block.
 # *   #values_at: Returns an array containing values for given member names.
-#
-# ### Methods for Assigning
-#
-# *   #[]=: Assigns a given value to a given member name.
-#
+# ### Methods for Comparing
+# *   #==: Returns whether a given object is equal to `self`, using
+#     <code>==</code>
+#      to compare member values.
+# *   #eql?: Returns whether a given object is equal to `self`,
+#      using <code>eql?</code> to compare member values.
 # ### Methods for Iterating
-#
 # *   #each: Calls a given block with each member name.
 # *   #each_pair: Calls a given block with each member name/value pair.
-#
 # ### Methods for Converting
-#
 # *   #inspect (aliased as #to_s): Returns a string representation of `self`.
 # *   #to_h: Returns a hash of the member name/value pairs in `self`.
+# ### Methods for Querying
+# *   #hash: Returns the integer hash code.
+# *   #size (aliased as #length): Returns the number of members.
 #
 class Struct[E]
   include Enumerable[E]
@@ -114,126 +66,151 @@ class Struct[E]
 
   # <!--
   #   rdoc-file=struct.c
-  #   - Struct.new(*member_names, keyword_init: nil){|Struct_subclass| ... } -> Struct_subclass
-  #   - Struct.new(class_name, *member_names, keyword_init: nil){|Struct_subclass| ... } -> Struct_subclass
-  #   - Struct_subclass.new(*member_names) -> Struct_subclass_instance
-  #   - Struct_subclass.new(**member_names) -> Struct_subclass_instance
+  #   - Struct::new(class_name, *members, keyword_init: nil) -> named_class
+  #   - Struct::new(class_name, *members, keyword_init: nil) {|new_class| ... } -> named_class
+  #   - Struct::new(*members, keyword_init: nil) -> anonymous_class
+  #   - Struct::new(*members, keyword_init: nil) {|new_class| ... } -> anonymous_class
+  #   - new_class::new(*members) -> instance_of_new_class
   # -->
-  # <code>Struct.new</code> returns a new subclass of `Struct`.  The new subclass:
+  # Each of the first two forms above calls Struct::new
+  # and returns a new named class that is nested in class Struct.
+  # Each of the next two forms calls Struct::new
+  # and returns a new anonymous class in the current namespace
+  # (not nested in class Struct).
+  # The last form is quite different;
+  # it calls method <code>\::new</code> on a class that was returned by
+  # Struct::new,
+  # and returns a new instance of that class.
+  # See [Instantiating the Created
+  # Class](rdoc-ref:Struct@Instantiating+the+Created+Class)
+  # **Named Class**
+  # To create a named class, call Struct.new with string argument `class_name`;
+  # the method returns a new class that is nested in class Struct;
+  # this usage adds nothing to the current namespace:
+  #     Struct.new('Point', :x, :y) # => Struct::Point
+  # Struct::Point.new(2, 3)     # => #<struct Struct::Point x=2, y=3>
   #
-  # *   May be anonymous, or may have the name given by `class_name`.
-  # *   May have members as given by `member_names`.
-  # *   May have initialization via ordinary arguments, or via keyword arguments
+  # **Class with Members**
+  # To create a class with members, call Struct.new
+  # with one or more symbol or string arguments `members`;
+  # the method returns a new class that has added setter and getter methods
+  # corresponding to the given `members`:
+  #     # Anonymous class.
+  # Point = Struct.new(:x, :y)      # => Point
+  # origin = Point.new(0, 0)        # => #<struct Point x=0, y=0>
+  # origin.x                        # => 0
+  # origin.y                        # => 0
+  # point = Point.new(2, 3)         # => #<struct Point x=2, y=3>
+  # point.x = 4
+  # point.y = 5
+  # point                           # => #<struct Point x=4, y=5>
+  # # Named class.
+  # Struct.new('Point', :x, :y)     # => Struct::Point
+  # point = Struct::Point.new(2, 3) # => #<struct Struct::Point x=2, y=3>
   #
-  # The new subclass has its own method <code>::new</code>; thus:
+  # With keyword `keyword_init` given as `nil` (the default),
+  # theconstructor method in the created class
+  # may take either positional or keyword arguments:
+  #     Point = Struct.new(:x, :y)
+  # Point.new(2, 3)    # => #<struct Point x=2, y=3>
+  # Point.new(y: 3, x: 2)    # => #<struct Point x=2, y=3>
   #
-  #     Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
-  #     f = Foo.new(0, 1)                   # => #<struct Struct::Foo foo=0, bar=1>
+  # With keyword `keyword_init` given as `true`,
+  # the constructor may take only keyword arguments:
+  #     Point = Struct.new(:x, :y, keyword_init: true)
+  # Point.new(y: 3, x: 2) # => #<struct Point x=2, y=3>
+  # Point.new(2, 3)       # Raises ArgumentError.
   #
-  # **Class Name**
+  # With keyword `keyword_init` given as `false`,
+  # the constructor may take only positional arguments:
+  #     Point = Struct.new(:x, :y, keyword_init: false)
+  # Point.new(2, 3)       # => #<struct Point x=2, y=3>
+  # Point.new(y: 3, x: 2) # => #<struct Point x={y: 3, x: 2}, y=nil>  # Oops!
   #
-  # With string argument `class_name`, returns a new subclass of `Struct` named
-  # <code>Struct::<em>class_name</em></code>:
+  # **Anonymous Class**
+  # It may be convenient to create an anonymous class
+  # and assign it to a constant in the current namespace.
+  # The created class is in the current namespace (not nested in class Struct):
+  # this usage adds nothing to the Struct namespace.
+  #     Point = Struct.new(:x, :y) # => Point
+  # point = Point.new(2, 3)    # => #<struct Point x=2, y=3>
+  # Object::Point              # => Point           # In the current namespace.
+  # Struct::Point              # Raises NameError.  # Not nested in Struct.
   #
-  #     Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
-  #     Foo.name                            # => "Struct::Foo"
-  #     Foo.superclass                      # => Struct
+  # **Memberless Class**
+  # A memberless class is created with no members.
+  # It provides a lightweight way to create objects that have a class identity
+  # and can be distinguished from other objects,
+  # but carry no automatically defined data.
+  # Its uses include:
+  # *   Sentinel objects: Represent special values
+  #      distinct from `nil`, `false`, or ordinary objects.
+  # *   Unique markers: Provide recognizable objects
+  #      for signaling special conditions or states.
+  # *   Type identification: Provide distinct classes
+  #      for grouping or identifying related objects.
+  # For example:
+  #     Sentinel = Struct.new
+  # MISSING = Sentinel.new
   #
-  # Without string argument `class_name`, returns a new anonymous subclass of
-  # `Struct`:
+  # Unlike a plain <code>Object.new</code>, the instance has a dedicated class,
+  # which can be useful when checking its type or defining behavior
+  # specific to the sentinel.
+  # **Creating with a Block**
+  # Method Struct.new may be called with a block.
+  # The block is called with the created class, and returns that class.
+  # The block runs in the context of the created class,
+  # which means that within the block, `self` refers to the created class.
+  #     # Named class.
+  # Struct.new('Point', :x, :y) {|new_class| p new_class; p self } # => Struct::Point
   #
-  #     Struct.new(:foo, :bar).name # => nil
+  # Output:
+  #     Struct::Point
+  # Struct::Point
   #
-  # **Block**
+  #     # Anonymous class.
+  # Point = Struct.new(:x, :y) {|new_class| p new_class; p self } # => Point
   #
-  # With a block given, the created subclass is yielded to the block:
+  # Output:
+  #     #<Class:0x0000027e6b8049e0>
+  # #<Class:0x0000027e6b8049e0>
   #
-  #     Customer = Struct.new('Customer', :name, :address) do |new_class|
-  #       p "The new subclass is #{new_class}"
-  #       def greeting
-  #         "Hello #{name} at #{address}"
-  #       end
-  #     end           # => Struct::Customer
-  #     dave = Customer.new('Dave', '123 Main')
-  #     dave # =>     #<struct Struct::Customer name="Dave", address="123 Main">
-  #     dave.greeting # => "Hello Dave at 123 Main"
+  # The block may define methods for the new class:
+  #     Point = Struct.new(:x, :y) do
   #
-  # Output, from <code>Struct.new</code>:
+  #   def origin?
+  #     self == self.class.origin
+  #   end
   #
-  #     "The new subclass is Struct::Customer"
+  #   def self.origin
+  #     new(0, 0)
+  #   end
   #
-  # **Member Names**
+  #   def distance
+  #     Math.hypot(x, y)
+  #   end
   #
-  # Symbol arguments `member_names` determines the members of the new subclass:
+  #   def radians
+  #     Math.atan2(y, x)
+  #   end
   #
-  #     Struct.new(:foo, :bar).members        # => [:foo, :bar]
-  #     Struct.new('Foo', :foo, :bar).members # => [:foo, :bar]
+  #   def degrees
+  #     radians * 180.0 / Math::PI
+  #   end
   #
-  # The new subclass has instance methods corresponding to `member_names`:
+  # end # => Point
   #
-  #     Foo = Struct.new('Foo', :foo, :bar)
-  #     Foo.instance_methods(false) # => [:foo, :bar, :foo=, :bar=]
-  #     f = Foo.new                 # => #<struct Struct::Foo foo=nil, bar=nil>
-  #     f.foo                       # => nil
-  #     f.foo = 0                   # => 0
-  #     f.bar                       # => nil
-  #     f.bar = 1                   # => 1
-  #     f                           # => #<struct Struct::Foo foo=0, bar=1>
-  #
-  # **Singleton Methods**
-  #
-  # A subclass returned by Struct.new has these singleton methods:
-  #
-  # *   Method <code>::new </code> creates an instance of the subclass:
-  #
-  #         Foo.new          # => #<struct Struct::Foo foo=nil, bar=nil>
-  #         Foo.new(0)       # => #<struct Struct::Foo foo=0, bar=nil>
-  #         Foo.new(0, 1)    # => #<struct Struct::Foo foo=0, bar=1>
-  #         Foo.new(0, 1, 2) # Raises ArgumentError: struct size differs
-  #
-  #         # Initialization with keyword arguments:
-  #         Foo.new(foo: 0)         # => #<struct Struct::Foo foo=0, bar=nil>
-  #         Foo.new(foo: 0, bar: 1) # => #<struct Struct::Foo foo=0, bar=1>
-  #         Foo.new(foo: 0, bar: 1, baz: 2)
-  #         # Raises ArgumentError: unknown keywords: baz
-  #
-  # *   Method <code>:inspect</code> returns a string representation of the
-  #     subclass:
-  #
-  #         Foo.inspect
-  #         # => "Struct::Foo"
-  #
-  # *   Method <code>::members</code> returns an array of the member names:
-  #
-  #         Foo.members # => [:foo, :bar]
-  #
-  # **Keyword Argument**
-  #
-  # By default, the arguments for initializing an instance of the new subclass can
-  # be both positional and keyword arguments.
-  #
-  # Optional keyword argument <code>keyword_init:</code> allows to force only one
-  # type of arguments to be accepted:
-  #
-  #     KeywordsOnly = Struct.new(:foo, :bar, keyword_init: true)
-  #     KeywordsOnly.new(bar: 1, foo: 0)
-  #     # => #<struct KeywordsOnly foo=0, bar=1>
-  #     KeywordsOnly.new(0, 1)
-  #     # Raises ArgumentError: wrong number of arguments
-  #
-  #     PositionalOnly = Struct.new(:foo, :bar, keyword_init: false)
-  #     PositionalOnly.new(0, 1)
-  #     # => #<struct PositionalOnly foo=0, bar=1>
-  #     PositionalOnly.new(bar: 1, foo: 0)
-  #     # => #<struct PositionalOnly foo={foo: 1, bar: 2}, bar=nil>
-  #     # Note that no error is raised, but arguments treated as one hash value
-  #
-  #     # Same as not providing keyword_init:
-  #     Any = Struct.new(:foo, :bar, keyword_init: nil)
-  #     Any.new(foo: 1, bar: 2)
-  #     # => #<struct Any foo=1, bar=2>
-  #     Any.new(1, 2)
-  #     # => #<struct Any foo=1, bar=2>
+  # Point.origin             # => #<struct Point x=0, y=0>
+  # point = Point.new(0, 0)  # => #<struct Point x=0, y=0>
+  # point.origin?            # => true
+  # point.distance           # => 0.0
+  # point = Point.new(3, 4)  # => #<struct Point x=3, y=4>
+  # point.origin?            # => false
+  # point.distance           # => 5.0
+  # point = Point.new(0, -5) # => #<struct Point x=0, y=-5>
+  # point.distance           # => 5.0
+  # point.radians            # => -1.5707963267948966
+  # point.degrees            # => -90.0
   #
   def self.new: (string? classname, *interned fields, ?keyword_init: boolish?) ?{ (singleton(Struct)) [self: singleton(Struct)] -> void } -> untyped
               | (Symbol field1, *interned fields, ?keyword_init: boolish?) ?{ (singleton(Struct)) [self: singleton(Struct)] -> void } -> untyped

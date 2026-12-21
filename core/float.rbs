@@ -184,7 +184,7 @@ class Float < Numeric
   #     f ** -2             # => 0.1014239928597509
   #     f ** 2.1            # => 11.054834900588839
   #     f ** Rational(2, 1) # => 9.8596
-  #     f ** Complex(2, 0)  # => (9.8596+0i)
+  #     f ** Complex(2, 0)  # => (9.8596+0.0i)
   #
   def **: (Complex) -> Complex
         | (Integer) -> Float

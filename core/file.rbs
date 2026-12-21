@@ -1180,6 +1180,8 @@ class File < IO
   #
   # Raises an exception on any error;
   # some entries may have been deleted before the error occurs.
+  # ---
+  # The following features are currently experimental and subject to change.
   # With <code>recursive: true</code>, also removes directories and their
   # contents.
   # Returns the number of given paths, not the number of entries within them.
@@ -1210,6 +1212,7 @@ class File < IO
   # This fallback cannot prevent following a symbolic link substituted for a
   # directory during traversal. Avoid using it on trees that another process
   # can modify concurrently.
+  # ---
   #
   alias self.delete self.unlink
 
@@ -1567,7 +1570,7 @@ class File < IO
   # File.lchown(1000, 1000, 'link') # => 1
   # # Capture new statuses.
   # fstat1 = File.stat('t.tmp')
-  # lstat1 = File.stat('link')
+  # lstat1 = File.lstat('link')
   # # User id and group id for file not changed..
   # fstat1.uid # => 0
   # fstat1.gid # => 0
@@ -2199,6 +2202,8 @@ class File < IO
   #
   # Raises an exception on any error;
   # some entries may have been deleted before the error occurs.
+  # ---
+  # The following features are currently experimental and subject to change.
   # With <code>recursive: true</code>, also removes directories and their
   # contents.
   # Returns the number of given paths, not the number of entries within them.
@@ -2229,6 +2234,7 @@ class File < IO
   # This fallback cannot prevent following a symbolic link substituted for a
   # directory during traversal. Avoid using it on trees that another process
   # can modify concurrently.
+  # ---
   #
   def self.unlink: (*path file_name, ?recursive: bool) -> Integer
 

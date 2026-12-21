@@ -3190,7 +3190,6 @@ class String
   #     s.encoding                # => #<Encoding:UTF-8>
   #     s.force_encoding('ascii') # => "\xC5\x82a\xC5\x82"
   #     s.encoding                # => #<Encoding:US-ASCII>
-  #     s.valid_encoding?         # => true
   #     s.bytes                   # => [197, 130, 97, 197, 130]
   #
   # Makes the change even if the given `encoding` is invalid for `self` (as is the
@@ -3979,7 +3978,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - prepend(*other_strings) -> new_string
+  #   - prepend(*other_strings) -> self
   # -->
   # Prefixes to `self` the concatenation of the given `other_strings`; returns
   # `self`:
@@ -4047,7 +4046,7 @@ class String
   #
   #     'foo'.rindex('f')       # => 0
   #     'foo'.rindex('o')       # => 2
-  #     'foo'.rindex('oo'       # => 1
+  #     'foo'.rindex('oo')      # => 1
   #     'foo'.rindex('ooo')     # => nil
   #     'こんにちは'.rindex('ち') # => 3
   #
