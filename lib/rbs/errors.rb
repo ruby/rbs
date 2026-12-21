@@ -171,10 +171,11 @@ module RBS
     end
 
     def self.check!(type_name, env:, location:)
-      if env.module_name?(type_name)
-        return
-      end
+      # A relative name here means the type name resolution failed.
+      # Don't test it as a top level name, because it may be the name of an unrelated type.
+      return if type_name.absolute? && env.module_name?(env.normalize_module_name(type_name))
 
+      # Report the name as it is written in the signature
       raise new(type_name: type_name, location: location)
     end
   end
@@ -224,7 +225,9 @@ module RBS
         else
           env.module_name?(self_name) || env.interface_name?(self_name)
         end
-      found or raise new(type_name: self_type.name, location: self_type.location)
+      # A relative name here means the type name resolution failed.
+      # Don't test it as a top level name, because it may be the name of an unrelated type.
+      (self_type.name.absolute? && found) or raise new(type_name: self_type.name, location: self_type.location)
     end
   end
 
