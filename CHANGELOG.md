@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 4.4.0.pre.2 (2026-12-21)
+
+### Signature updates
+
+* Update RDoc comments with ruby/ruby master ([#3435](https://github.com/ruby/rbs/pull/3435))
+* Keep the json 2.18 docs in stdlib/json ([#3436](https://github.com/ruby/rbs/pull/3436))
+
 ## 4.4.0.pre.1 (2026-12-20)
 
 ### Signature updates
