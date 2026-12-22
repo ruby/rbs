@@ -109,6 +109,7 @@ module RBS
     # Validates presence of an absolute type name
     #
     # Raises NoTypeFoundError in case of error.
+    # A relative type name is always an error, because it means the type name resolution failed.
     #
     # Normalizes the given type name automatically.
     #

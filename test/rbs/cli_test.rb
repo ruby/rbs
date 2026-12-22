@@ -689,6 +689,49 @@ singleton(::BasicObject)
     end
   end
 
+  def test_validate_unresolved_type_name_with_same_name_at_top_level
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        # `Foo` in `Outer::Test` is `::Outer::Foo`, which has no `Bar`, `_Baz`, and `baz`
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+          module Outer
+            class Foo
+            end
+
+            class Test
+              def a: () -> Foo::Bar
+              def b: () -> singleton(Foo::Bar)
+              def c: () -> Foo::_Baz
+              def d: () -> Foo::baz
+            end
+          end
+        RBS
+
+        # `::Foo` has them, but it is not the `Foo` that `Outer::Test` refers to
+        (Pathname(dir) + 'b.rbs').write(<<~RBS)
+          class Foo
+            class Bar
+            end
+
+            interface _Baz
+            end
+
+            type baz = Integer
+          end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "--log-level=warn", "validate"])
+        end
+
+        assert_include stdout.string, "a.rbs:6:17...6:25: Could not find Foo::Bar (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:7:17...7:36: Could not find Foo::Bar (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:8:17...8:26: Could not find Foo::_Baz (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:9:17...9:25: Could not find Foo::baz (RBS::NoTypeFoundError)"
+      end
+    end
+  end
+
   def test_validate_multiple_with_fail_fast
     with_cli do |cli|
       Dir.mktmpdir do |dir|
