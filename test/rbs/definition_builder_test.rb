@@ -1672,6 +1672,41 @@ end
     end
   end
 
+  def test_build_with_unresolved_super_class_with_same_name_at_top_level
+    SignatureManager.new do |manager|
+      manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
+# `Foo` in `Outer` is `::Outer::Foo`, which has no `Bar`
+module Outer
+  class Foo
+  end
+
+  class A < Foo::Bar
+  end
+end
+
+# `::Foo` has it, but it is not the `Foo` that `Outer::A` refers to
+class Foo
+  class Bar
+  end
+end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        error = assert_raises RBS::NoSuperclassFoundError do
+          builder.build_instance(type_name("::Outer::A"))
+        end
+        assert_equal type_name("Foo::Bar"), error.type_name
+
+        error = assert_raises RBS::NoSuperclassFoundError do
+          builder.build_singleton(type_name("::Outer::A"))
+        end
+        assert_equal type_name("Foo::Bar"), error.type_name
+      end
+    end
+  end
+
   def test_build_instance_with_unknown_mixin
     SignatureManager.new do |manager|
       manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
