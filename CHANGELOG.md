@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 4.4.0.pre.3 (2026-12-22)
+
+### Library changes
+
+* Validate the bounds of method type parameters ([#3441](https://github.com/ruby/rbs/pull/3441))
+* Report unresolved super class and module self type names ([#3440](https://github.com/ruby/rbs/pull/3440))
+* Report unresolved type names even if the same name exists at the top level ([#3439](https://github.com/ruby/rbs/pull/3439))
+
 ## 4.4.0.pre.2 (2026-12-21)
 
 ### Signature updates
