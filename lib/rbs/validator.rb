@@ -113,6 +113,16 @@ module RBS
             method_name: method_def.name,
             location: loc
           )
+
+          method_type.type_params.each do |param|
+            if ub = param.upper_bound_type
+              validate_type(ub, context: nil)
+            end
+
+            if lb = param.lower_bound_type
+              validate_type(lb, context: nil)
+            end
+          end
         end
       end
     end

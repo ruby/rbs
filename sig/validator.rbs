@@ -27,7 +27,10 @@ module RBS
     #
     def validate_type_alias: (entry: Environment::TypeAliasEntry) ?{ (Types::t rhs_type) -> void } -> void
 
-    # Validates the type parameters in generic methods.
+    # Validates the type parameters in generic methods:
+    #
+    # - There is no circular dependencies between the generics type parameter bounds
+    # - The type names in the bounds are present, and the type applications have correct arity
     #
     def validate_method_definition: (AST::Members::MethodDefinition | AST::Ruby::Members::DefMember, type_name: TypeName) -> void
 
