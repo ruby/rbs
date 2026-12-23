@@ -171,7 +171,7 @@ class RactorInstanceTest < Test::Unit::TestCase
     ractor = Ractor.new { sleep(0.1) }
 
     assert_send_type(
-      "(::Ractor::Port[untyped]) -> untyped",
+      "(::Ractor::Port[untyped]) -> bool",
       ractor, :monitor, Ractor::Port.new
     )
   end
