@@ -106,6 +106,15 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_syntax_tree
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> untyped',
+                        ParamMeths.instance_method(:leading_optional), :syntax_tree
+      assert_send_type  '() -> nil',
+                        UMETH, :syntax_tree
+    end
+  end
+
   def test_super_method
     assert_send_type  '() -> UnboundMethod?',
                       UMETH, :super_method

@@ -263,6 +263,8 @@ class Method
   #
   def arity: () -> Integer
 
+  def box: () -> Ruby::Box?
+
   # <!--
   #   rdoc-file=proc.c
   #   - method.clone -> new_method
@@ -425,6 +427,8 @@ class Method
   # nil if there is no method on superclass.
   #
   def super_method: () -> Method?
+
+  def syntax_tree: () -> untyped
 
   # <!--
   #   rdoc-file=proc.c

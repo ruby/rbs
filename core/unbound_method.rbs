@@ -339,6 +339,8 @@ class UnboundMethod
   #
   def super_method: () -> UnboundMethod?
 
+  def syntax_tree: () -> untyped
+
   # <!--
   #   rdoc-file=proc.c
   #   - meth.original_name    -> symbol

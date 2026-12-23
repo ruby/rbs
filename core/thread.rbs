@@ -641,12 +641,6 @@ class Thread < Object
   #
   def run: () -> self
 
-  # Returns the safe level.
-  #
-  # This method is obsolete because $SAFE is a process global state. Simply
-  # check $SAFE.
-  def safe_level: () -> Integer
-
   # <!--
   #   rdoc-file=vm_trace.c
   #   - thr.set_trace_func(proc)    -> proc
@@ -1455,6 +1449,8 @@ class Thread::Backtrace::Location
   # true.
   #
   def source_range: () -> Ruby::SourceRange
+
+  def syntax_tree: () -> untyped
 end
 
 # <!-- rdoc-file=thread_sync.rb -->

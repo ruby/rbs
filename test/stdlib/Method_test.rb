@@ -173,6 +173,20 @@ class MethodInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_syntax_tree
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> untyped',
+                        METHOD, :syntax_tree
+      assert_send_type  '() -> nil',
+                        method(:__id__), :syntax_tree
+    end
+  end
+
+  def test_box
+    assert_send_type  '() -> Ruby::Box?',
+                      METHOD, :box
+  end
+
   def test_super_method
     has_super = Object.new
     def has_super.display = nil

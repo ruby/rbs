@@ -166,4 +166,24 @@ module Ruby
     #
     def start_line: () -> Integer
   end
+
+  class Box < Module
+    def self.current: () -> Box?
+
+    def self.enabled?: () -> bool
+
+    def initialize: () -> void
+
+    def eval: (string code) -> untyped
+
+    def inspect: () -> String
+
+    def load: (path feature, ?Module | boolish wrap) -> true
+
+    def load_path: () -> Array[String]
+
+    def require: (path feature) -> bool
+
+    def require_relative: (path feature) -> bool
+  end
 end
