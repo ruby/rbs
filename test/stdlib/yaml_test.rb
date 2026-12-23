@@ -9,6 +9,10 @@ class YAMLSingletonTest < Test::Unit::TestCase
   library "yaml"
   testing "singleton(::YAML)"
 
+  def test_LOADER_VERSION
+    assert_const_type "String", "Psych::LOADER_VERSION"
+  end
+
   def test_load
     assert_send_type(
       "(::String) -> untyped",

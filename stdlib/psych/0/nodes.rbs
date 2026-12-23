@@ -126,7 +126,7 @@ module Psych
       #
       # See also Psych::Visitors::ToRuby
       #
-      def to_ruby: (?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool) -> untyped
+      def to_ruby: (?symbolize_names: bool, ?freeze: bool, ?strict_integer: bool, ?parse_symbols: bool) -> untyped
 
       alias transform to_ruby
 
