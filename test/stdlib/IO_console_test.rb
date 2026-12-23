@@ -90,6 +90,70 @@ class IOConsoleTest < Test::Unit::TestCase
     }
   end
 
+  def test_io_echo_set
+    helper { |m, s|
+      assert_send_type "(bool) -> IO",
+                       s, :echo=, true
+      assert_send_type "(nil) -> IO",
+                       s, :echo=, nil
+    }
+  end
+
+  def test_io_getch
+    helper { |m, s|
+      assert_send_type "(min: Integer, time: Float) -> nil",
+                       s, :getch, min: 0, time: 0.1
+      m.print "a"
+      assert_send_type "(min: Integer, time: Rational, intr: bool) -> String",
+                       s, :getch, min: 1, time: 1r, intr: true
+      m.print "a"
+      assert_send_type "(min: nil, time: nil, intr: nil) -> String",
+                       s, :getch, min: nil, time: nil, intr: nil
+    }
+  end
+
+  def test_io_getpass
+    helper { |m, s|
+      m.print "secret\n"
+      assert_send_type "() -> String",
+                       s, :getpass
+      m.print "secret\n"
+      assert_send_type "(String) -> String",
+                       s, :getpass, "Password: "
+    }
+
+    helper { |m, s|
+      m.print "\x04" # EOF
+      assert_send_type "() -> nil",
+                       s, :getpass
+    }
+  end
+
+  def test_io_winsize_set
+    helper { |m, s|
+      assert_send_type "([Integer, Integer]) -> IO",
+                       s, :winsize=, [24, 80]
+      assert_send_type "([Integer, Integer, Integer, Integer]) -> IO",
+                       s, :winsize=, [24, 80, 0, 0]
+      assert_send_type "([Integer, Integer, nil, nil]) -> IO",
+                       s, :winsize=, [24, 80, nil, nil]
+    }
+  end
+
+  def test_io_cursor_set
+    helper { |m, s|
+      assert_send_type "([Integer, Integer]) -> IO",
+                       s, :cursor=, [1, 2]
+    }
+  end
+
+  def test_io_raw_bang
+    helper { |m, s|
+      assert_send_type "(min: Integer, time: Float, intr: bool) -> IO",
+                       s, :raw!, min: 0, time: 0.5, intr: false
+    }
+  end
+
   def test_io_noecho
     helper { |m, s|
       assert_send_type "() { (IO) -> void } -> void",
