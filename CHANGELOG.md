@@ -1,26 +1,18 @@
 # CHANGELOG
 
-## 4.4.0.pre.3 (2026-12-22)
+## 4.4.0 (2026-12-23)
 
-### Library changes
+RBS 4.4 updates the core and standard library signatures for Ruby 4.1: new methods and arguments, removed and deprecated methods, `Thread::Monitor` in core, `IO::Buffer`, openssl 4.1.0, and the default gems. Many methods also accept implicit conversions now. json and tsort become alumni stdlibs, and their types are installed from gem_rbs_collection.
 
-* Validate the bounds of method type parameters ([#3441](https://github.com/ruby/rbs/pull/3441))
-* Report unresolved super class and module self type names ([#3440](https://github.com/ruby/rbs/pull/3440))
-* Report unresolved type names even if the same name exists at the top level ([#3439](https://github.com/ruby/rbs/pull/3439))
-
-## 4.4.0.pre.2 (2026-12-21)
-
-### Signature updates
-
-* Update RDoc comments with ruby/ruby master ([#3435](https://github.com/ruby/rbs/pull/3435))
-* Keep the json 2.18 docs in stdlib/json ([#3436](https://github.com/ruby/rbs/pull/3436))
-
-## 4.4.0.pre.1 (2026-12-20)
+`rbs validate` reports unresolved type names in more places, so it may report new errors on RBS files that passed with 4.3.
 
 ### Signature updates
 
 **Updated classes/modules/methods:** `AbstractMethodError`, `Array`, `Class`, `Delegator`, `Dir`, `Encoding::Converter`, `Enumerator`, `Enumerator::Lazy`, `File`, `GC`, `GC::Profiler`, `Hash`, `IO`, `IO::Buffer`, `IO::Buffer::Slice`, `IO::Buffer::Storage`, `IO::Console`, `IO::Console::Mode`, `IO::ConsoleMode`, `IPAddr`, `Integer`, `Kernel`, `MatchData`, `Method`, `Module`, `Monitor`, `MonitorMixin::ConditionVariable`, `Net::HTTP`, `Net::HTTP::Query`, `Net::HTTPClientException`, `Net::HTTPResponse`, `Net::HTTPServerException`, `ObjectSpace`, `OpenSSL::ASN1`, `OpenSSL::ASN1::ObjectId`, `OpenSSL::BN`, `OpenSSL::Buffering`, `OpenSSL::Buffering::Buffer`, `OpenSSL::Cipher`, `OpenSSL::Config`, `OpenSSL::Digest`, `OpenSSL::Engine`, `OpenSSL::HMAC`, `OpenSSL::HPKE`, `OpenSSL::HPKE::Context`, `OpenSSL::HPKE::Context::Receiver`, `OpenSSL::HPKE::Context::Sender`, `OpenSSL::HPKE::HPKEError`, `OpenSSL::HPKE::Suite`, `OpenSSL::KDF`, `OpenSSL::Netscape::SPKI`, `OpenSSL::OCSP::BasicResponse`, `OpenSSL::OCSP::CertificateId`, `OpenSSL::OCSP::Request`, `OpenSSL::OCSP::Response`, `OpenSSL::OCSP::SingleResponse`, `OpenSSL::PKCS12`, `OpenSSL::PKCS7`, `OpenSSL::PKey`, `OpenSSL::PKey::EC::Group`, `OpenSSL::PKey::PKey`, `OpenSSL::PKey::RSA`, `OpenSSL::Provider`, `OpenSSL::Random`, `OpenSSL::SSL::DTLSSocket`, `OpenSSL::SSL::SSLContext`, `OpenSSL::SSL::SSLSocket`, `OpenSSL::SSL::Session`, `OpenSSL::SSL::SocketForwarder`, `OpenSSL::Timestamp::Request`, `OpenSSL::X509::Attribute`, `OpenSSL::X509::CRL`, `OpenSSL::X509::Certificate`, `OpenSSL::X509::Extension`, `OpenSSL::X509::ExtensionFactory`, `OpenSSL::X509::Name`, `OpenSSL::X509::Request`, `OpenSSL::X509::Store`, `OpenSSL::X509::StoreContext`, `PrettyPrint::SingleLine`, `Proc`, `Process`, `Psych::DisallowedInstanceVariables`, `RBS::Unnamed::ENVClass`, `Ractor`, `Ractor::Port`, `Random`, `Range`, `Ruby::SourceRange`, `RubyVM::InstructionSequence`, `RubyVM::YJIT`, `Socket`, `Socket::AncillaryData`, `Socket::Option`, `String`, `StringScanner`, `TCPSocket`, `Thread`, `Thread::Backtrace::Location`, `Thread::Monitor`, `Thread::Monitor::ConditionVariable`, `Time`, `UnboundMethod`, `Zlib`, `Zlib::Deflate`, `Zlib::GzipReader`, `Zlib::GzipWriter`, `Zlib::Inflate`
 
+* Update RDoc comments with ruby/ruby master ([#3445](https://github.com/ruby/rbs/pull/3445))
+* Update RDoc comments with ruby/ruby master ([#3435](https://github.com/ruby/rbs/pull/3435))
+* Keep the json 2.18 docs in stdlib/json ([#3436](https://github.com/ruby/rbs/pull/3436))
 * Mark IO.read as possibly returning nil only when a length is given ([#3431](https://github.com/ruby/rbs/pull/3431))
 * Update net-http and delegate signatures for Ruby 4.1 ([#3433](https://github.com/ruby/rbs/pull/3433))
 * Update OpenSSL signatures for openssl 4.1.0 ([#3426](https://github.com/ruby/rbs/pull/3426))
@@ -44,6 +36,9 @@
 
 ### Library changes
 
+* Validate the bounds of method type parameters ([#3441](https://github.com/ruby/rbs/pull/3441))
+* Report unresolved super class and module self type names ([#3440](https://github.com/ruby/rbs/pull/3440))
+* Report unresolved type names even if the same name exists at the top level ([#3439](https://github.com/ruby/rbs/pull/3439))
 * Don't report an included module's instance variable as duplicated ([#3273](https://github.com/ruby/rbs/pull/3273))
 * Fix the signature of RBS::Diff for Definition::MethodTable ([#3403](https://github.com/ruby/rbs/pull/3403))
 
