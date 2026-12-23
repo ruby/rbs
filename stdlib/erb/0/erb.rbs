@@ -633,6 +633,8 @@ class ERB
   #
   def initialize: (String, ?eoutvar: String, ?trim_mode: Integer | String | NilClass) -> void
 
+  def make_compiler: (Integer | String | nil trim_mode) -> ERB::Compiler
+
   # <!-- rdoc-file=lib/erb.rb -->
   # Returns the Ruby code that, when executed, generates the result;
   # the code is executed by method #result,
@@ -708,6 +710,8 @@ class ERB
   # see [Error Reporting](rdoc-ref:ERB@Error+Reporting).
   #
   def location=: (Array[String | Integer]) -> untyped
+
+  def set_eoutvar: (ERB::Compiler compiler, ?String eoutvar) -> void
 
   # <!--
   #   rdoc-file=lib/erb.rb
@@ -827,6 +831,8 @@ class ERB
   # A utility module for conversion routines, often handy in HTML generation.
   #
   module Util
+    include ERB::Escape
+
     # <!--
     #   rdoc-file=lib/erb.rb
     #   - html_escape(s)
@@ -945,5 +951,23 @@ class ERB
     # -->
     #
     def self?.html_escape: (_ToS s) -> String
+  end
+
+  class Compiler
+    def initialize: (Integer | String | nil trim_mode) -> void
+
+    attr_reader percent: bool
+
+    attr_reader trim_mode: String?
+
+    attr_accessor put_cmd: String
+
+    attr_accessor insert_cmd: String
+
+    attr_accessor pre_cmd: Array[String]
+
+    attr_accessor post_cmd: Array[String]
+
+    def compile: (String s) -> [ String, Encoding, String? ]
   end
 end
