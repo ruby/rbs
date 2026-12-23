@@ -335,7 +335,8 @@ class StringIOTypeTest < Test::Unit::TestCase
                      StringIO.new("abc"), :seek, 1, IO::SEEK_CUR
     assert_send_type "(::Integer, nil) -> ::Integer",
                      StringIO.new("abc"), :seek, 1, nil
-    if_ruby("4.1"..) do
+    # Symbol whence needs stringio 3.2.1, which is newer than the one in Ruby 4.1.0-preview2
+    if Gem::Version.new(StringIO::VERSION) >= Gem::Version.new("3.2.1")
       assert_send_type "(::Integer, :SET) -> ::Integer",
                        StringIO.new("abc"), :seek, 1, :SET
       assert_send_type "(::Integer, :CUR) -> ::Integer",
