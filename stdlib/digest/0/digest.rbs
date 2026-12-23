@@ -727,6 +727,15 @@ end
 class Digest::SHA512 < Digest::Base
 end
 
+class Digest::BLAKE3 < Digest::Base
+  VERSION: String
+
+  LIBRARY_VERSION: String
+end
+
+class Digest::CRC32 < Digest::Base
+end
+
 %a{annotate:rdoc:skip}
 class Object
   # <!--
@@ -747,5 +756,5 @@ class Object
   #     Digest(:Foo)
   #     # => LoadError: library not found for class Digest::Foo -- digest/foo
   #
-  def Digest: (interned name) -> singleton(::Digest::Base)
+  private def Digest: (interned name) -> singleton(::Digest::Base)
 end
