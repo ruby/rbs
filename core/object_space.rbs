@@ -189,7 +189,7 @@ module ObjectSpace
   # -->
   # Alias of GC.start
   #
-  def self.garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool) -> void
+  def self.garbage_collect: (?full_mark: boolish, ?immediate_mark: boolish, ?immediate_sweep: boolish, ?global: boolish) -> void
 
   # <!--
   #   rdoc-file=gc.c
@@ -210,5 +210,5 @@ module ObjectSpace
   # -->
   # Alias of GC.start
   #
-  def garbage_collect: (?full_mark: bool, ?immediate_mark: bool, ?immediate_sweep: bool) -> void
+  def garbage_collect: (?full_mark: boolish, ?immediate_mark: boolish, ?immediate_sweep: boolish, ?global: boolish) -> void
 end
