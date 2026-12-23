@@ -78,12 +78,54 @@ class RubyVM::AbstractSyntaxTree::NodeTest < Test::Unit::TestCase
     assert_send_type "() -> ::Array[untyped]",
                      RubyVM::AbstractSyntaxTree.parse("1 + 2"), :children
   end
+
+  def test_node_id
+    assert_send_type "() -> ::Integer",
+                     RubyVM::AbstractSyntaxTree.parse("1 + 2"), :node_id
+  end
+
+  def test_script_lines
+    assert_send_type "() -> nil",
+                     RubyVM::AbstractSyntaxTree.parse("1 + 2"), :script_lines
+    assert_send_type "() -> ::Array[::String]",
+                     RubyVM::AbstractSyntaxTree.parse("1 + 2", keep_script_lines: true), :script_lines
+  end
+
+  def test_source
+    assert_send_type "() -> nil",
+                     RubyVM::AbstractSyntaxTree.parse("1 + 2"), :source
+    assert_send_type "() -> ::String",
+                     RubyVM::AbstractSyntaxTree.parse("1 + 2", keep_script_lines: true), :source
+  end
 end
 
 class RubyVM::YJITSingletonTest < Test::Unit::TestCase
   include TestHelper
 
   testing "singleton(::RubyVM::YJIT)"
+
+  def test_log
+    omit "YJIT is not available" unless defined?(RubyVM::YJIT)
+
+    assert_send_type "() -> ::Array[[::Time, ::String]]?",
+                     RubyVM::YJIT, :log
+  end
+
+  def test_log_enabled?
+    omit "YJIT is not available" unless defined?(RubyVM::YJIT)
+
+    assert_send_type "() -> bool",
+                     RubyVM::YJIT, :log_enabled?
+  end
+
+  def test_runtime_stats
+    omit "YJIT is not available" unless defined?(RubyVM::YJIT)
+
+    assert_send_type "() -> ::Hash[::Symbol, untyped]?",
+                     RubyVM::YJIT, :runtime_stats
+    assert_send_type "(::Symbol) -> untyped",
+                     RubyVM::YJIT, :runtime_stats, :ratio_in_yjit
+  end
 
   def test_max_compile_time_ns
     omit "YJIT is not available" unless defined?(RubyVM::YJIT)
@@ -115,6 +157,87 @@ class RubyVM::YJITSingletonTest < Test::Unit::TestCase
     if_ruby("4.1"..) do
       assert_send_type "() -> ::Integer",
                        RubyVM::YJIT, :total_compile_time_ns
+    end
+  end
+end
+
+class RubyVMSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::RubyVM)"
+
+  def test_keep_script_lines
+    assert_send_type "() -> bool",
+                     RubyVM, :keep_script_lines
+  end
+
+  def test_keep_script_lines=
+    original = RubyVM.keep_script_lines
+
+    assert_send_type "(bool) -> bool",
+                     RubyVM, :keep_script_lines=, original
+  ensure
+    RubyVM.keep_script_lines = original
+  end
+
+  def test_stat
+    assert_send_type "() -> ::Hash[::Symbol, ::Integer]",
+                     RubyVM, :stat
+    assert_send_type "(::Hash[::Symbol, ::Integer]) -> ::Hash[::Symbol, ::Integer]",
+                     RubyVM, :stat, {}
+    assert_send_type "(::Symbol) -> ::Integer",
+                     RubyVM, :stat, :constant_cache_misses
+  end
+end
+
+class RubyVM::ZJITSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::RubyVM::ZJIT)"
+
+  def test_enabled?
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    assert_send_type "() -> bool",
+                     RubyVM::ZJIT, :enabled?
+  end
+
+  def test_stats_enabled?
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    assert_send_type "() -> bool",
+                     RubyVM::ZJIT, :stats_enabled?
+  end
+
+  def test_stats
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    assert_send_type "() -> ::Hash[::Symbol, untyped]?",
+                     RubyVM::ZJIT, :stats
+  end
+
+  def test_stats_string
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    assert_send_type "() -> ::String?",
+                     RubyVM::ZJIT, :stats_string
+  end
+
+  def test_total_compile_time_ns
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Integer",
+                       RubyVM::ZJIT, :total_compile_time_ns
+    end
+  end
+
+  def test_max_compile_time_ns
+    omit "ZJIT is not available" unless defined?(RubyVM::ZJIT)
+
+    if_ruby("4.1"..) do
+      assert_send_type "() -> ::Integer",
+                       RubyVM::ZJIT, :max_compile_time_ns
     end
   end
 end

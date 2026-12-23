@@ -8,6 +8,13 @@
 # implementations.
 #
 class RubyVM < Object
+  def self.keep_script_lines: () -> bool
+
+  def self.keep_script_lines=: [T] (T flag) -> T
+
+  def self.stat: () -> Hash[Symbol, Integer]
+               | [T < Hash[Symbol, Integer]] (T hash) -> T
+               | (Symbol key) -> Integer
 end
 
 # <!-- rdoc-file=vm.c -->
@@ -263,6 +270,8 @@ class RubyVM::InstructionSequence < Object
   #
   def source_hash: () -> Integer?
 
+  def syntax_tree: () -> untyped
+
   # <!--
   #   rdoc-file=iseq.c
   #   - iseq.to_a -> ary
@@ -378,7 +387,7 @@ class RubyVM::InstructionSequence < Object
   # binary data to another machine. You can not use the binary data which is
   # created by another version/another architecture of Ruby.
   #
-  def to_binary: () -> String
+  def to_binary: (?String? extra_data) -> String
 
   # <!--
   #   rdoc-file=iseq.c
@@ -432,6 +441,32 @@ class RubyVM::InstructionSequence < Object
   #     > #=> #<RubyVM::InstructionSequence:0x007fb73d7caf78>
   #
   def self.of: (Proc | Method | UnboundMethod body) -> RubyVM::InstructionSequence?
+
+  type compile_option = bool | Hash[Symbol, untyped] | nil
+
+  def self.compile: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+
+  def self.compile_file: (String file, ?compile_option options) -> RubyVM::InstructionSequence
+
+  def self.compile_file_prism: (String file, ?compile_option options) -> RubyVM::InstructionSequence
+
+  def self.compile_option: () -> Hash[Symbol, untyped]
+
+  def self.compile_option=: [T < compile_option] (T options) -> T
+
+  def self.compile_parsey: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+
+  def self.compile_prism: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+
+  def self.disasm: (Proc | Method | UnboundMethod body) -> String?
+
+  alias self.disassemble self.disasm
+
+  def self.load_from_binary: (String binary, ?String file, ?String path) -> RubyVM::InstructionSequence
+
+  def self.load_from_binary_extra_data: (String binary) -> String
+
+  def self.new: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
 end
 
 # <!-- rdoc-file=ast.rb -->
@@ -652,6 +687,12 @@ module RubyVM::AbstractSyntaxTree
     # The returned array may contain other nodes or `nil`.
     #
     def children: () -> Array[untyped]
+
+    def node_id: () -> Integer
+
+    def script_lines: () -> Array[String]?
+
+    def source: () -> String?
   end
 
   # <!-- rdoc-file=ast.rb -->
@@ -764,7 +805,7 @@ module RubyVM::YJIT
   #     *   `true`: Enable the log. Print log at exit.
   #     *   <code>:quiet</code>: Enable the log. Do not print log at exit.
   #
-  def self.enable: (?stats: false | true | :quiet) -> void
+  def self.enable: (?stats: bool | :quiet, ?log: bool | :quiet, ?mem_size: Integer?, ?call_threshold: Integer?) -> void
 
   # <!--
   #   rdoc-file=yjit.rb
@@ -774,21 +815,9 @@ module RubyVM::YJIT
   #
   def self.enabled?: () -> bool
 
-  # <!--
-  #   rdoc-file=yjit.rb
-  #   - format_number(pad, number)
-  # -->
-  # Format large numbers with comma separators for readability
-  #
-  def self.format_number: (untyped pad, untyped number) -> untyped
+  def self.log: () -> Array[[Time, String]]?
 
-  # <!--
-  #   rdoc-file=yjit.rb
-  #   - format_number_pct(pad, number, total)
-  # -->
-  # Format a number along with a percentage over a total value
-  #
-  def self.format_number_pct: (untyped pad, untyped number, untyped total) -> untyped
+  def self.log_enabled?: () -> bool
 
   # <!--
   #   rdoc-file=yjit.rb
@@ -831,7 +860,8 @@ module RubyVM::YJIT
   # If a symbol argument is provided, return only the value for the named stat.
   # If any other type is provided, raises TypeError.
   #
-  def self.runtime_stats: (?context: bool) -> Hash[untyped, untyped]?
+  def self.runtime_stats: (?nil key) -> Hash[Symbol, untyped]?
+                        | (Symbol key) -> untyped
 
   # <!--
   #   rdoc-file=yjit.rb
@@ -860,5 +890,23 @@ module RubyVM::YJIT
   def self.total_compile_time_ns: () -> Integer
 end
 
-module RubyVM::RJIT
+module RubyVM::ZJIT
+  def self.enable: () -> bool
+
+  def self.enabled?: () -> bool
+
+  def self.max_compile_time_ns: () -> Integer
+
+  def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
+
+  def self.reset_stats!: () -> void
+
+  def self.stats: (?nil key) -> Hash[Symbol, untyped]?
+                | (Symbol key) -> untyped
+
+  def self.stats_enabled?: () -> bool
+
+  def self.stats_string: () -> String?
+
+  def self.total_compile_time_ns: () -> Integer
 end
