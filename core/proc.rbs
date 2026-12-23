@@ -894,7 +894,7 @@ class Proc
   # increases memory use roughly in proportion to the size of the block, once the
   # Proc runs.
   #
-  def refined: (*Module modules) -> Proc
+  def refined: (*Module modules) -> self
 
   # <!--
   #   rdoc-file=proc.c
