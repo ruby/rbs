@@ -303,7 +303,7 @@ module URI
     # -->
     # Replaces self by other URI object.
     #
-    def replace!: (URI::Generic oth) -> URI::Generic
+    private def replace!: (URI::Generic oth) -> URI::Generic
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -319,7 +319,7 @@ module URI
     # -->
     # Checks the scheme `v` component against the `parser` Regexp for :SCHEME.
     #
-    def check_scheme: (String? v) -> true
+    private def check_scheme: (String? v) -> true
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -368,7 +368,7 @@ module URI
     #
     # See also URI::Generic.check_user, URI::Generic.check_password.
     #
-    def check_userinfo: (String user, ?String? password) -> true
+    private def check_userinfo: (String user, ?String? password) -> true
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -380,7 +380,7 @@ module URI
     # Can not have a registry or opaque component defined, with a user component
     # defined.
     #
-    def check_user: (String v) -> (String | true)
+    private def check_user: (String v) -> (String | true)
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -392,7 +392,7 @@ module URI
     # Can not have a registry or opaque component defined, with a user component
     # defined.
     #
-    def check_password: (String? v, ?String user) -> (String? | true)
+    private def check_password: (String? v, ?String user) -> (String? | true)
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -492,7 +492,7 @@ module URI
     # Returns the userinfo `ui` as <code>[user, password]</code> if properly
     # formatted as 'user:password'.
     #
-    def split_userinfo: (String? ui) -> Array[String | nil]
+    private def split_userinfo: (String? ui) -> Array[String | nil]
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -500,7 +500,7 @@ module URI
     # -->
     # Escapes 'user:password' `v` based on RFC 1738 section 3.1.
     #
-    def escape_userpass: (String v) -> String
+    private def escape_userpass: (String v) -> String
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -570,7 +570,7 @@ module URI
     # Can not have a registry or opaque component defined, with a host component
     # defined.
     #
-    def check_host: (String? v) -> true?
+    private def check_host: (String? v) -> true?
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -651,7 +651,7 @@ module URI
     # Can not have a registry or opaque component defined, with a port component
     # defined.
     #
-    def check_port: ((String | Integer)? v) -> true?
+    private def check_port: ((String | Integer)? v) -> true?
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -689,7 +689,7 @@ module URI
     #
     def port=: ((String | Integer)? v) -> (String | Integer)?
 
-    def check_registry: (String v) -> nil
+    private def check_registry: (String v) -> nil
 
     def set_registry: (String v) -> nil
 
@@ -709,7 +709,7 @@ module URI
     #
     # Can not have a opaque component defined, with a path component defined.
     #
-    def check_path: (String? v) -> true
+    private def check_path: (String? v) -> true
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -781,7 +781,7 @@ module URI
     # Can not have a host, port, user, or path component defined, with an opaque
     # component defined.
     #
-    def check_opaque: (String? v) -> true?
+    private def check_opaque: (String? v) -> true?
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -886,7 +886,7 @@ module URI
     # -->
     # Returns an Array of the path split on '/'.
     #
-    def split_path: (String path) -> Array[String]
+    private def split_path: (String path) -> Array[String]
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -895,7 +895,7 @@ module URI
     # Merges a base path `base`, with relative path `rel`, returns a modified base
     # path.
     #
-    def merge_path: (String base, String rel) -> String
+    private def merge_path: (String base, String rel) -> String
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -948,10 +948,10 @@ module URI
     alias + merge
 
     # :stopdoc:
-    def route_from_path: (String src, String dst) -> String
+    private def route_from_path: (String src, String dst) -> String
 
     # :stopdoc:
-    def route_from0: (String oth) -> Array[URI::Generic]
+    private def route_from0: (String oth) -> Array[URI::Generic]
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
