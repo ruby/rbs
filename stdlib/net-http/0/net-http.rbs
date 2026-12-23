@@ -725,8 +725,6 @@ module Net
     # :stopdoc:
     VERSION: String
 
-    Revision: untyped
-
     HTTPVersion: String
 
     HAVE_ZLIB: bool
@@ -870,6 +868,8 @@ module Net
     #     }
     #
     def self.post_form: (URI::Generic url, Hash[String, untyped] params) -> Net::HTTPResponse
+
+    def self.put: (URI::Generic url, String data, ?headers header) -> Net::HTTPResponse
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -1028,7 +1028,9 @@ module Net
     # For proxy-defining arguments `p_addr` through `p_no_proxy`, see [Proxy
     # Server](rdoc-ref:Net::HTTP@Proxy+Server).
     #
-    def self.new: (String address, ?Integer? port, ?String | :ENV | nil p_addr, ?Integer? p_port, ?String? p_user, ?String? p_pass, ?untyped? p_no_proxy) -> Net::HTTP
+    def self.new: (String address, ?Integer? port, ?String | :ENV | nil p_addr, ?Integer? p_port, ?String? p_user, ?String? p_pass, ?untyped? p_no_proxy, ?boolish p_use_ssl) -> Net::HTTP
+
+    attr_accessor self.default_configuration: Hash[Symbol, untyped]?
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -1118,6 +1120,10 @@ module Net
     #
     attr_accessor local_port: Integer
 
+    attr_reader response_body_encoding: Encoding | bool | nil
+
+    def response_body_encoding=: (Encoding | String | bool | nil value) -> (Encoding | bool | nil)
+
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets whether to determine the proxy from environment variable
     # '<code>ENV['http_proxy']</code>'; see [Proxy Using
@@ -1144,6 +1150,8 @@ module Net
     # Sets the proxy password; see [Proxy Server](rdoc-ref:Net::HTTP@Proxy+Server).
     #
     attr_accessor proxy_pass: String?
+
+    attr_writer proxy_use_ssl: boolish
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -1283,6 +1291,8 @@ module Net
     # connection will have been closed and a new connection is opened.
     #
     attr_accessor keep_alive_timeout: Float | Integer
+
+    attr_accessor ignore_eof: boolish
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -1498,7 +1508,7 @@ module Net
     # Net::HTTP.new.  See Net::HTTP.new for details of the arguments.
     #
     %a{deprecated: Pass proxy parameters to Net::HTTP.new instead}
-    def self.Proxy: (?interned p_addr, ?Integer? p_port, ?String? p_user, ?String? p_pass) -> untyped
+    def self.Proxy: (?interned p_addr, ?Integer? p_port, ?String? p_user, ?String? p_pass, ?boolish p_use_ssl) -> untyped
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -1531,6 +1541,8 @@ module Net
     # Net::HTTP@Proxy+Server.
     #
     attr_reader self.proxy_pass: String?
+
+    attr_reader self.proxy_use_ssl: untyped
 
     # <!--
     #   rdoc-file=lib/net/http.rb
@@ -2471,6 +2483,10 @@ module Net
   # *   #each_value: Passes each string field value to the block.
   #
   module HTTPHeader : BasicObject
+    MAX_KEY_LENGTH: Integer
+
+    MAX_FIELD_LENGTH: Integer
+
     # <!--
     #   rdoc-file=lib/net/http/header.rb
     #   - initialize_http_header(initheader)
@@ -2553,7 +2569,7 @@ module Net
     #   - append_field_value(ary, val)
     # -->
     #
-    def append_field_value: (untyped ary, untyped val) -> void
+    def append_field_value: (untyped ary, untyped val, untyped key) -> void
 
     public
 
@@ -4056,6 +4072,12 @@ module Net
     #
     attr_accessor decode_content: bool
 
+    attr_reader body_encoding: Encoding | bool | nil
+
+    def body_encoding=: (Encoding | String | bool | nil value) -> (Encoding | bool | nil)
+
+    attr_accessor ignore_eof: boolish
+
     # <!--
     #   rdoc-file=lib/net/http/response.rb
     #   - inspect()
@@ -4614,6 +4636,8 @@ module Net
     HAS_BODY: bool
   end
 
+  class HTTPMovedTemporarily = HTTPFound
+
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `See Other` responses (status code 303).
   #
@@ -4894,6 +4918,8 @@ module Net
     HAS_BODY: bool
   end
 
+  class HTTPRequestTimeOut = HTTPRequestTimeout
+
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `Conflict` responses (status code 409).
   #
@@ -4994,6 +5020,8 @@ module Net
     HAS_BODY: bool
   end
 
+  class HTTPRequestEntityTooLarge = HTTPPayloadTooLarge
+
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `URI Too Long` responses (status code 414).
   #
@@ -5012,6 +5040,10 @@ module Net
   class HTTPURITooLong < HTTPClientError
     HAS_BODY: bool
   end
+
+  class HTTPRequestURITooLong = HTTPURITooLong
+
+  class HTTPRequestURITooLarge = HTTPURITooLong
 
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `Unsupported Media Type` responses (status code 415).
@@ -5054,6 +5086,8 @@ module Net
   class HTTPRangeNotSatisfiable < HTTPClientError
     HAS_BODY: bool
   end
+
+  class HTTPRequestedRangeNotSatisfiable = HTTPRangeNotSatisfiable
 
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `Expectation Failed` responses (status code 417).
@@ -5350,6 +5384,8 @@ module Net
   class HTTPGatewayTimeout < HTTPServerError
     HAS_BODY: bool
   end
+
+  class HTTPGatewayTimeOut = HTTPGatewayTimeout
 
   # <!-- rdoc-file=lib/net/http/responses.rb -->
   # Response class for `HTTP Version Not Supported` responses (status code 505).
@@ -5648,6 +5684,9 @@ module Net
   end
 
   HTTP::STATUS_CODES: Hash[Integer, String]
+
+  %a{deprecated}
+  class HTTPSession = HTTP
 
   # <!-- rdoc-file=lib/net/http/exceptions.rb -->
   # Net::HTTP exception class. You cannot use Net::HTTPExceptions directly;
