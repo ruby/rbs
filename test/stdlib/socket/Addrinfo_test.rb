@@ -126,3 +126,28 @@ class AddrinfoInstanceTest < Test::Unit::TestCase
     server&.close
   end
 end
+
+class AddrinfoSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "socket"
+  testing "singleton(::Addrinfo)"
+
+  def test_getaddrinfo
+    assert_send_type "(String, nil) -> Array[Addrinfo]",
+                     Addrinfo, :getaddrinfo, "127.0.0.1", nil
+    assert_send_type "(nil, Integer, Symbol, Symbol, nil, Integer, timeout: Float) -> Array[Addrinfo]",
+                     Addrinfo, :getaddrinfo, nil, 80, :INET, :STREAM, nil, Socket::AI_PASSIVE, timeout: 1.5
+    assert_send_type "(String, String, String, String, nil, nil, timeout: nil) -> Array[Addrinfo]",
+                     Addrinfo, :getaddrinfo, "127.0.0.1", "80", "INET", "STREAM", nil, nil, timeout: nil
+    assert_send_type "(String, Integer, Integer, Integer, Integer, Integer, timeout: Integer) -> Array[Addrinfo]",
+                     Addrinfo, :getaddrinfo, "127.0.0.1", 80, Socket::AF_INET, Socket::SOCK_STREAM, Socket::IPPROTO_TCP, 0, timeout: 1
+  end
+
+  def test_foreach
+    assert_send_type "(String, Integer, nil, Symbol, timeout: Integer) { (Addrinfo) -> void } -> Array[Addrinfo]",
+                     Addrinfo, :foreach, "127.0.0.1", 80, nil, :STREAM, timeout: 1 do end
+    assert_send_type "(String, Integer, Symbol, Symbol, nil, Integer) -> Enumerator[Addrinfo, Array[Addrinfo]]",
+                     Addrinfo, :foreach, "127.0.0.1", 80, :INET, :STREAM, nil, 0
+  end
+end
