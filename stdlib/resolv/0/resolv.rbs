@@ -224,6 +224,7 @@ class Resolv::DNS
   # argument details.
   #
   def each_resource: (dns_name name, singleton(Resolv::DNS::Query) typeclass) { (Resolv::DNS::Resource) -> void } -> void
+                   | (dns_name name, singleton(Resolv::DNS::Resource::IN::ServiceBinding) typeclass) { (Resolv::DNS::Resource::IN::ServiceBinding) -> void } -> void
 
   def extract_resources: (Resolv::DNS::Message msg, dns_name name, singleton(Resolv::DNS::Query) typeclass) { (Resolv::DNS::Resource) -> void } -> void
 
@@ -310,6 +311,7 @@ class Resolv::DNS
   # Resolv::DNS::Resource::IN::A.
   #
   def getresource: (dns_name name, singleton(Resolv::DNS::Query) typeclass) -> Resolv::DNS::Resource
+                 | (dns_name name, singleton(Resolv::DNS::Resource::IN::ServiceBinding) typeclass) -> Resolv::DNS::Resource::IN::ServiceBinding
 
   # <!--
   #   rdoc-file=lib/resolv.rb
@@ -319,6 +321,7 @@ class Resolv::DNS
   # argument details.
   #
   def getresources: (dns_name name, singleton(Resolv::DNS::Query) typeclass) -> Array[Resolv::DNS::Resource]
+                  | (dns_name name, singleton(Resolv::DNS::Resource::IN::ServiceBinding) typeclass) -> Array[Resolv::DNS::Resource::IN::ServiceBinding]
 
   def lazy_initialize: () -> untyped
 
@@ -417,6 +420,8 @@ class Resolv::DNS::Config
   def single?: () -> [ String, Integer ]?
 
   def timeouts=: (Integer | Float | Array[Integer | Float] values) -> void
+
+  def use_ipv6?: () -> bool?
 
   private
 
@@ -546,6 +551,8 @@ class Resolv::DNS::Message::MessageDecoder
 
   def get_length16: () { (Integer) -> Integer } -> Integer
 
+  def get_list: [T] () { () -> T } -> Array[T]
+
   def get_name: () -> Resolv::DNS::Name
 
   def get_question: () -> Resolv::DNS::Query
@@ -574,7 +581,7 @@ class Resolv::DNS::Message::MessageEncoder
 
   def put_length16: () { () -> void } -> void
 
-  def put_name: (Resolv::DNS::Name d) -> void
+  def put_name: (Resolv::DNS::Name d, ?compress: boolish) -> void
 
   def put_pack: (String template, *untyped d) -> void
 
@@ -728,6 +735,10 @@ class Resolv::DNS::Requester
 
   def request: (Resolv::DNS::Requester::Sender sender, Numeric tout) -> [ Resolv::DNS::Message, String ]
 
+  def reusable?: () -> bool
+
+  def send_failed: () -> void
+
   def sender_for: (String addr, Resolv::DNS::Message msg) -> Resolv::DNS::Requester::Sender
 
   private
@@ -740,9 +751,11 @@ class Resolv::DNS::Requester::ConnectedUDP < Resolv::DNS::Requester
 
   def lazy_initialize: () -> void
 
-  def recv_reply: (Array[UDPSocket] readable_socks) -> [ String, String ]
+  def recv_reply: (Array[UDPSocket] readable_socks, ?Numeric? timelimit) -> [ String, nil ]
 
   def sender: (Resolv::DNS::Message msg, String data, ?String host, ?Integer port) -> Resolv::DNS::Requester::Sender
+
+  def sock: () -> UDPSocket
 
   private
 
@@ -753,12 +766,16 @@ class Resolv::DNS::Requester::ConnectedUDP::Sender < Resolv::DNS::Requester::Sen
   def data: () -> String
 
   def send: () -> void
+
+  private
+
+  def initialize: (Resolv::DNS::Message msg, String data, Resolv::DNS::Requester::ConnectedUDP requester) -> void
 end
 
 class Resolv::DNS::Requester::MDNSOneShot < Resolv::DNS::Requester::UnconnectedUDP
-  def sender: (Resolv::DNS::Message msg, String data, ?String host, ?Integer port) -> Resolv::DNS::Requester::Sender
+  def sender: (Resolv::DNS::Message msg, String data, String host, ?Integer port) -> Resolv::DNS::Requester::Sender
 
-  def recv_reply: (Array[UDPSocket] readable_socks) -> [ String, String ]
+  def recv_reply: (Array[UDPSocket] readable_socks, ?Numeric? timelimit) -> [ String, [ String, Integer ] ]
 end
 
 # <!-- rdoc-file=lib/resolv.rb -->
@@ -776,7 +793,7 @@ end
 class Resolv::DNS::Requester::TCP < Resolv::DNS::Requester
   def close: () -> untyped
 
-  def recv_reply: (Array[TCPSocket] readable_socks) -> [ String, String ]
+  def recv_reply: (Array[TCPSocket] readable_socks, ?Numeric? timelimit) -> [ String, nil ]
 
   def sender: (Resolv::DNS::Message msg, String data, ?String host, ?Integer port) -> Resolv::DNS::Requester::Sender
 
@@ -796,9 +813,9 @@ class Resolv::DNS::Requester::UnconnectedUDP < Resolv::DNS::Requester
 
   def lazy_initialize: () -> void
 
-  def recv_reply: (Array[UDPSocket] readable_socks) -> [ String, String ]
+  def recv_reply: (Array[UDPSocket] readable_socks, ?Numeric? timelimit) -> [ String, [ String, Integer ] ]
 
-  def sender: (Resolv::DNS::Message msg, String data, ?String host, ?Integer port) -> Resolv::DNS::Requester::Sender
+  def sender: (Resolv::DNS::Message msg, String data, String host, ?Integer port) -> Resolv::DNS::Requester::Sender?
 
   private
 
@@ -831,7 +848,7 @@ class Resolv::DNS::Resource < Resolv::DNS::Query
   # <!-- rdoc-file=lib/resolv.rb -->
   # Remaining Time To Live for this Resource.
   #
-  def ttl: () -> Integer
+  def ttl: () -> Integer?
 end
 
 Resolv::DNS::Resource::ClassHash: Hash[[ Integer, Integer ], singleton(Resolv::DNS::Resource)]
@@ -844,6 +861,24 @@ class Resolv::DNS::Resource::ANY < Resolv::DNS::Query
 end
 
 Resolv::DNS::Resource::ANY::TypeValue: Integer
+
+class Resolv::DNS::Resource::CAA < Resolv::DNS::Resource
+  def self.decode_rdata: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (Integer flags, String tag, String value) -> void
+
+  attr_reader flags: Integer
+
+  attr_reader tag: String
+
+  attr_reader value: String
+
+  def critical?: () -> bool
+
+  def encode_rdata: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::Resource::CAA::TypeValue: Integer
 
 class Resolv::DNS::Resource::CNAME < Resolv::DNS::Resource::DomainName
 end
@@ -858,7 +893,7 @@ class Resolv::DNS::Resource::DomainName < Resolv::DNS::Resource
   # <!-- rdoc-file=lib/resolv.rb -->
   # The name of this DomainName.
   #
-  def name: () -> String
+  def name: () -> Resolv::DNS::Name
 
   private
 
@@ -868,7 +903,7 @@ class Resolv::DNS::Resource::DomainName < Resolv::DNS::Resource
   # -->
   # Creates a new DomainName from `name`.
   #
-  def initialize: (String name) -> untyped
+  def initialize: (Resolv::DNS::Name name) -> untyped
 end
 
 class Resolv::DNS::Resource::Generic < Resolv::DNS::Resource
@@ -984,6 +1019,13 @@ Resolv::DNS::Resource::IN::ANY::ClassValue: Integer
 
 Resolv::DNS::Resource::IN::ANY::TypeValue: Integer
 
+class Resolv::DNS::Resource::IN::CAA < Resolv::DNS::Resource::CAA
+end
+
+Resolv::DNS::Resource::IN::CAA::ClassValue: Integer
+
+Resolv::DNS::Resource::IN::CAA::TypeValue: Integer
+
 class Resolv::DNS::Resource::IN::CNAME < Resolv::DNS::Resource::CNAME
 end
 
@@ -997,6 +1039,13 @@ end
 Resolv::DNS::Resource::IN::HINFO::ClassValue: Integer
 
 Resolv::DNS::Resource::IN::HINFO::TypeValue: Integer
+
+class Resolv::DNS::Resource::IN::HTTPS < Resolv::DNS::Resource::IN::ServiceBinding
+end
+
+Resolv::DNS::Resource::IN::HTTPS::ClassValue: Integer
+
+Resolv::DNS::Resource::IN::HTTPS::TypeValue: Integer
 
 class Resolv::DNS::Resource::IN::LOC < Resolv::DNS::Resource::LOC
 end
@@ -1068,7 +1117,7 @@ class Resolv::DNS::Resource::IN::SRV < Resolv::DNS::Resource
   # A target of "." means that the service is decidedly not available at this
   # domain.
   #
-  def target: () -> String
+  def target: () -> Resolv::DNS::Name
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # A server selection mechanism.
@@ -1093,12 +1142,37 @@ class Resolv::DNS::Resource::IN::SRV < Resolv::DNS::Resource
   # See the documentation for #priority, #weight, #port and #target for
   # `priority`, `weight`, +port and `target` respectively.
   #
-  def initialize: (Integer priority, Integer weight, Integer port, String target) -> untyped
+  def initialize: (int priority, int weight, int port, Resolv::DNS::dns_name target) -> untyped
 end
 
 Resolv::DNS::Resource::IN::SRV::ClassValue: Integer
 
 Resolv::DNS::Resource::IN::SRV::TypeValue: Integer
+
+class Resolv::DNS::Resource::IN::SVCB < Resolv::DNS::Resource::IN::ServiceBinding
+end
+
+Resolv::DNS::Resource::IN::SVCB::ClassValue: Integer
+
+Resolv::DNS::Resource::IN::SVCB::TypeValue: Integer
+
+class Resolv::DNS::Resource::IN::ServiceBinding
+  def self.decode_rdata: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (int priority, Resolv::DNS::dns_name target, ?_Each[Resolv::DNS::SvcParam] params) -> void
+
+  attr_reader priority: Integer
+
+  attr_reader target: Resolv::DNS::Name
+
+  attr_reader params: Resolv::DNS::SvcParams
+
+  def alias_mode?: () -> bool
+
+  def encode_rdata: (Resolv::DNS::Message::MessageEncoder msg) -> void
+
+  def service_mode?: () -> bool
+end
 
 class Resolv::DNS::Resource::IN::TXT < Resolv::DNS::Resource::TXT
 end
@@ -1122,7 +1196,7 @@ class Resolv::DNS::Resource::IN::WKS < Resolv::DNS::Resource
   # 25).  If this bit is set, then an SMTP server should be listening on TCP port
   # 25; if zero, SMTP service is not supported.
   #
-  def bitmap: () -> Integer
+  def bitmap: () -> String
 
   def encode_rdata: (Resolv::DNS::Message::MessageEncoder msg) -> void
 
@@ -1138,7 +1212,7 @@ class Resolv::DNS::Resource::IN::WKS < Resolv::DNS::Resource
   #   - new(address, protocol, bitmap)
   # -->
   #
-  def initialize: (String | Resolv::IPv4 address, Integer protocol, Integer bitmap) -> untyped
+  def initialize: (String | Resolv::IPv4 address, Integer protocol, String bitmap) -> untyped
 end
 
 Resolv::DNS::Resource::IN::WKS::ClassValue: Integer
@@ -1152,7 +1226,7 @@ class Resolv::DNS::Resource::LOC < Resolv::DNS::Resource
   # The altitude of the LOC above a reference sphere whose surface sits 100km
   # below the WGS84 spheroid in centimeters as an unsigned 32bit integer
   #
-  def altitude: () -> Integer
+  def altitude: () -> Resolv::LOC::Alt
 
   def encode_rdata: (Resolv::DNS::Message::MessageEncoder msg) -> void
 
@@ -1160,36 +1234,36 @@ class Resolv::DNS::Resource::LOC < Resolv::DNS::Resource
   # The horizontal precision using ssize type values in meters using scientific
   # notation as 2 integers of XeY for precision use value/2 e.g. 2m = +/-1m
   #
-  def hprecision: () -> Integer
+  def hprecision: () -> Resolv::LOC::Size
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The latitude for this LOC where 2**31 is the equator in thousandths of an arc
   # second as an unsigned 32bit integer
   #
-  def latitude: () -> Integer
+  def latitude: () -> Resolv::LOC::Coord
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The longitude for this LOC where 2**31 is the prime meridian in thousandths of
   # an arc second as an unsigned 32bit integer
   #
-  def longitude: () -> Integer
+  def longitude: () -> Resolv::LOC::Coord
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The spherical size of this LOC in meters using scientific notation as 2
   # integers of XeY
   #
-  def ssize: () -> Integer
+  def ssize: () -> Resolv::LOC::Size
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # Returns the version value for this LOC record which should always be 00
   #
-  def version: () -> Integer
+  def version: () -> String
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The vertical precision using ssize type values in meters using scientific
   # notation as 2 integers of XeY for precision use value/2 e.g. 2m = +/-1m
   #
-  def vprecision: () -> Integer
+  def vprecision: () -> Resolv::LOC::Size
 
   private
 
@@ -1198,7 +1272,7 @@ class Resolv::DNS::Resource::LOC < Resolv::DNS::Resource
   #   - new(version, ssize, hprecision, vprecision, latitude, longitude, altitude)
   # -->
   #
-  def initialize: (Integer version, Integer ssize, Integer hprecision, Integer vprecision, Integer latitude, Integer longitude, Integer altitude) -> untyped
+  def initialize: (String version, Resolv::LOC::Size | String ssize, Resolv::LOC::Size | String hprecision, Resolv::LOC::Size | String vprecision, Resolv::LOC::Coord | String latitude, Resolv::LOC::Coord | String longitude, Resolv::LOC::Alt | String altitude) -> untyped
 end
 
 Resolv::DNS::Resource::LOC::TypeValue: Integer
@@ -1238,7 +1312,7 @@ class Resolv::DNS::Resource::MX < Resolv::DNS::Resource
   # <!-- rdoc-file=lib/resolv.rb -->
   # The host of this MX.
   #
-  def exchange: () -> String
+  def exchange: () -> Resolv::DNS::Name
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The preference for this MX.
@@ -1253,7 +1327,7 @@ class Resolv::DNS::Resource::MX < Resolv::DNS::Resource
   # -->
   # Creates a new MX record with `preference`, accepting mail at `exchange`.
   #
-  def initialize: (Integer preference, String exchange) -> untyped
+  def initialize: (Integer preference, Resolv::DNS::Name exchange) -> untyped
 end
 
 Resolv::DNS::Resource::MX::TypeValue: Integer
@@ -1287,7 +1361,7 @@ class Resolv::DNS::Resource::SOA < Resolv::DNS::Resource
   # <!-- rdoc-file=lib/resolv.rb -->
   # Name of the host where the master zone file for this zone resides.
   #
-  def mname: () -> String
+  def mname: () -> Resolv::DNS::Name
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # How often, in seconds, a secondary name server is to check for updates from
@@ -1304,7 +1378,7 @@ class Resolv::DNS::Resource::SOA < Resolv::DNS::Resource
   # <!-- rdoc-file=lib/resolv.rb -->
   # The person responsible for this domain name.
   #
-  def rname: () -> String
+  def rname: () -> Resolv::DNS::Name
 
   # <!-- rdoc-file=lib/resolv.rb -->
   # The version number of the zone file.
@@ -1320,7 +1394,7 @@ class Resolv::DNS::Resource::SOA < Resolv::DNS::Resource
   # Creates a new SOA record.  See the attr documentation for the details of each
   # argument.
   #
-  def initialize: (String mname, String rname, Integer serial, Integer refresh, Integer retry_, Integer expire, Integer minimum) -> untyped
+  def initialize: (Resolv::DNS::Name mname, Resolv::DNS::Name rname, Integer serial, Integer refresh, Integer retry_, Integer expire, Integer minimum) -> untyped
 end
 
 Resolv::DNS::Resource::SOA::TypeValue: Integer
@@ -1354,6 +1428,145 @@ class Resolv::DNS::Resource::TXT < Resolv::DNS::Resource
 end
 
 Resolv::DNS::Resource::TXT::TypeValue: Integer
+
+class Resolv::DNS::SvcParam
+  def self.key_name: () -> Symbol
+
+  def self.key_number: () -> Integer
+end
+
+Resolv::DNS::SvcParam::ClassHash: Hash[Integer | Symbol, singleton(Resolv::DNS::SvcParam)]
+
+class Resolv::DNS::SvcParam::ALPN < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (Array[string] protocol_ids) -> void
+
+  attr_reader protocol_ids: Array[String]
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::ALPN::KeyName: Symbol
+
+Resolv::DNS::SvcParam::ALPN::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::DoHPath < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (String template) -> void
+
+  attr_reader template: String
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::DoHPath::KeyName: Symbol
+
+Resolv::DNS::SvcParam::DoHPath::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::Generic < Resolv::DNS::SvcParam
+  def self.create: (Integer key_number) -> singleton(Resolv::DNS::SvcParam::Generic)
+
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (String value) -> void
+
+  attr_reader value: String
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+class Resolv::DNS::SvcParam::IPv4Hint < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (Array[String | Resolv::IPv4] addresses) -> void
+
+  attr_reader addresses: Array[Resolv::IPv4]
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::IPv4Hint::KeyName: Symbol
+
+Resolv::DNS::SvcParam::IPv4Hint::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::IPv6Hint < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (Array[String | Resolv::IPv6] addresses) -> void
+
+  attr_reader addresses: Array[Resolv::IPv6]
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::IPv6Hint::KeyName: Symbol
+
+Resolv::DNS::SvcParam::IPv6Hint::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::Mandatory < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (Array[int] keys) -> void
+
+  attr_reader keys: Array[Integer]
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::Mandatory::KeyName: Symbol
+
+Resolv::DNS::SvcParam::Mandatory::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::NoDefaultALPN < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::NoDefaultALPN::KeyName: Symbol
+
+Resolv::DNS::SvcParam::NoDefaultALPN::KeyNumber: Integer
+
+class Resolv::DNS::SvcParam::Port < Resolv::DNS::SvcParam
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (int port) -> void
+
+  attr_reader port: Integer
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
+
+Resolv::DNS::SvcParam::Port::KeyName: Symbol
+
+Resolv::DNS::SvcParam::Port::KeyNumber: Integer
+
+class Resolv::DNS::SvcParams
+  type key = Integer | Symbol | String
+
+  def self.decode: (Resolv::DNS::Message::MessageDecoder msg) -> instance
+
+  def initialize: (?_Each[Resolv::DNS::SvcParam] params) -> void
+
+  include Enumerable[Resolv::DNS::SvcParam]
+
+  def []: (key key) -> Resolv::DNS::SvcParam?
+
+  def add: (Resolv::DNS::SvcParam param) -> Resolv::DNS::SvcParam
+
+  def count: () -> Integer
+
+  def delete: (key key) -> Resolv::DNS::SvcParam?
+
+  def each: () { (Resolv::DNS::SvcParam) -> void } -> void
+          | () -> Enumerator[Resolv::DNS::SvcParam, void]
+
+  def empty?: () -> bool
+
+  def encode: (Resolv::DNS::Message::MessageEncoder msg) -> void
+end
 
 # <!-- rdoc-file=lib/resolv.rb -->
 # Resolv::Hosts is a hostname resolver that uses the system hosts file.
@@ -1588,7 +1801,7 @@ class Resolv::LOC::Alt
   # <!-- rdoc-file=lib/resolv.rb -->
   # The raw altitude
   #
-  def altitude: () -> Integer
+  def altitude: () -> String
 
   alias == eql?
 
@@ -1606,13 +1819,15 @@ class Resolv::LOC::Alt
   # -->
   # Internal use; use self.create.
   #
-  def initialize: (Integer altitude) -> untyped
+  def initialize: (String altitude) -> untyped
 end
 
 # <!-- rdoc-file=lib/resolv.rb -->
 # Regular expression LOC Alt must match.
 #
 Resolv::LOC::Alt::Regex: Regexp
+
+Resolv::LOC::Alt::Bias: Integer
 
 # <!-- rdoc-file=lib/resolv.rb -->
 # A Resolv::LOC::Coord
@@ -1669,6 +1884,8 @@ end
 # Regular expression LOC Coord must match.
 #
 Resolv::LOC::Coord::Regex: Regexp
+
+Resolv::LOC::Coord::Bias: Integer
 
 # <!-- rdoc-file=lib/resolv.rb -->
 # A Resolv::LOC::Size
