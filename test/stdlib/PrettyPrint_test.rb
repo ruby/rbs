@@ -22,6 +22,10 @@ class PrettyPrintSingletonTest < Test::Unit::TestCase
                       PrettyPrint, :format, "test", 25 do "" end
     assert_send_type  "(String, Integer, String, Proc) { (PrettyPrint) -> String } -> String",
                       PrettyPrint, :format, "test", 25, "\n\n", lambda {|n| "  " * n}  do "" end
+    assert_send_type  "(String, Integer, String, ^(Integer) -> String) { (PrettyPrint) -> void } -> String",
+                      PrettyPrint, :format, +"", 5, "\n", lambda {|n| "  " * n} do |q|
+                        q.group(2) { q.text "abc"; q.breakable; q.text "def" }
+                      end
   end
 
   def test_new
@@ -35,6 +39,8 @@ class PrettyPrintSingletonTest < Test::Unit::TestCase
                       PrettyPrint, :new, "test", 25, "\n\n"
     assert_send_type  "(Array[String], Integer, String) -> ::PrettyPrint",
                       PrettyPrint, :new, ["test", "long"], 25, "\n"
+    assert_send_type  "(String, Integer, String) { (Integer) -> String } -> ::PrettyPrint",
+                      PrettyPrint, :new, "test", 25, "\n" do |n| " " * n end
   end
 
   def test_singleline_format
@@ -48,6 +54,8 @@ class PrettyPrintSingletonTest < Test::Unit::TestCase
                       PrettyPrint, :singleline_format, "test", 25 do "" end
     assert_send_type  "(String, Integer, String, Proc) { (PrettyPrint::SingleLine) -> String } -> String",
                       PrettyPrint, :singleline_format, "test", 25, "\n\n", lambda {|n| "  " * n}  do "" end
+    assert_send_type  "(String, nil, nil, nil) { (PrettyPrint::SingleLine) -> String } -> String",
+                      PrettyPrint, :singleline_format, "test", nil, nil, nil do "" end
   end
 end
 
@@ -238,5 +246,19 @@ class PrettyPrintSingleLineTest < Test::Unit::TestCase
                       PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", 1
     assert_send_type  "(String, nil) -> void",
                       PrettyPrint::SingleLine.new(+""), :fill_breakable, ",", nil
+  end
+
+  def test_group_sub
+    if_ruby("4.1"..) do
+      assert_send_type  "() { () -> Integer } -> Integer",
+                        PrettyPrint::SingleLine.new(+""), :group_sub do 1 end
+    end
+  end
+
+  def test_break_outmost_groups
+    if_ruby("4.1"..) do
+      assert_send_type  "() -> nil",
+                        PrettyPrint::SingleLine.new(+""), :break_outmost_groups
+    end
   end
 end
