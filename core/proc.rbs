@@ -945,6 +945,18 @@ class Proc
   def source_range: () -> Ruby::SourceRange?
 
   # <!--
+  #   rdoc-file=ast.rb
+  #   - prc.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node that this proc was compiled from. See
+  # RubyVM::InstructionSequence#syntax_tree for details and for when `nil` is
+  # returned.
+  #
+  # This method is experimental and might change without notice.
+  #
+  def syntax_tree: () -> untyped
+
+  # <!--
   #   rdoc-file=proc.c
   #   - prc.to_proc -> proc
   # -->

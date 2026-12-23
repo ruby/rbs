@@ -36,4 +36,11 @@ class Thread::Backtrace::LocationTest < Test::Unit::TestCase
                         caller_locations(0)[0], :source_range
     end
   end
+
+  def test_syntax_tree
+    if_ruby("4.1"..) do
+      assert_send_type  "() -> untyped",
+                        caller_locations(0)[0], :syntax_tree
+    end
+  end
 end
