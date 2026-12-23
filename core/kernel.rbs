@@ -2949,6 +2949,8 @@ module Kernel : BasicObject
   #
   def instance_variables: () -> Array[Symbol]
 
+  private def instance_variables_to_inspect: () -> Array[Symbol]?
+
   # <!-- rdoc-file=object.c -->
   # Returns `true` if *class* is the class of *obj*, or if *class* is one of the
   # superclasses of *obj* or modules included in *obj*.
