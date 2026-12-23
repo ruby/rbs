@@ -115,3 +115,17 @@ module Singleton
   end
   extend SingletonClassProperties
 end
+
+module RactorLocalSingleton
+  def self.module_with_class_methods: () -> singleton(RactorLocalSingleton::RactorLocalSingletonClassMethods)
+
+  include Singleton::SingletonInstanceMethods
+
+  module RactorLocalSingletonClassMethods
+    include Singleton::SingletonClassMethods
+
+    def instance: () -> instance
+  end
+
+  extend Singleton::SingletonClassProperties
+end
