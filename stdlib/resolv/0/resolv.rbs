@@ -1827,6 +1827,9 @@ end
 #
 Resolv::LOC::Alt::Regex: Regexp
 
+# <!-- rdoc-file=lib/resolv.rb -->
+# Bias to a base of 100,000m below the WGS 84 reference spheroid.
+#
 Resolv::LOC::Alt::Bias: Integer
 
 # <!-- rdoc-file=lib/resolv.rb -->
@@ -1885,6 +1888,9 @@ end
 #
 Resolv::LOC::Coord::Regex: Regexp
 
+# <!-- rdoc-file=lib/resolv.rb -->
+# Bias for the equator/prime meridian, in thousandths of a second of arc.
+#
 Resolv::LOC::Coord::Bias: Integer
 
 # <!-- rdoc-file=lib/resolv.rb -->

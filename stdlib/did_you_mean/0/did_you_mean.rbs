@@ -87,12 +87,37 @@ module DidYouMean
 
   VERSION: String
 
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - correct_error(error_class, spell_checker)
+  # -->
+  # Adds `DidYouMean` functionality to an error using a given spell checker
+  #
   def self.correct_error: (Class | _ToS error_class, _SpellCheckerClass spell_checker) -> void
 
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - formatter()
+  # -->
+  # Returns the currently set formatter. By default, it is set to
+  # <code>DidYouMean::Formatter</code>.
+  #
   def self.formatter: () -> _Formatter
 
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - formatter=(formatter)
+  # -->
+  # Updates the primary formatter used to format the suggestions.
+  #
   def self.formatter=: (_Formatter formatter) -> _Formatter
 
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - spell_checkers()
+  # -->
+  # Returns a sharable hash map of error types and spell checker objects.
+  #
   def self.spell_checkers: () -> Hash[String, _SpellCheckerClass]
 
   class ClassNameChecker
@@ -117,6 +142,12 @@ module DidYouMean
 
     def detailed_message: (?highlight: boolish, ?did_you_mean: boolish, **untyped) -> String
 
+    # <!--
+    #   rdoc-file=lib/did_you_mean/core_ext/name_error.rb
+    #   - original_message()
+    # -->
+    # just for compatibility
+    #
     def original_message: () -> String
 
     def spell_checker: () -> _SpellChecker

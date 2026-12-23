@@ -1450,6 +1450,15 @@ class Thread::Backtrace::Location
   #
   def source_range: () -> Ruby::SourceRange
 
+  # <!--
+  #   rdoc-file=ast.rb
+  #   - location.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node at this location, by re-parsing the source file. See
+  # RubyVM::InstructionSequence#syntax_tree for when `nil` is returned.
+  #
+  # This method is experimental and might change without notice.
+  #
   def syntax_tree: () -> untyped
 end
 

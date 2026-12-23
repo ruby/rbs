@@ -266,6 +266,22 @@ module ObjectSpace
                     | (output: :stdout, ?full: boolish, ?since: Integer?, ?shapes: bool | Integer) -> nil
                     | [T < IO] (output: T, ?full: boolish, ?since: Integer?, ?shapes: bool | Integer) -> T
 
+  # <!--
+  #   rdoc-file=ext/objspace/lib/objspace.rb
+  #   - dump_shapes(output: :file, since: 0)
+  # -->
+  # Dump the contents of the ruby shape tree as JSON.
+  #
+  # *output* argument is the same as for #dump.
+  #
+  # If *since* is a positive integer, only shapes newer than the provided shape id
+  # are dumped. The current shape_id can be accessed using
+  # <code>RubyVM.stat(:next_shape_id)</code>.
+  #
+  # This method is only expected to work with C Ruby. This is an experimental
+  # method and is subject to change. In particular, the function signature and
+  # output format are not guaranteed to be compatible in future versions of ruby.
+  #
   def self?.dump_shapes: (?output: :file | nil, ?since: Integer?) -> File
                        | (output: :string, ?since: Integer?) -> String
                        | (output: :stdout, ?since: Integer?) -> nil
@@ -516,11 +532,59 @@ module ObjectSpace
   #
   def self?.trace_object_allocations_stop: () -> void
 
+  # <!-- rdoc-file=ext/objspace/objspace.c -->
+  # ObjectSpace::InternalObjectWrapper wraps objects that are internal to the
+  # CRuby implementation and usually not directly visible in Ruby code.
+  #
+  # ObjectSpace.reachable_objects_from and ObjectSpace.reachable_objects_from_root
+  # return instances of this class when a reachable object is an internal object.
+  # Some other ObjectSpace methods, such as ObjectSpace.internal_super_of, may
+  # also return wrapped internal objects.
+  #
+  # An InternalObjectWrapper is a debugging and introspection object. Do not use
+  # it in application code. The wrapped object and the exact details of this class
+  # are implementation specific and may change in future versions.
+  #
   class InternalObjectWrapper
+    # <!--
+    #   rdoc-file=ext/objspace/objspace.c
+    #   - inspect()
+    # -->
+    # See Object#inspect.
+    #
     def inspect: () -> String
 
+    # <!--
+    #   rdoc-file=ext/objspace/objspace.c
+    #   - internal_object_id -> integer
+    # -->
+    # Returns the Object#object_id of the wrapped internal object.
+    #
+    # This value identifies the wrapped internal object, not the
+    # ObjectSpace::InternalObjectWrapper instance. Use it only for debugging and
+    # introspection; object ids of internal objects are implementation specific.
+    #
     def internal_object_id: () -> Integer
 
+    # <!--
+    #   rdoc-file=ext/objspace/objspace.c
+    #   - type -> symbol
+    # -->
+    # Returns the type of the wrapped internal object as a symbol.
+    #
+    # For example, an included module is represented internally as a `T_ICLASS`
+    # object:
+    #
+    #     require 'objspace'
+    #
+    #     module M; end
+    #     class A; include M; end
+    #
+    #     iclass = ObjectSpace.internal_super_of(A)
+    #     iclass.type # => :T_ICLASS
+    #
+    # The exact set of returned symbols is implementation specific.
+    #
     def type: () -> Symbol
   end
 end

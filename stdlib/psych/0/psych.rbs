@@ -711,48 +711,342 @@ module Psych
 
   def self.load_tags=: (Hash[String, String] value) -> Hash[String, String]
 
+  # <!--
+  #   rdoc-file=ext/psych/lib/psych.rb
+  #   - parser()
+  # -->
+  # Returns a default parser
+  #
   def self.parser: () -> Parser
 
   def self.remove_type: (String type_tag) -> [ String, Proc? ]?
 
+  # <!-- rdoc-file=ext/psych/lib/psych/handler.rb -->
+  # Psych::Handler is an abstract base class that defines the events used when
+  # dealing with Psych::Parser.  Clients who want to use Psych::Parser should
+  # implement a class that inherits from Psych::Handler and define events that
+  # they can handle.
+  #
+  # Psych::Handler defines all events that Psych::Parser can possibly send to
+  # event handlers.
+  #
+  # See Psych::Parser for more details
+  #
   class Handler
+    # <!-- rdoc-file=ext/psych/lib/psych/handler.rb -->
+    # Events that a Handler should respond to.
+    #
     EVENTS: Array[Symbol]
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - alias(anchor)
+    # -->
+    # Called when an alias is found to `anchor`.  `anchor` will be the name of the
+    # anchor found.
+    #
+    # ### Example
+    #
+    # Here we have an example of an array that references itself in YAML:
+    #
+    #     --- &ponies
+    #     - first element
+    #     - *ponies
+    #
+    # &ponies is the anchor, *ponies is the alias.  In this case, alias is called
+    # with "ponies".
+    #
     def alias: (String anchor) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - empty()
+    # -->
+    # Called when an empty event happens. (Which, as far as I can tell, is never).
+    #
     def empty: () -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - end_document(implicit)
+    # -->
+    # Called with the document ends.  `implicit` is a boolean value indicating
+    # whether or not the document has an implicit ending.
+    #
+    # ### Example
+    #
+    # Given the following YAML:
+    #
+    #     ---
+    #       hello world
+    #
+    # `implicit` will be true.  Given this YAML:
+    #
+    #     ---
+    #       hello world
+    #     ...
+    #
+    # `implicit` will be false.
+    #
     def end_document: (bool implicit) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - end_mapping()
+    # -->
+    # Called when a map ends
+    #
     def end_mapping: () -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - end_sequence()
+    # -->
+    # Called when a sequence ends.
+    #
     def end_sequence: () -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - end_stream()
+    # -->
+    # Called when the YAML stream ends
+    #
     def end_stream: () -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - event_location(start_line, start_column, end_line, end_column)
+    # -->
+    # Called before each event with line/column information.
+    #
     def event_location: (Integer start_line, Integer start_column, Integer end_line, Integer end_column) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - scalar(value, anchor, tag, plain, quoted, style)
+    # -->
+    # Called when a scalar `value` is found.  The scalar may have an `anchor`, a
+    # `tag`, be implicitly `plain` or implicitly `quoted`
+    #
+    # `value` is the string value of the scalar `anchor` is an associated anchor or
+    # nil `tag` is an associated tag or nil `plain` is a boolean value `quoted` is a
+    # boolean value `style` is an integer indicating the string style
+    #
+    # See the constants in Psych::Nodes::Scalar for the possible values of `style`
+    #
+    # ### Example
+    #
+    # Here is a YAML document that exercises most of the possible ways this method
+    # can be called:
+    #
+    #     ---
+    #     - !str "foo"
+    #     - &anchor fun
+    #     - many
+    #       lines
+    #     - |
+    #       many
+    #       newlines
+    #
+    # The above YAML document contains a list with four strings.  Here are the
+    # parameters sent to this method in the same order:
+    #
+    #     # value               anchor    tag     plain   quoted  style
+    #     ["foo",               nil,      "!str", false,  false,  3    ]
+    #     ["fun",               "anchor", nil,    true,   false,  1    ]
+    #     ["many lines",        nil,      nil,    true,   false,  1    ]
+    #     ["many\nnewlines\n",  nil,      nil,    false,  true,   4    ]
+    #
     def scalar: (String value, String? anchor, String? tag, bool plain, bool quoted, Integer style) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - start_document(version, tag_directives, implicit)
+    # -->
+    # Called when the document starts with the declared `version`, `tag_directives`,
+    # if the document is `implicit`.
+    #
+    # `version` will be an array of integers indicating the YAML version being dealt
+    # with, `tag_directives` is a list of tuples indicating the prefix and suffix of
+    # each tag, and `implicit` is a boolean indicating whether the document is
+    # started implicitly.
+    #
+    # ### Example
+    #
+    # Given the following YAML:
+    #
+    #     %YAML 1.1
+    #     %TAG ! tag:tenderlovemaking.com,2009:
+    #     --- !squee
+    #
+    # The parameters for start_document must be this:
+    #
+    #     version         # => [1, 1]
+    #     tag_directives  # => [["!", "tag:tenderlovemaking.com,2009:"]]
+    #     implicit        # => false
+    #
     def start_document: (Array[Integer] version, Array[[ String, String ]] tag_directives, bool implicit) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - start_mapping(anchor, tag, implicit, style)
+    # -->
+    # Called when a map starts.
+    #
+    # `anchor` is the anchor associated with the map or `nil`. `tag` is the tag
+    # associated with the map or `nil`. `implicit` is a boolean indicating whether
+    # or not the map was implicitly started. `style` is an integer indicating the
+    # mapping style.
+    #
+    # See the constants in Psych::Nodes::Mapping for the possible values of `style`.
+    #
+    # ### Example
+    #
+    # Here is a YAML document that exercises most of the possible ways this method
+    # can be called:
+    #
+    #     ---
+    #     k: !!map { hello: world }
+    #     v: &pewpew
+    #       hello: world
+    #
+    # The above YAML document consists of three maps, an outer map that contains two
+    # inner maps.  Below is a matrix of the parameters sent in order to represent
+    # these three maps:
+    #
+    #     # anchor    tag                       implicit  style
+    #     [nil,       nil,                      true,     1     ]
+    #     [nil,       "tag:yaml.org,2002:map",  false,    2     ]
+    #     ["pewpew",  nil,                      true,     1     ]
+    #
     def start_mapping: (String? anchor, String? tag, bool implicit, Integer style) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - start_sequence(anchor, tag, implicit, style)
+    # -->
+    # Called when a sequence is started.
+    #
+    # `anchor` is the anchor associated with the sequence or nil. `tag` is the tag
+    # associated with the sequence or nil. `implicit` a boolean indicating whether
+    # or not the sequence was implicitly started. `style` is an integer indicating
+    # the list style.
+    #
+    # See the constants in Psych::Nodes::Sequence for the possible values of
+    # `style`.
+    #
+    # ### Example
+    #
+    # Here is a YAML document that exercises most of the possible ways this method
+    # can be called:
+    #
+    #     ---
+    #     - !!seq [
+    #       a
+    #     ]
+    #     - &pewpew
+    #       - b
+    #
+    # The above YAML document consists of three lists, an outer list that contains
+    # two inner lists.  Here is a matrix of the parameters sent to represent these
+    # lists:
+    #
+    #     # anchor    tag                       implicit  style
+    #     [nil,       nil,                      true,     1     ]
+    #     [nil,       "tag:yaml.org,2002:seq",  false,    2     ]
+    #     ["pewpew",  nil,                      true,     1     ]
+    #
     def start_sequence: (String? anchor, String? tag, bool implicit, Integer style) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - start_stream(encoding)
+    # -->
+    # Called with `encoding` when the YAML stream starts.  This method is called
+    # once per stream.  A stream may contain multiple documents.
+    #
+    # See the constants in Psych::Parser for the possible values of `encoding`.
+    #
     def start_stream: (Integer encoding) -> void
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/handler.rb
+    #   - streaming?()
+    # -->
+    # Is this handler a streaming handler?
+    #
     def streaming?: () -> bool
   end
 
+  # <!-- rdoc-file=ext/psych/lib/psych/tree_builder.rb -->
+  # This class works in conjunction with Psych::Parser to build an in-memory parse
+  # tree that represents a YAML document.
+  #
+  # ## Example
+  #
+  #     parser = Psych::Parser.new Psych::TreeBuilder.new
+  #     parser.parse('--- foo')
+  #     tree = parser.handler.root
+  #
+  # See Psych::Handler for documentation on the event methods used in this class.
+  #
   class TreeBuilder < ::Psych::Handler
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/tree_builder.rb
+    #   - new()
+    # -->
+    # Create a new TreeBuilder instance
+    #
     def initialize: () -> void
 
+    # <!-- rdoc-file=ext/psych/lib/psych/tree_builder.rb -->
+    # Returns the root node for the built tree
+    #
     attr_reader root: Nodes::Stream?
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/tree_builder.rb
+    #   - end_document(implicit_end = !streaming?)
+    # -->
+    # Handles end_document events with `version`, `tag_directives`, and `implicit`
+    # styling.
+    #
+    # See Psych::Handler#start_document
+    #
     def end_document: (?bool implicit_end) -> void
   end
 
+  # <!-- rdoc-file=ext/psych/lib/psych/parser.rb -->
+  # YAML event parser class.  This class parses a YAML document and calls events
+  # on the handler that is passed to the constructor.  The events can be used for
+  # things such as constructing a YAML AST or deserializing YAML documents.  It
+  # can even be fed back to Psych::Emitter to emit the same document that was
+  # parsed.
+  #
+  # See Psych::Handler for documentation on the events that Psych::Parser emits.
+  #
+  # Here is an example that prints out ever scalar found in a YAML document:
+  #
+  #     # Handler for detecting scalar values
+  #     class ScalarHandler < Psych::Handler
+  #       def scalar value, anchor, tag, plain, quoted, style
+  #         puts value
+  #       end
+  #     end
+  #
+  #     parser = Psych::Parser.new(ScalarHandler.new)
+  #     parser.parse(yaml_document)
+  #
+  # Here is an example that feeds the parser back in to Psych::Emitter.  The YAML
+  # document is read from STDIN and written back out to STDERR:
+  #
+  #     parser = Psych::Parser.new(Psych::Emitter.new($stderr))
+  #     parser.parse($stdin)
+  #
+  # Psych uses Psych::Parser in combination with Psych::TreeBuilder to construct
+  # an AST of the parsed YAML document.
+  #
   class Parser
     class Mark < Struct[Integer]
       attr_accessor index: Integer
@@ -762,22 +1056,63 @@ module Psych
       attr_accessor column: Integer
     end
 
+    # <!-- rdoc-file=ext/psych/psych_parser.c -->
+    # Let the parser choose the encoding
+    #
     ANY: Integer
 
+    # <!-- rdoc-file=ext/psych/psych_parser.c -->
+    # UTF-8 Encoding
+    #
     UTF8: Integer
 
+    # <!-- rdoc-file=ext/psych/psych_parser.c -->
+    # UTF-16-LE Encoding with BOM
+    #
     UTF16LE: Integer
 
+    # <!-- rdoc-file=ext/psych/psych_parser.c -->
+    # UTF-16-BE Encoding with BOM
+    #
     UTF16BE: Integer
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/parser.rb
+    #   - new(handler = Handler.new)
+    # -->
+    # Creates a new Psych::Parser instance with `handler`.  YAML events will be
+    # called on `handler`.  See Psych::Parser for more details.
+    #
     def initialize: (?Handler handler) -> void
 
+    # <!-- rdoc-file=ext/psych/lib/psych/parser.rb -->
+    # The handler on which events will be called
+    #
     attr_accessor handler: Handler
 
+    # <!-- rdoc-file=ext/psych/lib/psych/parser.rb -->
+    # Set the encoding for this parser to `encoding`
+    #
     attr_writer external_encoding: Integer
 
+    # <!--
+    #   rdoc-file=ext/psych/psych_parser.c
+    #   - parser.mark # => #<Psych::Parser::Mark>
+    # -->
+    # Returns a Psych::Parser::Mark object that contains line, column, and index
+    # information.
+    #
     def mark: () -> Mark
 
+    # <!--
+    #   rdoc-file=ext/psych/lib/psych/parser.rb
+    #   - parser.parse(yaml)
+    # -->
+    # Parse the YAML document contained in `yaml`.  Events will be called on the
+    # handler set on the parser instance.
+    #
+    # See Psych::Parser and Psych::Parser#handler
+    #
     def parse: (string | _YAMLReader yaml, ?String | _ToStr | _ToS? path) -> self
   end
 
@@ -803,10 +1138,16 @@ module Psych
   class BadAlias < ::Psych::Exception
   end
 
+  # <!-- rdoc-file=ext/psych/lib/psych/exception.rb -->
+  # Subclasses `BadAlias` for backwards compatibility
+  #
   class AliasesNotEnabled < ::Psych::BadAlias
     def initialize: () -> void
   end
 
+  # <!-- rdoc-file=ext/psych/lib/psych/exception.rb -->
+  # Subclasses `BadAlias` for backwards compatibility
+  #
   class AnchorNotDefined < ::Psych::BadAlias
     def initialize: (String anchor_name) -> void
   end

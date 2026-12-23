@@ -263,6 +263,12 @@ class Method
   #
   def arity: () -> Integer
 
+  # <!--
+  #   rdoc-file=proc.c
+  #   - meth.box   -> box or nil
+  # -->
+  # Returns the Ruby::Box where `meth` is defined in.
+  #
   def box: () -> Ruby::Box?
 
   # <!--
@@ -428,6 +434,16 @@ class Method
   #
   def super_method: () -> Method?
 
+  # <!--
+  #   rdoc-file=ast.rb
+  #   - meth.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node that this method was compiled from. Returns `nil` for
+  # methods not written in Ruby. See RubyVM::InstructionSequence#syntax_tree for
+  # other cases where `nil` is returned.
+  #
+  # This method is experimental and might change without notice.
+  #
   def syntax_tree: () -> untyped
 
   # <!--

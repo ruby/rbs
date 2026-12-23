@@ -573,6 +573,22 @@ class OptionParser
   def define: (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp) params) ?{ (*untyped) -> untyped } -> untyped
             | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> untyped
 
+  # <!--
+  #   rdoc-file=lib/optparse/kwargs.rb
+  #   - define_by_keywords(options, method, **params)
+  # -->
+  # Creates an option from the given parameters `params`. See [Parameters for New
+  # Options](optparse/option_params.rdoc).
+  #
+  # The block, if given, is the handler for the created option. When the option is
+  # encountered during command-line parsing, the block is called with the argument
+  # given for the option, if any. See [Option
+  # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
+  #
+  # Defines options which set in to *options* for keyword parameters of *method*.
+  #
+  # Parameters for each keywords are given as elements of *params*.
+  #
   def define_by_keywords: [T < _Intoable] (T options, Method | UnboundMethod | Proc method, **untyped params) -> T
 
   # <!--

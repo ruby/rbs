@@ -1758,18 +1758,34 @@ module FileUtils
   #
   def self?.uptodate?: (::path new, _Each[::path] old_list) -> bool
 
+  # <!-- rdoc-file=lib/fileutils.rb -->
+  # This module has all methods of FileUtils module, but it outputs messages
+  # before acting.  This equates to passing the <code>:verbose</code> flag to
+  # methods in FileUtils.
+  #
   module Verbose
     include FileUtils
 
     extend Verbose
   end
 
+  # <!-- rdoc-file=lib/fileutils.rb -->
+  # This module has all methods of FileUtils module, but never changes
+  # files/directories.  This equates to passing the <code>:noop</code> flag to
+  # methods in FileUtils.
+  #
   module NoWrite
     include FileUtils
 
     extend NoWrite
   end
 
+  # <!-- rdoc-file=lib/fileutils.rb -->
+  # This module has all methods of FileUtils module, but never changes
+  # files/directories, with printing message before acting. This equates to
+  # passing the <code>:noop</code> and <code>:verbose</code> flag to methods in
+  # FileUtils.
+  #
   module DryRun
     include FileUtils
 

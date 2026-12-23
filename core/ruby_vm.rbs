@@ -8,10 +8,53 @@
 # implementations.
 #
 class RubyVM < Object
+  # <!--
+  #   rdoc-file=vm.c
+  #   - RubyVM.keep_script_lines -> true or false
+  # -->
+  # Return current `keep_script_lines` status. Now it only returns `true` of
+  # `false`, but it can return other objects in future.
+  #
+  # Note that this is an API for ruby internal use, debugging, and research. Do
+  # not use this for any other purpose. The compatibility is not guaranteed.
+  #
   def self.keep_script_lines: () -> bool
 
+  # <!--
+  #   rdoc-file=vm.c
+  #   - RubyVM.keep_script_lines = true / false
+  # -->
+  # It set `keep_script_lines` flag. If the flag is set, all loaded scripts are
+  # recorded in a interpreter process.
+  #
+  # Note that this is an API for ruby internal use, debugging, and research. Do
+  # not use this for any other purpose. The compatibility is not guaranteed.
+  #
   def self.keep_script_lines=: [T] (T flag) -> T
 
+  # <!--
+  #   rdoc-file=vm.c
+  #   - RubyVM.stat -> Hash
+  #   - RubyVM.stat(hsh) -> hsh
+  #   - RubyVM.stat(Symbol) -> Numeric
+  # -->
+  # Returns a Hash containing implementation-dependent counters inside the VM.
+  #
+  # This hash includes information about method/constant caches:
+  #
+  #     {
+  #       :constant_cache_invalidations=>2,
+  #       :constant_cache_misses=>14,
+  #       :global_cvar_state=>27
+  #     }
+  #
+  # If `USE_DEBUG_COUNTER` is enabled, debug counters will be included.
+  #
+  # The contents of the hash are implementation specific and may be changed in the
+  # future.
+  #
+  # This method is only expected to work on C Ruby.
+  #
   def self.stat: () -> Hash[Symbol, Integer]
                | [T < Hash[Symbol, Integer]] (T hash) -> T
                | (Symbol key) -> Integer
@@ -270,6 +313,30 @@ class RubyVM::InstructionSequence < Object
   #
   def source_hash: () -> Integer?
 
+  # <!--
+  #   rdoc-file=ast.rb
+  #   - iseq.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node that this instruction sequence was compiled from, by
+  # re-parsing the source with the same parser that compiled it: a
+  # Ruby::Prism::Node if it was compiled by prism, or a
+  # RubyVM::AbstractSyntaxTree::Node if it was compiled by parse.y.
+  #
+  # For a block, the block node is returned (a Ruby::Prism::BlockNode, or a
+  # `SCOPE` node with parse.y), not the method call the block is passed to. That
+  # is, the node covers the code from <code>{</code> or `do`, consistently with
+  # Proc#source_range.
+  #
+  # Returns `nil` whenever the node cannot be retrieved reliably. For example: the
+  # source is not available (such as eval'ed code without RubyVM.keep_script_lines
+  # enabled), or the source file has been modified since it was compiled.
+  #
+  # The node is a Ruby::Prism::Node, not a node of the prism gem: Ruby::Prism is
+  # the parser built into the interpreter, so the returned tree always corresponds
+  # to the running code regardless of which version of the prism gem is installed.
+  #
+  # This method is experimental and might change without notice.
+  #
   def syntax_tree: () -> untyped
 
   # <!--
@@ -444,28 +511,364 @@ class RubyVM::InstructionSequence < Object
 
   type compile_option = bool | Hash[Symbol, untyped] | nil
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile(source[, file[, path[, line[, options]]]]) -> iseq
+  #   - InstructionSequence.new(source[, file[, path[, line[, options]]]]) -> iseq
+  # -->
+  # Takes `source`, which can be a string of Ruby code, or an open `File` object.
+  # that contains Ruby source code.
+  #
+  # Optionally takes `file`, `path`, and `line` which describe the file path, real
+  # path and first line number of the ruby code in `source` which are metadata
+  # attached to the returned `iseq`.
+  #
+  # `file` is used for `__FILE__` and exception backtrace. `path` is used for
+  # `require_relative` base. It is recommended these should be the same full path.
+  #
+  # `options`, which can be `true`, `false` or a `Hash`, is used to modify the
+  # default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     RubyVM::InstructionSequence.compile("a = 1 + 2")
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>>
+  #
+  #     path = "test.rb"
+  #     RubyVM::InstructionSequence.compile(File.read(path), path, File.expand_path(path))
+  #     #=> <RubyVM::InstructionSequence:<compiled>@test.rb:1>
+  #
+  #     file = File.open("test.rb")
+  #     RubyVM::InstructionSequence.compile(file)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>:1>
+  #
+  #     path = File.expand_path("test.rb")
+  #     RubyVM::InstructionSequence.compile(File.read(path), path, path)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
+  #
   def self.compile: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_file(file[, options]) -> iseq
+  # -->
+  # Takes `file`, a String with the location of a Ruby source file, reads, parses
+  # and compiles the file, and returns `iseq`, the compiled InstructionSequence
+  # with source location metadata set.
+  #
+  # Optionally takes `options`, which can be `true`, `false` or a `Hash`, to
+  # modify the default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     # /tmp/hello.rb
+  #     puts "Hello, world!"
+  #
+  #     # elsewhere
+  #     RubyVM::InstructionSequence.compile_file("/tmp/hello.rb")
+  #     #=> <RubyVM::InstructionSequence:<main>@/tmp/hello.rb>
+  #
   def self.compile_file: (String file, ?compile_option options) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_file_prism(file[, options]) -> iseq
+  # -->
+  # Takes `file`, a String with the location of a Ruby source file, reads, parses
+  # and compiles the file, and returns `iseq`, the compiled InstructionSequence
+  # with source location metadata set. It parses and compiles using prism.
+  #
+  # Optionally takes `options`, which can be `true`, `false` or a `Hash`, to
+  # modify the default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     # /tmp/hello.rb
+  #     puts "Hello, world!"
+  #
+  #     # elsewhere
+  #     RubyVM::InstructionSequence.compile_file_prism("/tmp/hello.rb")
+  #     #=> <RubyVM::InstructionSequence:<main>@/tmp/hello.rb>
+  #
   def self.compile_file_prism: (String file, ?compile_option options) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_option -> options
+  # -->
+  # Returns a hash of default options used by the Ruby iseq compiler.
+  #
+  # For details, see InstructionSequence.compile_option=.
+  #
   def self.compile_option: () -> Hash[Symbol, untyped]
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_option = options
+  # -->
+  # Sets the default values for various optimizations in the Ruby iseq compiler.
+  #
+  # Possible values for `options` include `true`, which enables all options,
+  # `false` which disables all options, and `nil` which leaves all options
+  # unchanged.
+  #
+  # You can also pass a `Hash` of `options` that you want to change, any options
+  # not present in the hash will be left unchanged.
+  #
+  # Possible option names (which are keys in `options`) which can be set to `true`
+  # or `false` include:
+  #
+  # *   <code>:inline_const_cache</code>
+  # *   <code>:instructions_unification</code>
+  # *   <code>:operands_unification</code>
+  # *   <code>:peephole_optimization</code>
+  # *   <code>:specialized_instruction</code>
+  # *   <code>:tailcall_optimization</code>
+  #
+  # Additionally, <code>:debug_level</code> can be set to an integer.
+  #
+  # These default options can be overwritten for a single run of the iseq compiler
+  # by passing any of the above values as the `options` parameter to ::new,
+  # ::compile and ::compile_file.
+  #
   def self.compile_option=: [T < compile_option] (T options) -> T
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_parsey(source[, file[, path[, line[, options]]]]) -> iseq
+  # -->
+  # Takes `source`, which can be a string of Ruby code, or an open `File` object.
+  # that contains Ruby source code. It parses and compiles using parse.y.
+  #
+  # Optionally takes `file`, `path`, and `line` which describe the file path, real
+  # path and first line number of the ruby code in `source` which are metadata
+  # attached to the returned `iseq`.
+  #
+  # `file` is used for `__FILE__` and exception backtrace. `path` is used for
+  # `require_relative` base. It is recommended these should be the same full path.
+  #
+  # `options`, which can be `true`, `false` or a `Hash`, is used to modify the
+  # default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     RubyVM::InstructionSequence.compile_parsey("a = 1 + 2")
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>>
+  #
+  #     path = "test.rb"
+  #     RubyVM::InstructionSequence.compile_parsey(File.read(path), path, File.expand_path(path))
+  #     #=> <RubyVM::InstructionSequence:<compiled>@test.rb:1>
+  #
+  #     file = File.open("test.rb")
+  #     RubyVM::InstructionSequence.compile_parsey(file)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>:1>
+  #
+  #     path = File.expand_path("test.rb")
+  #     RubyVM::InstructionSequence.compile_parsey(File.read(path), path, path)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
+  #
   def self.compile_parsey: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.compile_prism(source[, file[, path[, line[, options]]]]) -> iseq
+  # -->
+  # Takes `source`, which can be a string of Ruby code, or an open `File` object.
+  # that contains Ruby source code. It parses and compiles using prism.
+  #
+  # Optionally takes `file`, `path`, and `line` which describe the file path, real
+  # path and first line number of the ruby code in `source` which are metadata
+  # attached to the returned `iseq`.
+  #
+  # `file` is used for `__FILE__` and exception backtrace. `path` is used for
+  # `require_relative` base. It is recommended these should be the same full path.
+  #
+  # `options`, which can be `true`, `false` or a `Hash`, is used to modify the
+  # default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     RubyVM::InstructionSequence.compile_prism("a = 1 + 2")
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>>
+  #
+  #     path = "test.rb"
+  #     RubyVM::InstructionSequence.compile_prism(File.read(path), path, File.expand_path(path))
+  #     #=> <RubyVM::InstructionSequence:<compiled>@test.rb:1>
+  #
+  #     file = File.open("test.rb")
+  #     RubyVM::InstructionSequence.compile_prism(file)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>:1>
+  #
+  #     path = File.expand_path("test.rb")
+  #     RubyVM::InstructionSequence.compile_prism(File.read(path), path, path)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
+  #
   def self.compile_prism: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - InstructionSequence.disasm(body) -> str
+  #   - InstructionSequence.disassemble(body) -> str
+  # -->
+  # Takes `body`, a `Method` or `Proc` object, and returns a `String` with the
+  # human readable instructions for `body`.
+  #
+  # For a `Method` object:
+  #
+  #     # /tmp/method.rb
+  #     def hello
+  #       puts "hello, world"
+  #     end
+  #
+  #     puts RubyVM::InstructionSequence.disasm(method(:hello))
+  #
+  # Produces:
+  #
+  #     == disasm: <RubyVM::InstructionSequence:hello@/tmp/method.rb>============
+  #     0000 trace            8                                               (   1)
+  #     0002 trace            1                                               (   2)
+  #     0004 putself
+  #     0005 dupstring        "hello, world"
+  #     0007 send             :puts, 1, nil, 8, <ic:0>
+  #     0013 trace            16                                              (   3)
+  #     0015 leave                                                            (   2)
+  #
+  # For a `Proc` object:
+  #
+  #     # /tmp/proc.rb
+  #     p = proc { num = 1 + 2 }
+  #     puts RubyVM::InstructionSequence.disasm(p)
+  #
+  # Produces:
+  #
+  #     == disasm: <RubyVM::InstructionSequence:block in <main>@/tmp/proc.rb>===
+  #     == catch table
+  #     | catch type: redo   st: 0000 ed: 0012 sp: 0000 cont: 0000
+  #     | catch type: next   st: 0000 ed: 0012 sp: 0000 cont: 0012
+  #     |------------------------------------------------------------------------
+  #     local table (size: 2, argc: 0 [opts: 0, rest: -1, post: 0, block: -1] s1)
+  #     [ 2] num
+  #     0000 trace            1                                               (   1)
+  #     0002 putobject        1
+  #     0004 putobject        2
+  #     0006 opt_plus         <ic:1>
+  #     0008 dup
+  #     0009 setlocal         num, 0
+  #     0012 leave
+  #
   def self.disasm: (Proc | Method | UnboundMethod body) -> String?
 
+  # <!-- rdoc-file=iseq.c -->
+  # Takes `body`, a `Method` or `Proc` object, and returns a `String` with the
+  # human readable instructions for `body`.
+  #
+  # For a `Method` object:
+  #
+  #     # /tmp/method.rb
+  #     def hello
+  #       puts "hello, world"
+  #     end
+  #
+  #     puts RubyVM::InstructionSequence.disasm(method(:hello))
+  #
+  # Produces:
+  #
+  #     == disasm: <RubyVM::InstructionSequence:hello@/tmp/method.rb>============
+  #     0000 trace            8                                               (   1)
+  #     0002 trace            1                                               (   2)
+  #     0004 putself
+  #     0005 dupstring        "hello, world"
+  #     0007 send             :puts, 1, nil, 8, <ic:0>
+  #     0013 trace            16                                              (   3)
+  #     0015 leave                                                            (   2)
+  #
+  # For a `Proc` object:
+  #
+  #     # /tmp/proc.rb
+  #     p = proc { num = 1 + 2 }
+  #     puts RubyVM::InstructionSequence.disasm(p)
+  #
+  # Produces:
+  #
+  #     == disasm: <RubyVM::InstructionSequence:block in <main>@/tmp/proc.rb>===
+  #     == catch table
+  #     | catch type: redo   st: 0000 ed: 0012 sp: 0000 cont: 0000
+  #     | catch type: next   st: 0000 ed: 0012 sp: 0000 cont: 0012
+  #     |------------------------------------------------------------------------
+  #     local table (size: 2, argc: 0 [opts: 0, rest: -1, post: 0, block: -1] s1)
+  #     [ 2] num
+  #     0000 trace            1                                               (   1)
+  #     0002 putobject        1
+  #     0004 putobject        2
+  #     0006 opt_plus         <ic:1>
+  #     0008 dup
+  #     0009 setlocal         num, 0
+  #     0012 leave
+  #
   alias self.disassemble self.disasm
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - RubyVM::InstructionSequence.load_from_binary(binary[, file[, path]]) -> iseq
+  # -->
+  # Load an iseq object from binary format String object created by
+  # RubyVM::InstructionSequence.to_binary.
+  #
+  # Optionally takes `file` and `path` which describe the file path and real path
+  # of the original Ruby code being loaded.
+  #
+  # `file` is used for `__FILE__` and exception backtrace. `path` is used for
+  # `require_relative` base. It is recommended these should be the same full path.
+  # If not provided it defaults to the values provided or inferred during
+  # compilation.
+  #
+  # This loader does not have a verifier, so that loading broken/modified binary
+  # causes critical problem.
+  #
+  # You should not load binary data provided by others. You should only use binary
+  # data translated by yourself.
+  #
   def self.load_from_binary: (String binary, ?String file, ?String path) -> RubyVM::InstructionSequence
 
+  # <!--
+  #   rdoc-file=iseq.c
+  #   - RubyVM::InstructionSequence.load_from_binary_extra_data(binary) -> str
+  # -->
+  # Load extra data embed into binary format String object.
+  #
   def self.load_from_binary_extra_data: (String binary) -> String
 
+  # <!-- rdoc-file=iseq.c -->
+  # Takes `source`, which can be a string of Ruby code, or an open `File` object.
+  # that contains Ruby source code.
+  #
+  # Optionally takes `file`, `path`, and `line` which describe the file path, real
+  # path and first line number of the ruby code in `source` which are metadata
+  # attached to the returned `iseq`.
+  #
+  # `file` is used for `__FILE__` and exception backtrace. `path` is used for
+  # `require_relative` base. It is recommended these should be the same full path.
+  #
+  # `options`, which can be `true`, `false` or a `Hash`, is used to modify the
+  # default behavior of the Ruby iseq compiler.
+  #
+  # For details regarding valid compile options see ::compile_option=.
+  #
+  #     RubyVM::InstructionSequence.compile("a = 1 + 2")
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>>
+  #
+  #     path = "test.rb"
+  #     RubyVM::InstructionSequence.compile(File.read(path), path, File.expand_path(path))
+  #     #=> <RubyVM::InstructionSequence:<compiled>@test.rb:1>
+  #
+  #     file = File.open("test.rb")
+  #     RubyVM::InstructionSequence.compile(file)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@<compiled>:1>
+  #
+  #     path = File.expand_path("test.rb")
+  #     RubyVM::InstructionSequence.compile(File.read(path), path, path)
+  #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
+  #
   def self.new: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
 end
 
@@ -688,10 +1091,39 @@ module RubyVM::AbstractSyntaxTree
     #
     def children: () -> Array[untyped]
 
+    # <!--
+    #   rdoc-file=ast.rb
+    #   - node.node_id -> integer
+    # -->
+    # Returns an internal node_id number. Note that this is an API for ruby internal
+    # use, debugging, and research. Do not use this for any other purpose. The
+    # compatibility is not guaranteed.
+    #
     def node_id: () -> Integer
 
+    # <!--
+    #   rdoc-file=ast.rb
+    #   - node.script_lines -> array
+    # -->
+    # Returns the original source code as an array of lines.
+    #
+    # Note that this is an API for ruby internal use, debugging, and research. Do
+    # not use this for any other purpose. The compatibility is not guaranteed.
+    #
     def script_lines: () -> Array[String]?
 
+    # <!--
+    #   rdoc-file=ast.rb
+    #   - node.source -> string
+    # -->
+    # Returns the code fragment that corresponds to this AST.
+    #
+    # Note that this is an API for ruby internal use, debugging, and research. Do
+    # not use this for any other purpose. The compatibility is not guaranteed.
+    #
+    # Also note that this API may return an incomplete code fragment that does not
+    # parse; for example, a here document following an expression may be dropped.
+    #
     def source: () -> String?
   end
 
@@ -815,8 +1247,21 @@ module RubyVM::YJIT
   #
   def self.enabled?: () -> bool
 
+  # <!--
+  #   rdoc-file=yjit.rb
+  #   - log()
+  # -->
+  # Return an array of log entries.
+  # Return `nil` when option is not passed or unavailable.
+  #
   def self.log: () -> Array[[Time, String]]?
 
+  # <!--
+  #   rdoc-file=yjit.rb
+  #   - log_enabled?()
+  # -->
+  # Check if <code>--yjit-log</code> is used.
+  #
   def self.log_enabled?: () -> bool
 
   # <!--
@@ -890,23 +1335,92 @@ module RubyVM::YJIT
   def self.total_compile_time_ns: () -> Integer
 end
 
+# <!-- rdoc-file=zjit.rb -->
+# This module allows for introspection of ZJIT, CRuby's just-in-time compiler.
+# Everything in the module is highly implementation specific and the API might
+# be less stable compared to the standard library.
+# This module may not exist if ZJIT does not support the particular platform
+# for which CRuby is built.
+#
 module RubyVM::ZJIT
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - enable()
+  # -->
+  # Enable ZJIT compilation.
+  #
   def self.enable: () -> bool
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - enabled?()
+  # -->
+  # Check if ZJIT is enabled
+  #
   def self.enabled?: () -> bool
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - max_compile_time_ns()
+  # -->
+  # The maximum amount of time `ZJIT` is allowed to spend compiling.
+  # When `total_compile_time_ns` goes over `max_compile_time_ns`, `ZJIT`
+  # pauses compilation until `max_compile_time_ns` is raised.
+  # If set to `0`, there is no limit.
+  # This is a best-effort functionality, there are situations in which `ZJIT` may
+  # still compile even when paused.
+  # This feature is intended to be used to control how fast the JIT warms up,
+  # to spread the compilation overhead over a longer period of time.
+  #
   def self.max_compile_time_ns: () -> Integer
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - max_compile_time_ns=(max_compile_time_ns)
+  # -->
+  # Set the maximum amount of time ZJIT is allowed to spend compiling.
+  #
   def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - reset_stats!()
+  # -->
+  # Discard statistics collected for <code>--zjit-stats</code>.
+  #
   def self.reset_stats!: () -> void
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - stats(target_key = nil)
+  # -->
+  # Return ZJIT statistics as a Hash
+  #
   def self.stats: (?nil key) -> Hash[Symbol, untyped]?
                 | (Symbol key) -> untyped
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - stats_enabled?()
+  # -->
+  # Check if <code>--zjit-stats</code> is used
+  #
   def self.stats_enabled?: () -> bool
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - stats_string()
+  # -->
+  # Get the summary of ZJIT statistics as a String
+  #
   def self.stats_string: () -> String?
 
+  # <!--
+  #   rdoc-file=zjit.rb
+  #   - total_compile_time_ns()
+  # -->
+  # Monotonically increasing counter representing the amount of wall time
+  # nanoseconds spent compiling.
+  #
   def self.total_compile_time_ns: () -> Integer
 end

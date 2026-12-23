@@ -353,17 +353,351 @@ module Open3
   def self?.capture3: (*String, ?stdin_data: String, ?binmode: boolish) -> [String, String, Process::Status]
                     | (env, *String, ?stdin_data: String, ?binmode: boolish) -> [String, String, Process::Status]
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.pipeline([env, ] *cmds, options = {}) -> array_of_statuses
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process for each of the given `cmds` by calling
+  #     Process.spawn.
+  # *   Pipes the `stdout` from each child to the `stdin` of the next child, or,
+  #     for the last child, to the caller's `stdout`.
+  # *   Waits for the child processes to exit.
+  # *   Returns an array of Process::Status objects (one for each child).
+  #
+  # Example:
+  #
+  #     wait_threads = Open3.pipeline('ls', 'grep R')
+  #     # => [#<Process::Status: pid 2139200 exit 0>, #<Process::Status: pid 2139202 exit 0>]
+  #
+  # Output:
+  #
+  #     Rakefile
+  #     README.md
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in each
+  # call to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in each
+  # call to Process.spawn' see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # Each remaining argument in `cmds` is one of:
+  #
+  # *   A `command_line`: a string that begins with a shell reserved word or
+  #     special built-in, or contains one or more metacharacters.
+  # *   An `exe_path`: the string path to an executable to be called.
+  # *   An array containing a `command_line` or an `exe_path`, along with zero or
+  #     more string arguments for the command.
+  #
+  # See [Argument command_line or
+  # exe_path](rdoc-ref:Process@Argument+command_line+or+exe_path).
+  #
   def self?.pipeline: (*command cmds, **untyped opts) -> Array[Process::Status]
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.pipeline_r([env, ] *cmds, options = {}) -> [last_stdout, wait_threads]
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process for each of the given `cmds` by calling
+  #     Process.spawn.
+  # *   Pipes the `stdout` from each child to the `stdin` of the next child, or,
+  #     for the last child, to the caller's `stdout`.
+  #
+  # The method does not wait for child processes to exit, so the caller must do
+  # so.
+  #
+  # With no block given, returns a 2-element array containing:
+  #
+  # *   The `stdout` stream of the last child process.
+  # *   An array of the wait threads for all of the child processes.
+  #
+  # Example:
+  #
+  #     last_stdout, wait_threads = Open3.pipeline_r('ls', 'grep R')
+  #     # => [#<IO:fd 5>, [#<Process::Waiter:0x000055e8de2f9898 dead>, #<Process::Waiter:0x000055e8de2f94b0 sleep>]]
+  #     puts last_stdout.read
+  #     wait_threads.each do |wait_thread|
+  #       wait_thread.join
+  #     end
+  #
+  # Output:
+  #
+  #     Rakefile
+  #     README.md
+  #
+  # With a block given, calls the block with the `stdout` stream of the last child
+  # process, and an array of the wait processes:
+  #
+  #     Open3.pipeline_r('ls', 'grep R') do |last_stdout, wait_threads|
+  #       puts last_stdout.read
+  #       wait_threads.each do |wait_thread|
+  #         wait_thread.join
+  #       end
+  #     end
+  #
+  # Output:
+  #
+  #     Rakefile
+  #     README.md
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in each
+  # call to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in each
+  # call to Process.spawn; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # Each remaining argument in `cmds` is one of:
+  #
+  # *   A `command_line`: a string that begins with a shell reserved word or
+  #     special built-in, or contains one or more metacharacters.
+  # *   An `exe_path`: the string path to an executable to be called.
+  # *   An array containing a `command_line` or an `exe_path`, along with zero or
+  #     more string arguments for the command.
+  #
+  # See [Argument command_line or
+  # exe_path](rdoc-ref:Process@Argument+command_line+or+exe_path).
+  #
   def self?.pipeline_r: (*command cmds, **untyped opts) -> [IO, Array[Process::Waiter]]
                       | [T] (*command cmds, **untyped opts) { (IO last_stdout, Array[Process::Waiter] wait_threads) -> T } -> T
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.pipeline_rw([env, ] *cmds, options = {}) -> [first_stdin, last_stdout, wait_threads]
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process for each of the given `cmds` by calling
+  #     Process.spawn.
+  # *   Pipes the `stdout` from each child to the `stdin` of the next child, or,
+  #     for the first child, from the caller's `stdin`, or, for the last child, to
+  #     the caller's `stdout`.
+  #
+  # The method does not wait for child processes to exit, so the caller must do
+  # so.
+  #
+  # With no block given, returns a 3-element array containing:
+  #
+  # *   The `stdin` stream of the first child process.
+  # *   The `stdout` stream of the last child process.
+  # *   An array of the wait threads for all of the child processes.
+  #
+  # Example:
+  #
+  #     first_stdin, last_stdout, wait_threads = Open3.pipeline_rw('sort', 'cat -n')
+  #     # => [#<IO:fd 20>, #<IO:fd 21>, [#<Process::Waiter:0x000055e8de29ab40 sleep>, #<Process::Waiter:0x000055e8de29a690 sleep>]]
+  #     first_stdin.puts("foo\nbar\nbaz")
+  #     first_stdin.close # Send EOF to sort.
+  #     puts last_stdout.read
+  #     wait_threads.each do |wait_thread|
+  #       wait_thread.join
+  #     end
+  #
+  # Output:
+  #
+  #     1 bar
+  #     2 baz
+  #     3 foo
+  #
+  # With a block given, calls the block with the `stdin` stream of the first
+  # child, the `stdout` stream  of the last child, and an array of the wait
+  # processes:
+  #
+  #     Open3.pipeline_rw('sort', 'cat -n') do |first_stdin, last_stdout, wait_threads|
+  #       first_stdin.puts "foo\nbar\nbaz"
+  #       first_stdin.close # send EOF to sort.
+  #       puts last_stdout.read
+  #       wait_threads.each do |wait_thread|
+  #         wait_thread.join
+  #       end
+  #     end
+  #
+  # Output:
+  #
+  #     1 bar
+  #     2 baz
+  #     3 foo
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in each
+  # call to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in each
+  # call to Process.spawn; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # Each remaining argument in `cmds` is one of:
+  #
+  # *   A `command_line`: a string that begins with a shell reserved word or
+  #     special built-in, or contains one or more metacharacters.
+  # *   An `exe_path`: the string path to an executable to be called.
+  # *   An array containing a `command_line` or an `exe_path`, along with zero or
+  #     more string arguments for the command.
+  #
+  # See [Argument command_line or
+  # exe_path](rdoc-ref:Process@Argument+command_line+or+exe_path).
+  #
   def self?.pipeline_rw: (*command cmds, **untyped opts) -> [IO, IO, Array[Process::Waiter]]
                        | [T] (*command cmds, **untyped opts) { (IO first_stdin, IO last_stdout, Array[Process::Waiter] wait_threads) -> T } -> T
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.pipeline_start([env, ] *cmds, options = {}) -> [wait_threads]
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process for each of the given `cmds` by calling
+  #     Process.spawn.
+  # *   Does not wait for child processes to exit.
+  #
+  # With no block given, returns an array of the wait threads for all of the child
+  # processes.
+  #
+  # Example:
+  #
+  #     wait_threads = Open3.pipeline_start('ls', 'grep R')
+  #     # => [#<Process::Waiter:0x000055e8de9d2bb0 run>, #<Process::Waiter:0x000055e8de9d2890 run>]
+  #     wait_threads.each do |wait_thread|
+  #       wait_thread.join
+  #     end
+  #
+  # Output:
+  #
+  #     Rakefile
+  #     README.md
+  #
+  # With a block given, calls the block with an array of the wait processes:
+  #
+  #     Open3.pipeline_start('ls', 'grep R') do |wait_threads|
+  #       wait_threads.each do |wait_thread|
+  #         wait_thread.join
+  #       end
+  #     end
+  #
+  # Output:
+  #
+  #     Rakefile
+  #     README.md
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in each
+  # call to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in each
+  # call to Process.spawn; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # Each remaining argument in `cmds` is one of:
+  #
+  # *   A `command_line`: a string that begins with a shell reserved word or
+  #     special built-in, or contains one or more metacharacters.
+  # *   An `exe_path`: the string path to an executable to be called.
+  # *   An array containing a `command_line` or an `exe_path`, along with zero or
+  #     more string arguments for the command.
+  #
+  # See [Argument command_line or
+  # exe_path](rdoc-ref:Process@Argument+command_line+or+exe_path).
+  #
   def self?.pipeline_start: (*command cmds, **untyped opts) -> Array[Process::Waiter]
                           | [T] (*command cmds, **untyped opts) { (Array[Process::Waiter] wait_threads) -> T } -> T
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.pipeline_w([env, ] *cmds, options = {}) -> [first_stdin, wait_threads]
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process for each of the given `cmds` by calling
+  #     Process.spawn.
+  # *   Pipes the `stdout` from each child to the `stdin` of the next child, or,
+  #     for the first child, pipes the caller's `stdout` to the child's `stdin`.
+  #
+  # The method does not wait for child processes to exit, so the caller must do
+  # so.
+  #
+  # With no block given, returns a 2-element array containing:
+  #
+  # *   The `stdin` stream of the first child process.
+  # *   An array of the wait threads for all of the child processes.
+  #
+  # Example:
+  #
+  #     first_stdin, wait_threads = Open3.pipeline_w('sort', 'cat -n')
+  #     # => [#<IO:fd 7>, [#<Process::Waiter:0x000055e8de928278 run>, #<Process::Waiter:0x000055e8de923e80 run>]]
+  #     first_stdin.puts("foo\nbar\nbaz")
+  #     first_stdin.close # Send EOF to sort.
+  #     wait_threads.each do |wait_thread|
+  #       wait_thread.join
+  #     end
+  #
+  # Output:
+  #
+  #     1 bar
+  #     2 baz
+  #     3 foo
+  #
+  # With a block given, calls the block with the `stdin` stream of the first child
+  # process, and an array of the wait processes:
+  #
+  #     Open3.pipeline_w('sort', 'cat -n') do |first_stdin, wait_threads|
+  #       first_stdin.puts("foo\nbar\nbaz")
+  #       first_stdin.close # Send EOF to sort.
+  #       wait_threads.each do |wait_thread|
+  #         wait_thread.join
+  #       end
+  #     end
+  #
+  # Output:
+  #
+  #     1 bar
+  #     2 baz
+  #     3 foo
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in each
+  # call to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in each
+  # call to Process.spawn; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # Each remaining argument in `cmds` is one of:
+  #
+  # *   A `command_line`: a string that begins with a shell reserved word or
+  #     special built-in, or contains one or more metacharacters.
+  # *   An `exe_path`: the string path to an executable to be called.
+  # *   An array containing a `command_line` or an `exe_path`, along with zero or
+  #     more string arguments for the command.
+  #
+  # See [Argument command_line or
+  # exe_path](rdoc-ref:Process@Argument+command_line+or+exe_path).
+  #
   def self?.pipeline_w: (*command cmds, **untyped opts) -> [IO, Array[Process::Waiter]]
                       | [T] (*command cmds, **untyped opts) { (IO first_stdin, Array[Process::Waiter] wait_threads) -> T } -> T
 
@@ -492,6 +826,127 @@ module Open3
                   | [T] (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
                   | [T] (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
 
+  # <!--
+  #   rdoc-file=lib/open3.rb
+  #   - Open3.popen2e([env, ] command_line, options = {}) -> [stdin, stdout_and_stderr, wait_thread]
+  #   - Open3.popen2e([env, ] exe_path, *args, options = {}) -> [stdin, stdout_and_stderr, wait_thread]
+  #   - Open3.popen2e([env, ] command_line, options = {}) {|stdin, stdout_and_stderr, wait_thread| ... } -> object
+  #   - Open3.popen2e([env, ] exe_path, *args, options = {}) {|stdin, stdout_and_stderr, wait_thread| ... } -> object
+  # -->
+  # Basically a wrapper for [Process.spawn](rdoc-ref:Process.spawn) that:
+  #
+  # *   Creates a child process, by calling Process.spawn with the given
+  #     arguments.
+  # *   Creates streams `stdin`, `stdout_and_stderr`, which are the standard input
+  #     and the merge of the standard output and standard error streams in the
+  #     child process.
+  # *   Creates thread `wait_thread` that waits for the child process to exit; the
+  #     thread has method `pid`, which returns the process ID of the child
+  #     process.
+  #
+  # With no block given, returns the array <code>[stdin, stdout_and_stderr,
+  # wait_thread]</code>. The caller should close each of the two returned streams.
+  #
+  #     stdin, stdout_and_stderr, wait_thread = Open3.popen2e('echo')
+  #     # => [#<IO:fd 6>, #<IO:fd 7>, #<Process::Waiter:0x00007f7577da4398 run>]
+  #     stdin.close
+  #     stdout_and_stderr.close
+  #     wait_thread.pid   # => 2274600
+  #     wait_thread.value # => #<Process::Status: pid 2274600 exit 0>
+  #
+  # With a block given, calls the block with the three variables (two streams and
+  # the wait thread) and returns the block's return value. The caller need not
+  # close the streams:
+  #
+  #     Open3.popen2e('echo') do |stdin, stdout_and_stderr, wait_thread|
+  #       p stdin
+  #       p stdout_and_stderr
+  #       p wait_thread
+  #       p wait_thread.pid
+  #       p wait_thread.value
+  #     end
+  #
+  # Output:
+  #
+  #     #<IO:fd 6>
+  #     #<IO:fd 7>
+  #     #<Process::Waiter:0x00007f75777578c8 sleep>
+  #     2274763
+  #     #<Process::Status: pid 2274763 exit 0>
+  #
+  # Like Process.spawn, this method has potential security vulnerabilities if
+  # called with untrusted input; see [Command
+  # Injection](rdoc-ref:command_injection.rdoc@Command+Injection).
+  #
+  # Unlike Process.spawn, this method waits for the child process to exit before
+  # returning, so the caller need not do so.
+  #
+  # If the first argument is a hash, it becomes leading argument `env` in the call
+  # to Process.spawn; see [Execution
+  # Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # If the last argument is a hash, it becomes trailing argument `options` in the
+  # call to Process.spawn; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # The single required argument is one of the following:
+  #
+  # *   `command_line` if it is a string, and if it begins with a shell reserved
+  #     word or special built-in, or if it contains one or more metacharacters.
+  # *   `exe_path` otherwise.
+  #
+  # <strong>Argument `command_line`</strong>
+  #
+  # String argument `command_line` is a command line to be passed to a shell; it
+  # must begin with a shell reserved word, begin with a special built-in, or
+  # contain meta characters:
+  #
+  #     Open3.popen2e('if true; then echo "Foo"; fi') {|*args| p args } # Shell reserved word.
+  #     Open3.popen2e('echo') {|*args| p args }                         # Built-in.
+  #     Open3.popen2e('date > date.tmp') {|*args| p args }              # Contains meta character.
+  #
+  # Output (similar for each call above):
+  #
+  #     # => [#<IO:(closed)>, #<IO:(closed)>, #<Process::Waiter:0x00007f7577d8a1f0 dead>]
+  #
+  # The command line may also contain arguments and options for the command:
+  #
+  #     Open3.popen2e('echo "Foo"') { |i, o_and_e, t| o_and_e.gets }
+  #     "Foo\n"
+  #
+  # <strong>Argument `exe_path`</strong>
+  #
+  # Argument `exe_path` is one of the following:
+  #
+  # *   The string path to an executable to be called.
+  # *   A 2-element array containing the path to an executable and the string to
+  #     be used as the name of the executing process.
+  #
+  # Example:
+  #
+  #     Open3.popen2e('/usr/bin/date') { |i, o_and_e, t| o_and_e.gets }
+  #     # => "Thu Sep 28 01:58:45 PM CDT 2023\n"
+  #
+  # Ruby invokes the executable directly, with no shell and no shell expansion:
+  #
+  #     Open3.popen2e('doesnt_exist') { |i, o_and_e, t| o_and_e.gets } # Raises Errno::ENOENT
+  #
+  # If one or more `args` is given, each is an argument or option to be passed to
+  # the executable:
+  #
+  #     Open3.popen2e('echo', 'C #') { |i, o_and_e, t| o_and_e.gets }
+  #     # => "C #\n"
+  #     Open3.popen2e('echo', 'hello', 'world') { |i, o_and_e, t| o_and_e.gets }
+  #     # => "hello world\n"
+  #
+  # Related:
+  #
+  # *   Open3.popen2: Makes the standard input and standard output streams of the
+  #     child process available as separate streams, with no access to the
+  #     standard error stream.
+  # *   Open3.popen3: Makes the standard input, standard output, and standard
+  #     error streams of the child process available as separate streams.
+  #
   def self?.popen2e: (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) -> [IO, IO, Process::Waiter]
                    | (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) -> [IO, IO, Process::Waiter]
                    | [T] (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
