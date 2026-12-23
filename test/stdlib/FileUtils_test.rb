@@ -992,3 +992,75 @@ class FileUtilsInstanceTest < Test::Unit::TestCase
     end
   end
 end
+
+class FileUtilsVerboseSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "fileutils"
+  testing "singleton(::FileUtils::Verbose)"
+
+  def test_pwd
+    assert_send_type "() -> String",
+                     FileUtils::Verbose, :pwd
+  end
+
+  def test_touch
+    FileUtils::Verbose.instance_variable_set(:@fileutils_output, StringIO.new)
+    Dir.mktmpdir do |dir|
+      assert_send_type "(String) -> void",
+                       FileUtils::Verbose, :touch, File.join(dir, "foo")
+    end
+  ensure
+    FileUtils::Verbose.remove_instance_variable(:@fileutils_output)
+  end
+end
+
+class FileUtilsNoWriteSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "fileutils"
+  testing "singleton(::FileUtils::NoWrite)"
+
+  def test_touch
+    Dir.mktmpdir do |dir|
+      assert_send_type "(String) -> void",
+                       FileUtils::NoWrite, :touch, File.join(dir, "foo")
+      assert_send_type "(Array[String], verbose: bool) -> void",
+                       FileUtils::NoWrite, :rm_rf, [File.join(dir, "foo")], verbose: false
+    end
+  end
+end
+
+class FileUtilsDryRunSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "fileutils"
+  testing "singleton(::FileUtils::DryRun)"
+
+  def test_touch
+    FileUtils::DryRun.instance_variable_set(:@fileutils_output, StringIO.new)
+    Dir.mktmpdir do |dir|
+      assert_send_type "(String) -> void",
+                       FileUtils::DryRun, :touch, File.join(dir, "foo")
+    end
+  ensure
+    FileUtils::DryRun.remove_instance_variable(:@fileutils_output)
+  end
+end
+
+class FileUtilsVerboseInstanceTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "fileutils"
+  testing "::FileUtils::Verbose"
+
+  class Foo
+    include FileUtils::Verbose
+  end
+
+  def test_pwd
+    assert_send_type "() -> String",
+                     Foo.new, :pwd
+  end
+end
+
