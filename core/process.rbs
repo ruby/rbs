@@ -1585,12 +1585,32 @@ Process::CLOCK_MONOTONIC_COARSE: Integer
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_MONOTONIC_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_MONOTONIC_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_MONOTONIC_RAW: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_MONOTONIC_RAW_APPROX: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_PROCESS_CPUTIME_ID: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_PROF: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
@@ -1610,7 +1630,57 @@ Process::CLOCK_REALTIME_COARSE: Integer
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_REALTIME_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_REALTIME_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_SECOND: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_TAI: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_THREAD_CPUTIME_ID: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_RAW: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_RAW_APPROX: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_VIRTUAL: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.setpriority

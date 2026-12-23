@@ -1074,6 +1074,9 @@ class Set[unchecked out A]
   def join: (?string? separator) -> String
 end
 
+class Set::CoreSet[unchecked out A] < Set[A]
+end
+
 %a{annotate:rdoc:skip}
 module Enumerable[unchecked out E]
   # <!--
