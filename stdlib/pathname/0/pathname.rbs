@@ -1,10 +1,5 @@
 %a{annotate:rdoc:skip}
 class Pathname
-  # <!-- rdoc-file=pathname_builtin.rb -->
-  # The version string.
-  #
-  VERSION: String
-
   # <!--
   #   rdoc-file=lib/pathname.rb
   #   - Pathname.mktmpdir -> new_pathname
@@ -117,5 +112,5 @@ class Pathname
   #
   def rmtree: (?noop: boolish, ?verbose: boolish, ?secure: boolish) -> self
 
-  def path: () -> String
+  private def path: () -> String
 end
