@@ -6,7 +6,7 @@ class IO
     class Mode
       def echo: () -> bool
 
-      def echo=: (bool) -> self
+      def echo=: (boolish) -> self
 
       def echo?: () -> bool
 
@@ -14,9 +14,9 @@ class IO
 
       def min=: (int? min) -> int?
 
-      def raw: (?min: int, ?time: int, ?intr: bool) -> self
+      def raw: (?min: int?, ?time: Numeric?, ?intr: bool?) -> self
 
-      def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+      def raw!: (?min: int?, ?time: Numeric?, ?intr: bool?) -> self
 
       def time: () -> Rational?
 
@@ -190,7 +190,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def cursor=: ([ Integer, Integer ]) -> [ Integer, Integer ]
+  def cursor=: ([ int, int ]) -> self
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -241,7 +241,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def echo=: (bool flag) -> bool
+  def echo=: (boolish flag) -> self
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -285,7 +285,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def getch: (?min: int, ?time: int, ?intr: bool) -> String
+  def getch: (?min: int?, ?time: Numeric?, ?intr: bool?) -> String?
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -304,7 +304,7 @@ class IO
   #     Enter password:
   #     # => "mypassword"
   #
-  def getpass: (?String) -> String
+  def getpass: (?String) -> String?
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -426,7 +426,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def raw: [T] (?min: int, ?time: int, ?intr: bool) { (self) -> T } -> T
+  def raw: [T] (?min: int?, ?time: Numeric?, ?intr: bool?) { (self) -> T } -> T
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -440,7 +440,7 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def raw!: (?min: int, ?time: int, ?intr: bool) -> self
+  def raw!: (?min: int?, ?time: Numeric?, ?intr: bool?) -> self
 
   # <!--
   #   rdoc-file=ext/io/console/console.c
@@ -500,6 +500,6 @@ class IO
   #
   # You must require 'io/console' to use this method.
   #
-  def winsize=: ([ Integer, Integer ]) -> [ Integer, Integer ]
-              | ([ Integer, Integer, Integer, Integer ]) -> [ Integer, Integer, Integer, Integer ]
+  def winsize=: ([ int, int ]) -> self
+              | ([ int, int, int?, int? ]) -> self
 end
