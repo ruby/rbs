@@ -55,6 +55,10 @@ module Open3
 
   type env = Hash[String, String]
 
+  # A command of a pipeline: a command line string, or an array of
+  # `[env, cmdname, arg1, ..., opts]` passed to Process.spawn.
+  type command = String | Array[untyped]
+
   # <!--
   #   rdoc-file=lib/open3.rb
   #   - Open3.capture2([env, ] command_line, options = {}) -> [stdout_s, status]
@@ -349,6 +353,20 @@ module Open3
   def self?.capture3: (*String, ?stdin_data: String, ?binmode: boolish) -> [String, String, Process::Status]
                     | (env, *String, ?stdin_data: String, ?binmode: boolish) -> [String, String, Process::Status]
 
+  def self?.pipeline: (*command cmds, **untyped opts) -> Array[Process::Status]
+
+  def self?.pipeline_r: (*command cmds, **untyped opts) -> [IO, Array[Process::Waiter]]
+                      | [T] (*command cmds, **untyped opts) { (IO last_stdout, Array[Process::Waiter] wait_threads) -> T } -> T
+
+  def self?.pipeline_rw: (*command cmds, **untyped opts) -> [IO, IO, Array[Process::Waiter]]
+                       | [T] (*command cmds, **untyped opts) { (IO first_stdin, IO last_stdout, Array[Process::Waiter] wait_threads) -> T } -> T
+
+  def self?.pipeline_start: (*command cmds, **untyped opts) -> Array[Process::Waiter]
+                          | [T] (*command cmds, **untyped opts) { (Array[Process::Waiter] wait_threads) -> T } -> T
+
+  def self?.pipeline_w: (*command cmds, **untyped opts) -> [IO, Array[Process::Waiter]]
+                      | [T] (*command cmds, **untyped opts) { (IO first_stdin, Array[Process::Waiter] wait_threads) -> T } -> T
+
   # <!--
   #   rdoc-file=lib/open3.rb
   #   - Open3.popen2([env, ] command_line, options = {}) -> [stdin, stdout, wait_thread]
@@ -473,6 +491,11 @@ module Open3
                   | (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) -> [IO, IO, Process::Waiter]
                   | [T] (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
                   | [T] (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
+
+  def self?.popen2e: (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) -> [IO, IO, Process::Waiter]
+                   | (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) -> [IO, IO, Process::Waiter]
+                   | [T] (*String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
+                   | [T] (env, *String, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?close_others: bool, ?chdir: String) { (IO, IO, Process::Waiter) -> T } -> T
 
   # <!--
   #   rdoc-file=lib/open3.rb
