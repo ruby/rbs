@@ -36,6 +36,11 @@ class PathnameExtInstanceTest < Test::Unit::TestCase
                      Pathname(__dir__), :find
   end
 
+  def test_path
+    assert_send_type '() -> String',
+                     Pathname(__dir__), :path
+  end
+
   def test_rmtree
     Dir.mktmpdir do |dir|
       target = Pathname(dir).join('target')
