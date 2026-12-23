@@ -15,8 +15,8 @@ class Addrinfo
   #     #   #<Addrinfo: [::1]:80 TCP (:80)>
   #     #   #<Addrinfo: [::1]:80 UDP (:80)>
   #
-  def self.foreach: (String? nodename, String | Integer service, ?Integer? family, ?Symbol socktype, ?Symbol | Integer protocol, ?Integer flags, ?timeout: Numeric) { (Addrinfo) -> void } -> void
-                  | (String? nodename, String | Integer service, ?Integer? family, ?Symbol socktype, ?Symbol | Integer protocol, ?Integer flags, ?timeout: Numeric) -> Enumerable[Addrinfo]
+  def self.foreach: (String? nodename, (String | Integer)? service, ?(Symbol | String | Integer)? family, ?(Symbol | String | Integer)? socktype, ?Integer? protocol, ?Integer? flags, ?timeout: Time::_Timeout?) { (Addrinfo) -> void } -> Array[Addrinfo]
+                  | (String? nodename, (String | Integer)? service, ?(Symbol | String | Integer)? family, ?(Symbol | String | Integer)? socktype, ?Integer? protocol, ?Integer? flags, ?timeout: Time::_Timeout?) -> Enumerator[Addrinfo, Array[Addrinfo]]
 
   # <!--
   #   rdoc-file=ext/socket/raddrinfo.c
@@ -61,8 +61,8 @@ class Addrinfo
   #     #=> [#<Addrinfo: 203.178.141.194:80 TCP (www.kame.net)>,
   #     #    #<Addrinfo: [2001:200:dff:fff1:216:3eff:feb1:44d7]:80 TCP (www.kame.net)>]
   #
-  def self.getaddrinfo: (String nodename, ?(String | Integer)? service, ?(Symbol | Integer)? family, ?Symbol | Integer protocol) -> Array[Addrinfo]
-                      | (String? nodename, ?(String | Integer) service, ?(Symbol | Integer)? family, ?Symbol | Integer protocol) -> Array[Addrinfo]
+  def self.getaddrinfo: (String nodename, (String | Integer)? service, ?(Symbol | String | Integer)? family, ?(Symbol | String | Integer)? socktype, ?Integer? protocol, ?Integer? flags, ?timeout: Time::_Timeout?) -> Array[Addrinfo]
+                      | (String? nodename, String | Integer service, ?(Symbol | String | Integer)? family, ?(Symbol | String | Integer)? socktype, ?Integer? protocol, ?Integer? flags, ?timeout: Time::_Timeout?) -> Array[Addrinfo]
 
   # <!--
   #   rdoc-file=ext/socket/raddrinfo.c
@@ -580,6 +580,7 @@ class Addrinfo
   # -->
   # Deprecated at 1.9.2.  Do not use.
   #
+  %a{deprecated: Use #to_sockaddr instead}
   def to_s: () -> String
 
   # <!--
