@@ -413,14 +413,6 @@ class Tempfile < File
   #
   def unlink: () -> void
 
-  class Remover
-    def call: (*untyped args) -> void
-
-    private
-
-    def initialize: (::Tempfile tmpfile) -> void
-  end
-
   # <!--
   #   rdoc-file=lib/tempfile.rb
   #   - new(basename="", tmpdir=nil, mode: 0, **options)
