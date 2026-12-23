@@ -274,11 +274,11 @@
 # parameter (though this style is obviously confusing):
 #
 #     [1, 2, 3].each {
-#       # takes a value of implicit parameter "it" and uses it to
-#       # define a local variable with the same name
-#       it = it**2
-#       p it
+#       p it   # the implicit parameter "it"
+#       it = 5
+#       p it   # the local variable "it"
 #     }
+#     # Prints 1, 5, 2, 5, 3, 5
 #
 # In a block with explicit parameters defined `it` usage raises an exception:
 #
@@ -314,7 +314,7 @@
 # block.
 #
 #     %w[test me please].each { puts _1.upcase } # prints TEST, ME, PLEASE
-#     {a: 100, b: 200}.map { "#{_1} = #{_2}" } # => "a = 100", "b = 200"
+#     {a: 100, b: 200}.map { "#{_1} = #{_2}" } # => ["a = 100", "b = 200"]
 #
 # Parameter names from `_1` to `_9` are supported:
 #
