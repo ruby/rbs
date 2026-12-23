@@ -24,6 +24,8 @@ class JSON::ParserError < JSON::JSONError
   attr_reader line: Integer?
 
   attr_reader column: Integer?
+
+  def json_path: () -> String?
 end
 
 # <!-- rdoc-file=ext/json/lib/json/common.rb -->
@@ -70,7 +72,7 @@ class JSON::Coder
   #
   #     puts MyApp::API_JSON_CODER.dump(Time.now.utc) # => "2025-01-21T08:41:44.286Z"
   #
-  def initialize: (**untyped options) ?{ (untyped object, bool is_key) -> untyped } -> void
+  def initialize: (?object_class: Class?, ?array_class: Class?, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?strict: true, **untyped options) ?{ (untyped object, bool is_key) -> untyped } -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -79,7 +81,7 @@ class JSON::Coder
   # -->
   # Serialize the given object into a JSON document.
   #
-  def dump: (untyped object) -> String
+  def dump: (untyped object, ?nil io) -> String
           | [T < JSON::_Write] (untyped object, T io) -> T
 
   alias generate dump
@@ -106,6 +108,8 @@ end
 class JSON::Fragment < Struct[String]
   def self.new: (string json) -> instance
 
+  def self.[]: (string json) -> instance
+
   def initialize: (string json) -> void
 
   attr_accessor json: String
@@ -113,7 +117,38 @@ class JSON::Fragment < Struct[String]
   def to_json: (?untyped state, *untyped) -> String
 end
 
-class JSON::State
+module JSON::GeneratorMethods : BasicObject
+  def to_json: (?(JSON::State | JSON::options)? state, *untyped) -> String
+end
+
+class JSON::State = JSON::Ext::Generator::State
+
+class JSON::Parser = JSON::Ext::Parser
+
+class JSON::ResumableParser
+  def initialize: (**untyped options) -> void
+
+  def <<: (string string) -> self
+
+  def clear: () -> self
+
+  def empty?: () -> bool
+
+  def eos?: () -> bool
+
+  def parse: () -> bool
+
+  def parsed_bytes: () -> Integer
+
+  def partial_value: () -> untyped
+
+  def partial_value?: () -> bool
+
+  def rest: () -> String
+
+  def value: () -> untyped
+
+  def value?: () -> bool
 end
 
 # <!-- rdoc-file=ext/json/lib/json/ext.rb -->
@@ -135,6 +170,86 @@ module JSON::Ext::Generator
 end
 
 class JSON::Ext::Generator::State
+  def initialize: (?JSON::options? opts) -> void
+
+  def self.from_state: (untyped opts) -> JSON::Ext::Generator::State
+
+  def allow_nan=: (boolish enable) -> nil
+
+  def allow_nan?: () -> bool
+
+  def array_nl: () -> String
+
+  def array_nl=: (String? array_nl) -> nil
+
+  def as_json: () -> (Proc | false)
+
+  def as_json=: (Proc | _ToProc as_json) -> nil
+
+  def ascii_only=: (boolish enable) -> nil
+
+  def ascii_only?: () -> bool
+
+  def buffer_initial_length: () -> Integer
+
+  def buffer_initial_length=: (Integer length) -> nil
+
+  def check_circular?: () -> bool
+
+  def configure: (JSON::options | _ToHash[Symbol, untyped] opts) -> self
+
+  def depth: () -> Integer
+
+  def depth=: (int? depth) -> nil
+
+  def generate: (untyped obj, ?nil anIO) -> String
+              | [T < JSON::_Write] (untyped obj, T anIO) -> T
+
+  def indent: () -> String
+
+  def indent=: (String? indent) -> nil
+
+  def max_nesting: () -> Integer
+
+  def max_nesting=: (int? depth) -> nil
+
+  alias merge configure
+
+  def object_nl: () -> String
+
+  def object_nl=: (String? object_nl) -> nil
+
+  def rfc8785=: (boolish value) -> bool
+
+  def rfc8785?: () -> bool
+
+  def script_safe: () -> bool
+
+  def script_safe=: (boolish enable) -> nil
+
+  alias script_safe? script_safe
+
+  def sort_keys: () -> (Proc | false)
+
+  def sort_keys=: (Proc | bool | nil value) -> (Proc | false)
+
+  def space: () -> String
+
+  def space=: (String? space) -> nil
+
+  def space_before: () -> String
+
+  def space_before=: (String? space_before) -> nil
+
+  def strict: () -> bool
+
+  def strict=: (boolish enable) -> nil
+
+  alias strict? strict
+
+  def to_h: () -> Hash[Symbol, untyped]
+
+  alias to_hash to_h
 end
 
 # <!-- rdoc-file=ext/json/parser/parser.c -->
@@ -146,18 +261,13 @@ end
 # with the method parser= in JSON.
 #
 class JSON::Ext::Parser
-end
+  def initialize: (string source, ?JSON::options? opts) -> void
 
-module JSON::Pure
-end
+  def self.parse: (string source, JSON::options? opts) -> untyped
 
-module JSON::Pure::Generator
-end
+  def parse: () -> untyped
 
-class JSON::Pure::Generator::State
-end
-
-class JSON::Pure::Parser
+  def source: () -> String
 end
 
 # <!-- rdoc-file=ext/json/lib/json.rb -->
@@ -814,11 +924,11 @@ end
 module JSON
   type options = Hash[Symbol, untyped]
 
-  type generator = singleton(::JSON::Ext::Generator) | singleton(::JSON::Pure::Generator)
+  type generator = singleton(::JSON::Ext::Generator)
 
-  type parser = singleton(::JSON::Ext::Parser) | singleton(::JSON::Pure::Parser)
+  type parser = singleton(::JSON::Ext::Parser)
 
-  type state = singleton(JSON::Ext::Generator::State) | singleton(JSON::Pure::Generator::State)
+  type state = singleton(::JSON::Ext::Generator::State)
 
   interface _WritableIO
     def to_io: () -> _Write
@@ -852,25 +962,7 @@ module JSON
   #     ruby = [0, 1, nil]
   #     JSON[ruby] # => '[0,1,null]'
   #
-  def self.[]: (untyped object, ?options opts) -> untyped
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/common.rb
-  #   - create_id()
-  # -->
-  # Returns the current create identifier. See also JSON.create_id=.
-  #
-  def self.create_id: () -> _ToS
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/common.rb
-  #   - create_id=(new_value)
-  # -->
-  # Sets create identifier, which is used to decide if the *json_create* hook of a
-  # class should be called; initial value is `json_class`:
-  #     JSON.create_id # => 'json_class'
-  #
-  def self.create_id=: (_ToS create_id) -> _ToS
+  def self.[]: (untyped object, ?options? opts) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -904,43 +996,13 @@ module JSON
   # Output:
   #     {"foo":[0,1],"bar":{"baz":2,"bat":3},"bam":"bad"}
   #
-  def self?.dump: (_ToJson obj, ?Integer limit) -> String
-                | (_ToJson obj, _WritableIO anIO) -> _Write
-                | (_ToJson obj, _Write anIO, ?Integer limit) -> _Write
-
-  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
-  # Sets or returns the default options for the JSON.dump method. Initially:
-  #     opts = JSON.dump_default_options
-  #     opts # => {:max_nesting=>false, :allow_nan=>true}
-  #
-  %a{deprecated}
-  def self.dump_default_options: () -> options
-
-  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
-  # Sets or returns the default options for the JSON.dump method. Initially:
-  #     opts = JSON.dump_default_options
-  #     opts # => {:max_nesting=>false, :allow_nan=>true}
-  #
-  %a{deprecated}
-  def self.dump_default_options=: (options) -> options
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/common.rb
-  #   - JSON.fast_generate(obj, opts) -> new_string
-  # -->
-  # Arguments `obj` and `opts` here are the same as arguments `obj` and `opts` in
-  # JSON.generate.
-  #
-  # By default, generates JSON data without checking for circular references in
-  # `obj` (option `max_nesting` set to `false`, disabled).
-  #
-  # Raises an exception if `obj` contains circular references:
-  #     a = []; b = []; a.push(b); b.push(a)
-  #     # Raises SystemStackError (stack level too deep):
-  #     JSON.fast_generate(a)
-  #
-  %a{deprecated}
-  def self?.fast_generate: (_ToJson obj, ?options opts) -> String
+  def self?.dump: (_ToJson obj, ?options kwargs) -> String
+                | (_ToJson obj, Integer? limit, ?options kwargs) -> String
+                | (_ToJson obj, nil anIO, Integer? limit, ?options? kwargs) -> String
+                | [T < _Write] (_ToJson obj, T anIO, ?options kwargs) -> T
+                | [T < _Write] (_ToJson obj, T anIO, Integer? limit, ?options? kwargs) -> T
+                | (_ToJson obj, _WritableIO anIO, ?options kwargs) -> _Write
+                | (_ToJson obj, _WritableIO anIO, Integer? limit, ?options? kwargs) -> _Write
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -979,7 +1041,7 @@ module JSON
   #     # Raises JSON::NestingError (nesting of 100 is too deep):
   #     JSON.generate(a)
   #
-  def self?.generate: (_ToJson obj, ?options opts) -> String
+  def self?.generate: (_ToJson obj, ?(options | State)? opts) -> String
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Returns the JSON generator module that is used by JSON.
@@ -1128,8 +1190,9 @@ module JSON
   #        #<Admin:0x00000000064c41f8
   #        @attributes={"type"=>"Admin", "password"=>"0wn3d"}>}
   #
-  def self?.load: (string | _ReadableIO | _Read source, ?options options) -> untyped
-                | [T] (string | _ReadableIO | _Read source, ^(?) -> T, ?options options) -> T
+  def self?.load: (string | _ReadableIO | _Read | nil source, ?nil proc, ?allow_blank: boolish, **untyped options) -> untyped
+                | [T] (string | _ReadableIO | _Read | nil source, ^(?) -> T proc, ?allow_blank: boolish, **untyped options) -> T
+                | (string | _ReadableIO | _Read | nil source, _ToProc proc, ?allow_blank: boolish, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1140,7 +1203,7 @@ module JSON
   #
   # See method #parse.
   #
-  def self?.load_file: (string path, ?options opts) -> untyped
+  def self?.load_file: (path filespec, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1151,23 +1214,7 @@ module JSON
   #
   # See method #parse!
   #
-  def self?.load_file!: (string path, ?options opts) -> untyped
-
-  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
-  # Sets or returns default options for the JSON.load method. Initially:
-  #     opts = JSON.load_default_options
-  #     opts # => {:max_nesting=>false, :allow_nan=>true, :allow_blank=>true, :create_additions=>true}
-  #
-  %a{deprecated}
-  def self.load_default_options: () -> options
-
-  # <!-- rdoc-file=ext/json/lib/json/common.rb -->
-  # Sets or returns default options for the JSON.load method. Initially:
-  #     opts = JSON.load_default_options
-  #     opts # => {:max_nesting=>false, :allow_nan=>true, :allow_blank=>true, :create_additions=>true}
-  #
-  %a{deprecated}
-  def self.load_default_options=: (options) -> options
+  def self?.load_file!: (path filespec, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1218,7 +1265,7 @@ module JSON
   #     # Raises JSON::ParserError (783: unexpected token at ''):
   #     JSON.parse('')
   #
-  def self?.parse: (string source, ?options opts) -> untyped
+  def self?.parse: (string source, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1234,7 +1281,7 @@ module JSON
   #     checking for nesting depth.
   # *   Option `allow_nan`, if not provided, defaults to `true`.
   #
-  def self?.parse!: (string source, ?options opts) -> untyped
+  def self?.parse!: (string source, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Returns the JSON parser class that is used by JSON.
@@ -1275,7 +1322,7 @@ module JSON
   #       }
   #     }
   #
-  def self?.pretty_generate: (_ToJson obj, ?options opts) -> untyped
+  def self?.pretty_generate: (_ToJson obj, ?(options | _ToHash[Symbol, untyped] | State)? opts) -> String
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Sets or Returns the JSON generator state class that is used by JSON.
@@ -1422,58 +1469,22 @@ module JSON
   #        #<Admin:0x00000000064c41f8
   #        @attributes={"type"=>"Admin", "password"=>"0wn3d"}>}
   #
-  def self?.unsafe_load: (string | _ReadableIO | _Read source, ?options options) -> untyped
-                       | [T] (string | _ReadableIO | _Read source, ^(?) -> T, ?options options) -> T
+  def self?.unsafe_load: (string | _ReadableIO | _Read | nil source, ?nil proc, ?allow_blank: boolish, **untyped options) -> untyped
+                       | [T] (string | _ReadableIO | _Read | nil source, ^(?) -> T proc, ?allow_blank: boolish, **untyped options) -> T
+                       | (string | _ReadableIO | _Read | nil source, _ToProc proc, ?allow_blank: boolish, **untyped options) -> untyped
 end
 
-JSON::FAST_STATE_PROTOTYPE: JSON::state
-
 JSON::Infinity: Float
-
-JSON::JSON_LOADED: bool
 
 JSON::MinusInfinity: Float
 
 JSON::NaN: Float
 
-%a{deprecated: Use JSON.pretty_generate instead}
-JSON::PRETTY_STATE_PROTOTYPE: JSON::state
-
-JSON::SAFE_STATE_PROTOTYPE: JSON::state
-
 JSON::VERSION: String
-
-JSON::VERSION_ARRAY: Array[Integer]
-
-JSON::VERSION_BUILD: Integer
-
-JSON::VERSION_MAJOR: Integer
-
-JSON::VERSION_MINOR: Integer
 
 %a{annotate:rdoc:skip}
 module Kernel
   private
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/common.rb
-  #   - j(*objs)
-  # -->
-  # Outputs *objs* to STDOUT as JSON strings in the shortest form, that is in one
-  # line.
-  #
-  %a{deprecated}
-  def j: (*_ToJson) -> nil
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/common.rb
-  #   - jj(*objs)
-  # -->
-  # Outputs *objs* to STDOUT as JSON strings in a pretty format, with indentation
-  # and over many lines.
-  #
-  %a{deprecated}
-  def jj: (*_ToJson) -> nil
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1486,725 +1497,11 @@ module Kernel
   # The *opts* argument is passed through to generate/parse respectively. See
   # generate and parse for their documentation.
   #
-  def JSON: (string source, ?JSON::options opts) -> untyped
-          | (_ToJson obj, ?JSON::options opts) -> String
+  def JSON: (string source, ?JSON::options? opts) -> untyped
+          | (_ToJson obj, ?(JSON::options | JSON::State)? opts) -> String
 end
 
 %a{annotate:rdoc:skip}
 class Object
-  # Converts this object to a string (calling #to_s), converts
-  # it to a JSON string, and returns the result. This is a fallback, if no
-  # special method #to_json was defined for some object.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class NilClass
-  # Returns a JSON string for nil: 'null'.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class TrueClass
-  # Returns a JSON string for true: 'true'.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class FalseClass
-  # Returns a JSON string for false: 'false'.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class String
-  # This string should be encoded with UTF-8 A call to this method
-  # returns a JSON string encoded with UTF16 big endian characters as
-  # \u????.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Integer
-  # Returns a JSON string representation for this Integer number.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Float
-  # Returns a JSON string representation for this Float number.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Hash[unchecked out K, unchecked out V]
-  # Returns a JSON string containing a JSON object, that is generated from
-  # this Hash instance.
-  # _state_ is a JSON::State object, that can also be used to configure the
-  # produced JSON string output further.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Array[unchecked out E]
-  # Returns a JSON string containing a JSON array, that is generated from
-  # this Array instance.
-  # _state_ is a JSON::State object, that can also be used to configure the
-  # produced JSON string output further.
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class BigDecimal
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/bigdecimal.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/bigdecimal.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>BigDecimal#as_json</code> and
-  # <code>BigDecimal.json_create</code> may be used to serialize and deserialize a
-  # BigDecimal object; see [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>BigDecimal#as_json</code> serializes `self`, returning a
-  # 2-element hash representing `self`:
-  #
-  #     require 'json/add/bigdecimal'
-  #     x = BigDecimal(2).as_json             # => {"json_class"=>"BigDecimal", "b"=>"27:0.2e1"}
-  #     y = BigDecimal(2.0, 4).as_json        # => {"json_class"=>"BigDecimal", "b"=>"36:0.2e1"}
-  #     z = BigDecimal(Complex(2, 0)).as_json # => {"json_class"=>"BigDecimal", "b"=>"27:0.2e1"}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a
-  # BigDecimal object:
-  #
-  #     BigDecimal.json_create(x) # => 0.2e1
-  #     BigDecimal.json_create(y) # => 0.2e1
-  #     BigDecimal.json_create(z) # => 0.2e1
-  #
-  def as_json: (*untyped) -> Hash[String, String]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/bigdecimal.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/bigdecimal'
-  #     puts BigDecimal(2).to_json
-  #     puts BigDecimal(2.0, 4).to_json
-  #     puts BigDecimal(Complex(2, 0)).to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"BigDecimal","b":"27:0.2e1"}
-  #     {"json_class":"BigDecimal","b":"36:0.2e1"}
-  #     {"json_class":"BigDecimal","b":"27:0.2e1"}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Complex
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/complex.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Numeric] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/complex.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Complex#as_json</code> and <code>Complex.json_create</code> may
-  # be used to serialize and deserialize a Complex object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Complex#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/complex'
-  #     x = Complex(2).as_json      # => {"json_class"=>"Complex", "r"=>2, "i"=>0}
-  #     y = Complex(2.0, 4).as_json # => {"json_class"=>"Complex", "r"=>2.0, "i"=>4}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Complex
-  # object:
-  #
-  #     Complex.json_create(x) # => (2+0i)
-  #     Complex.json_create(y) # => (2.0+4i)
-  #
-  def as_json: (*untyped) -> Hash[String, String | Numeric]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/complex.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/complex'
-  #     puts Complex(2).to_json
-  #     puts Complex(2.0, 4).to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Complex","r":2,"i":0}
-  #     {"json_class":"Complex","r":2.0,"i":4}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Date
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Integer | Float] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Date#as_json</code> and <code>Date.json_create</code> may be
-  # used to serialize and deserialize a Date object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Date#as_json</code> serializes `self`, returning a 2-element hash
-  # representing `self`:
-  #
-  #     require 'json/add/date'
-  #     x = Date.today.as_json
-  #     # => {"json_class"=>"Date", "y"=>2023, "m"=>11, "d"=>21, "sg"=>2299161.0}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Date
-  # object:
-  #
-  #     Date.json_create(x)
-  #     # => #<Date: 2023-11-21 ((2460270j,0s,0n),+0s,2299161j)>
-  #
-  def as_json: (*untyped) -> Hash[String, String | Integer | Float]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/date'
-  #     puts Date.today.to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Date","y":2023,"m":11,"d":21,"sg":2299161.0}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class DateTime
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date_time.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Integer | Float] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date_time.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>DateTime#as_json</code> and <code>DateTime.json_create</code>
-  # may be used to serialize and deserialize a DateTime object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>DateTime#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/datetime'
-  #     x = DateTime.now.as_json
-  #     # => {"json_class"=>"DateTime", "y"=>2023, "m"=>11, "d"=>21, "sg"=>2299161.0}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a DateTime
-  # object:
-  #
-  #     DateTime.json_create(x) # BUG? Raises Date::Error "invalid date"
-  #
-  def as_json: (*untyped) -> Hash[String, String | Integer | Float]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/date_time.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/datetime'
-  #     puts DateTime.now.to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"DateTime","y":2023,"m":11,"d":21,"sg":2299161.0}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Exception
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/exception.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Array[String] | nil] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/exception.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Exception#as_json</code> and <code>Exception.json_create</code>
-  # may be used to serialize and deserialize a Exception object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Exception#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/exception'
-  #     x = Exception.new('Foo').as_json # => {"json_class"=>"Exception", "m"=>"Foo", "b"=>nil}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a
-  # Exception object:
-  #
-  #     Exception.json_create(x) # => #<Exception: Foo>
-  #
-  def as_json: (*untyped) -> Hash[String, String | Array[String] | nil]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/exception.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/exception'
-  #     puts Exception.new('Foo').to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Exception","m":"Foo","b":null}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class OpenStruct
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/ostruct.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Hash[Symbol, untyped]] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/ostruct.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>OpenStruct#as_json</code> and
-  # <code>OpenStruct.json_create</code> may be used to serialize and deserialize a
-  # OpenStruct object; see [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>OpenStruct#as_json</code> serializes `self`, returning a
-  # 2-element hash representing `self`:
-  #
-  #     require 'json/add/ostruct'
-  #     x = OpenStruct.new('name' => 'Rowdy', :age => nil).as_json
-  #     # => {"json_class"=>"OpenStruct", "t"=>{:name=>'Rowdy', :age=>nil}}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a
-  # OpenStruct object:
-  #
-  #     OpenStruct.json_create(x)
-  #     # => #<OpenStruct name='Rowdy', age=nil>
-  #
-  def as_json: (*untyped) -> Hash[String, String | Hash[Symbol, untyped]]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/ostruct.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/ostruct'
-  #     puts OpenStruct.new('name' => 'Rowdy', :age => nil).to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"OpenStruct","t":{'name':'Rowdy',"age":null}}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Range[out E]
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/range.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: [A] (Hash[String, String | [ A, A, bool ]] object) -> Range[A]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/range.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Range#as_json</code> and <code>Range.json_create</code> may be
-  # used to serialize and deserialize a Range object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Range#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/range'
-  #     x = (1..4).as_json     # => {"json_class"=>"Range", "a"=>[1, 4, false]}
-  #     y = (1...4).as_json    # => {"json_class"=>"Range", "a"=>[1, 4, true]}
-  #     z = ('a'..'d').as_json # => {"json_class"=>"Range", "a"=>["a", "d", false]}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Range
-  # object:
-  #
-  #     Range.json_create(x) # => 1..4
-  #     Range.json_create(y) # => 1...4
-  #     Range.json_create(z) # => "a".."d"
-  #
-  def as_json: (*untyped) -> Hash[String, String | [ E, E, bool ]]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/range.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/range'
-  #     puts (1..4).to_json
-  #     puts (1...4).to_json
-  #     puts ('a'..'d').to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Range","a":[1,4,false]}
-  #     {"json_class":"Range","a":[1,4,true]}
-  #     {"json_class":"Range","a":["a","d",false]}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Rational
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/rational.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Integer] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/rational.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Rational#as_json</code> and <code>Rational.json_create</code>
-  # may be used to serialize and deserialize a Rational object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Rational#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/rational'
-  #     x = Rational(2, 3).as_json
-  #     # => {"json_class"=>"Rational", "n"=>2, "d"=>3}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Rational
-  # object:
-  #
-  #     Rational.json_create(x)
-  #     # => (2/3)
-  #
-  def as_json: (*untyped) -> Hash[String, String | Integer]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/rational.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/rational'
-  #     puts Rational(2, 3).to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Rational","n":2,"d":3}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Regexp
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/regexp.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Integer] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/regexp.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Regexp#as_json</code> and <code>Regexp.json_create</code> may be
-  # used to serialize and deserialize a Regexp object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Regexp#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/regexp'
-  #     x = /foo/.as_json
-  #     # => {"json_class"=>"Regexp", "o"=>0, "s"=>"foo"}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Regexp
-  # object:
-  #
-  #     Regexp.json_create(x) # => /foo/
-  #
-  def as_json: (*untyped) -> Hash[String, String | Integer]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/regexp.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/regexp'
-  #     puts /foo/.to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Regexp","o":0,"s":"foo"}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Set[unchecked out A]
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/set.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: [A] (Hash[String, String | Array[A]] object) -> Set[A]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/set.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Set#as_json</code> and <code>Set.json_create</code> may be used
-  # to serialize and deserialize a Set object; see [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Set#as_json</code> serializes `self`, returning a 2-element hash
-  # representing `self`:
-  #
-  #     require 'json/add/set'
-  #     x = Set.new(%w/foo bar baz/).as_json
-  #     # => {"json_class"=>"Set", "a"=>["foo", "bar", "baz"]}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Set
-  # object:
-  #
-  #     Set.json_create(x) # => #<Set: {"foo", "bar", "baz"}>
-  #
-  def as_json: (*untyped) -> Hash[String, String | Array[A]]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/set.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/set'
-  #     puts Set.new(%w/foo bar baz/).to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Set","a":["foo","bar","baz"]}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Struct[E]
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/struct.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: [E] (Hash[String, String | Array[E]] object) -> Struct[E]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/struct.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Struct#as_json</code> and <code>Struct.json_create</code> may be
-  # used to serialize and deserialize a Struct object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Struct#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/struct'
-  #     Customer = Struct.new('Customer', :name, :address, :zip)
-  #     x = Struct::Customer.new.as_json
-  #     # => {"json_class"=>"Struct::Customer", "v"=>[nil, nil, nil]}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Struct
-  # object:
-  #
-  #     Struct::Customer.json_create(x)
-  #     # => #<struct Struct::Customer name=nil, address=nil, zip=nil>
-  #
-  def as_json: (*untyped) -> Hash[String, String | Array[E]]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/struct.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/struct'
-  #     Customer = Struct.new('Customer', :name, :address, :zip)
-  #     puts Struct::Customer.new.to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Struct","t":{'name':'Rowdy',"age":null}}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Symbol
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/symbol.rb
-  #   - json_create(o)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/symbol.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Symbol#as_json</code> and <code>Symbol.json_create</code> may be
-  # used to serialize and deserialize a Symbol object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Symbol#as_json</code> serializes `self`, returning a 2-element
-  # hash representing `self`:
-  #
-  #     require 'json/add/symbol'
-  #     x = :foo.as_json
-  #     # => {"json_class"=>"Symbol", "s"=>"foo"}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Symbol
-  # object:
-  #
-  #     Symbol.json_create(x) # => :foo
-  #
-  def as_json: (*untyped) -> Hash[String, String]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/symbol.rb
-  #   - to_json(state = nil, *a)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/symbol'
-  #     puts :foo.to_json
-  #
-  # Output:
-  #
-  #     # {"json_class":"Symbol","s":"foo"}
-  #
-  def to_json: (?JSON::State? state) -> String
-end
-
-%a{annotate:rdoc:skip}
-class Time
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/time.rb
-  #   - json_create(object)
-  # -->
-  # See #as_json.
-  #
-  def self.json_create: (Hash[String, String | Integer] object) -> instance
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/time.rb
-  #   - as_json(*)
-  # -->
-  # Methods <code>Time#as_json</code> and <code>Time.json_create</code> may be
-  # used to serialize and deserialize a Time object; see
-  # [Marshal](rdoc-ref:Marshal).
-  #
-  # Method <code>Time#as_json</code> serializes `self`, returning a 2-element hash
-  # representing `self`:
-  #
-  #     require 'json/add/time'
-  #     x = Time.now.as_json
-  #     # => {"json_class"=>"Time", "s"=>1700931656, "n"=>472846644}
-  #
-  # Method <code>JSON.create</code> deserializes such a hash, returning a Time
-  # object:
-  #
-  #     Time.json_create(x)
-  #     # => 2023-11-25 11:00:56.472846644 -0600
-  #
-  def as_json: (*untyped) -> Hash[String, String | Integer]
-
-  # <!--
-  #   rdoc-file=ext/json/lib/json/add/time.rb
-  #   - to_json(*args)
-  # -->
-  # Returns a JSON string representing `self`:
-  #
-  #     require 'json/add/time'
-  #     puts Time.now.to_json
-  #
-  # Output:
-  #
-  #     {"json_class":"Time","s":1700931678,"n":980650786}
-  #
-  def to_json: (?JSON::State? state) -> String
+  include JSON::GeneratorMethods
 end
