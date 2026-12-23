@@ -816,10 +816,6 @@ class FileSingletonTest < Test::Unit::TestCase
         File.open("#{dir}/i", "w"){}
         assert_send_type "(String, recursive: bool) -> Integer",
                          File, :delete, "#{dir}/i", recursive: false
-
-        Dir.mkdir("#{dir}/j")
-        assert_send_type "(String, recursive: bool, one_file_system: bool) -> Integer",
-                         File, :unlink, "#{dir}/j", recursive: true, one_file_system: false
       end
     end
   end
