@@ -41,6 +41,13 @@ class PTYSingletonTest < Test::Unit::TestCase
                       PTY, :getpty, "echo" do |r, w, pid| 1 end
   end
 
+  def test_spawn_env
+    assert_send_type "(Hash[String, String?], String, String) { ([File, File, Integer]) -> void } -> nil",
+                     PTY, :spawn, { "RBS_TEST" => "1", "RBS_UNSET" => nil }, "echo", "a" do |r, w, pid| 1 end
+    assert_send_type "(String, in: String) { ([File, File, Integer]) -> void } -> nil",
+                     PTY, :spawn, "echo", in: IO::NULL do |r, w, pid| 1 end
+  end
+
   def test_spawn
     _, _, pid = assert_send_type "(*::String command) -> [ ::IO, ::IO, ::Integer ]",
                                  PTY, :spawn, "echo"
