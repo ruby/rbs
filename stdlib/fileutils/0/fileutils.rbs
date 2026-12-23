@@ -1757,4 +1757,22 @@ module FileUtils
   # Related: FileUtils.touch.
   #
   def self?.uptodate?: (::path new, _Each[::path] old_list) -> bool
+
+  module Verbose
+    include FileUtils
+
+    extend Verbose
+  end
+
+  module NoWrite
+    include FileUtils
+
+    extend NoWrite
+  end
+
+  module DryRun
+    include FileUtils
+
+    extend DryRun
+  end
 end
