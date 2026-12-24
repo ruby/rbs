@@ -58,7 +58,7 @@ class UNIXServer < UNIXSocket
   #
   def accept_nonblock: () -> UNIXSocket
                      | (exception: true) -> UNIXSocket
-                     | (exception: false) -> (UNIXSocket | :wait_readable)
+                     | (exception: boolish) -> (UNIXSocket | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/unixserver.c

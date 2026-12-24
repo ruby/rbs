@@ -29,6 +29,8 @@ class BasicSocketNonblockInstanceTest < Test::Unit::TestCase
                        a, :recv_nonblock, 1
       assert_send_type "(::Integer, exception: false) -> nil",
                        a, :recv_nonblock, 1, exception: false
+      assert_send_type "(::Integer, exception: nil) -> nil",
+                       a, :recv_nonblock, 1, exception: nil
     end
   end
 
@@ -44,6 +46,8 @@ class BasicSocketNonblockInstanceTest < Test::Unit::TestCase
                        a, :recvmsg_nonblock
       assert_send_type "(exception: false) -> nil",
                        a, :recvmsg_nonblock, exception: false
+      assert_send_type "(exception: nil) -> nil",
+                       a, :recvmsg_nonblock, exception: nil
     end
   end
 
@@ -55,6 +59,8 @@ class BasicSocketNonblockInstanceTest < Test::Unit::TestCase
                        a, :sendmsg_nonblock, "abc", exception: true
       assert_send_type "(::String, exception: false) -> ::Integer",
                        a, :sendmsg_nonblock, "abc", exception: false
+      assert_send_type "(::String, exception: nil) -> ::Integer",
+                       a, :sendmsg_nonblock, "abc", exception: nil
 
       chunk = "x" * 65536
       result = nil
@@ -82,7 +88,7 @@ class SocketNonblockInstanceTest < Test::Unit::TestCase
     assert_send_type "(exception: false) -> :wait_readable",
                      server, :accept_nonblock, exception: false
 
-    3.times { TCPSocket.new("127.0.0.1", server.local_address.ip_port) }
+    4.times { TCPSocket.new("127.0.0.1", server.local_address.ip_port) }
     IO.select([server])
     assert_send_type "() -> [::Socket, ::Addrinfo]",
                      server, :accept_nonblock
@@ -92,6 +98,9 @@ class SocketNonblockInstanceTest < Test::Unit::TestCase
     IO.select([server])
     assert_send_type "(exception: false) -> [::Socket, ::Addrinfo]",
                      server, :accept_nonblock, exception: false
+    IO.select([server])
+    assert_send_type "(exception: nil) -> [::Socket, ::Addrinfo]",
+                     server, :accept_nonblock, exception: nil
   ensure
     server&.close
   end
@@ -110,6 +119,9 @@ class SocketNonblockInstanceTest < Test::Unit::TestCase
         end.close
         Socket.new(:UNIX, :STREAM).tap do |s|
           assert_send_type "(::String, exception: false) -> ::Integer", s, :connect_nonblock, addr, exception: false
+        end.close
+        Socket.new(:UNIX, :STREAM).tap do |s|
+          assert_send_type "(::String, exception: nil) -> ::Integer", s, :connect_nonblock, addr, exception: nil
         end.close
       end
     end
@@ -132,6 +144,8 @@ class SocketNonblockInstanceTest < Test::Unit::TestCase
                        a, :recvfrom_nonblock, 1
       assert_send_type "(::Integer, exception: false) -> nil",
                        a, :recvfrom_nonblock, 1, exception: false
+      assert_send_type "(::Integer, exception: nil) -> nil",
+                       a, :recvfrom_nonblock, 1, exception: nil
     end
   end
 end
@@ -151,7 +165,7 @@ class UDPSocketNonblockInstanceTest < Test::Unit::TestCase
     assert_send_type "(::Integer, exception: false) -> :wait_readable",
                      receiver, :recvfrom_nonblock, 10, exception: false
 
-    3.times { sender.send("abc", 0) }
+    4.times { sender.send("abc", 0) }
     IO.select([receiver])
     assert_send_type "(::Integer) -> [::String, [::String, ::Integer, ::String, ::String]]",
                      receiver, :recvfrom_nonblock, 10
@@ -161,6 +175,9 @@ class UDPSocketNonblockInstanceTest < Test::Unit::TestCase
     IO.select([receiver])
     assert_send_type "(::Integer, exception: false) -> [::String, [::String, ::Integer, ::String, ::String]]",
                      receiver, :recvfrom_nonblock, 10, exception: false
+    IO.select([receiver])
+    assert_send_type "(::Integer, exception: nil) -> [::String, [::String, ::Integer, ::String, ::String]]",
+                     receiver, :recvfrom_nonblock, 10, exception: nil
   ensure
     receiver&.close
     sender&.close
@@ -178,13 +195,15 @@ class TCPServerNonblockInstanceTest < Test::Unit::TestCase
       assert_send_type "(exception: false) -> :wait_readable",
                        server, :accept_nonblock, exception: false
 
-      clients = 3.times.map { TCPSocket.new("127.0.0.1", server.addr[1]) }
+      clients = 4.times.map { TCPSocket.new("127.0.0.1", server.addr[1]) }
       IO.select([server])
       assert_send_type("() -> ::TCPSocket", server, :accept_nonblock).close
       IO.select([server])
       assert_send_type("(exception: true) -> ::TCPSocket", server, :accept_nonblock, exception: true).close
       IO.select([server])
       assert_send_type("(exception: false) -> ::TCPSocket", server, :accept_nonblock, exception: false).close
+      IO.select([server])
+      assert_send_type("(exception: nil) -> ::TCPSocket", server, :accept_nonblock, exception: nil).close
       clients.each(&:close)
     end
   end
@@ -203,10 +222,11 @@ class UNIXServerNonblockInstanceTest < Test::Unit::TestCase
         assert_send_type "(exception: false) -> :wait_readable",
                          server, :accept_nonblock, exception: false
 
-        clients = 3.times.map { UNIXSocket.new(path) }
+        clients = 4.times.map { UNIXSocket.new(path) }
         assert_send_type("() -> ::UNIXSocket", server, :accept_nonblock).close
         assert_send_type("(exception: true) -> ::UNIXSocket", server, :accept_nonblock, exception: true).close
         assert_send_type("(exception: false) -> ::UNIXSocket", server, :accept_nonblock, exception: false).close
+        assert_send_type("(exception: nil) -> ::UNIXSocket", server, :accept_nonblock, exception: nil).close
         clients.each(&:close)
       end
     end

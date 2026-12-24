@@ -332,7 +332,7 @@ class BasicSocket < IO
   #
   def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf) -> String?
                    | (Integer maxlen, ?Integer flags, ?String buf, exception: true) -> String?
-                   | (Integer maxlen, ?Integer flags, ?String buf, exception: false) -> (String | :wait_readable | nil)
+                   | (Integer maxlen, ?Integer flags, ?String buf, exception: boolish) -> (String | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -405,7 +405,7 @@ class BasicSocket < IO
   #
   def recvmsg_nonblock: (?Integer dlen, ?Integer flags, ?Integer clen, ?scm_rights: boolish) -> [ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ]?
                       | (?Integer dlen, ?Integer flags, ?Integer clen, exception: true, ?scm_rights: boolish) -> [ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ]?
-                      | (?Integer dlen, ?Integer flags, ?Integer clen, exception: false, ?scm_rights: boolish) -> ([ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ] | :wait_readable | nil)
+                      | (?Integer dlen, ?Integer flags, ?Integer clen, exception: boolish, ?scm_rights: boolish) -> ([ String, Addrinfo, Integer?, Array[Socket::AncillaryData] ] | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
@@ -495,7 +495,7 @@ class BasicSocket < IO
   #
   def sendmsg_nonblock: (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls) -> Integer
                       | (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, exception: true) -> Integer
-                      | (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, exception: false) -> (Integer | :wait_writable)
+                      | (String mesg, ?Integer flags, ?Addrinfo | String dest_sockaddr, *Socket::AncillaryData controls, exception: boolish) -> (Integer | :wait_writable)
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
