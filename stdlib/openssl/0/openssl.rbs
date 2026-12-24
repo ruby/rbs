@@ -10715,7 +10715,8 @@ module OpenSSL
       # -->
       # A non-blocking version of #sysread.
       #
-      def sysread_nonblock: (*untyped) -> untyped
+      def sysread_nonblock: (Integer length, ?String? buffer, ?exception: true) -> String
+                          | (Integer length, ?String? buffer, exception: boolish) -> (String | :wait_readable | :wait_writable | nil)
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
@@ -10724,7 +10725,8 @@ module OpenSSL
       # -->
       # Writes *string* to the SSL connection in a non-blocking manner.
       #
-      def syswrite_nonblock: (*untyped) -> untyped
+      def syswrite_nonblock: (string, ?exception: true) -> Integer
+                           | (string, exception: boolish) -> (Integer | :wait_readable | :wait_writable)
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
