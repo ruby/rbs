@@ -733,9 +733,6 @@ class Digest::BLAKE3 < Digest::Base
   LIBRARY_VERSION: String
 end
 
-class Digest::CRC32 < Digest::Base
-end
-
 %a{annotate:rdoc:skip}
 class Object
   # <!--
