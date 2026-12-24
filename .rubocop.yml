@@ -80,6 +80,8 @@ StdlibTest/NonTypeAssertion:
   Exclude:
     # Compares RBS constant declarations with runtime constants.
     - 'test/stdlib/constant_drift_test.rb'
+    # Compares RBS method declarations with runtime methods.
+    - 'test/stdlib/method_drift_test.rb'
   AllowedMethods:
     - assert_send_type
     - assert_send_type_error
