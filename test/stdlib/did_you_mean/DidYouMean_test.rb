@@ -12,6 +12,133 @@ class DidYouMean::CorrectableTest < Test::Unit::TestCase
     assert_send_type  "() -> ::Array[::String]",
                       c.new, :corrections
   end
+
+  def name_error
+    DidYouMeanCorrectableTestUnknownConstan
+  rescue NameError => error
+    error
+  end
+
+  def no_method_error
+    Object.new.instance_variable_gett(:@foo)
+  rescue NoMethodError => error
+    error
+  end
+
+  def test_corrections_of_errors
+    assert_send_type  "() -> ::Array[::String | ::Symbol]",
+                      name_error, :corrections
+    assert_send_type  "() -> ::Array[::String | ::Symbol]",
+                      no_method_error, :corrections
+    assert_send_type  "() -> ::Array[::String | ::Symbol]",
+                      (begin; String.then { Strin }; rescue NameError => e; e; end), :corrections
+  end
+
+  def test_detailed_message
+    assert_send_type  "() -> ::String",
+                      no_method_error, :detailed_message
+    assert_send_type  "(highlight: bool) -> ::String",
+                      no_method_error, :detailed_message, highlight: true
+    assert_send_type  "(highlight: bool, did_you_mean: bool) -> ::String",
+                      no_method_error, :detailed_message, highlight: false, did_you_mean: false
+  end
+
+  def test_original_message
+    assert_send_type  "() -> ::String",
+                      name_error, :original_message
+  end
+
+  def test_spell_checker
+    assert_send_type  "() -> ::DidYouMean::_SpellChecker",
+                      name_error, :spell_checker
+    assert_send_type  "() -> ::DidYouMean::_SpellChecker",
+                      no_method_error, :spell_checker
+  end
+end
+
+class DidYouMeanSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "did_you_mean"
+  testing "singleton(::DidYouMean)"
+
+  def test_spell_checkers
+    assert_send_type  "() -> ::Hash[::String, ::DidYouMean::_SpellCheckerClass]",
+                      DidYouMean, :spell_checkers
+  end
+
+  def test_correct_error
+    spell_checkers = DidYouMean.spell_checkers
+    error_class = Class.new(StandardError)
+    assert_send_type  "(::Class, ::DidYouMean::_SpellCheckerClass) -> void",
+                      DidYouMean, :correct_error, error_class, DidYouMean::NullChecker
+    assert_send_type  "(::String, ::DidYouMean::_SpellCheckerClass) -> void",
+                      DidYouMean, :correct_error, "DidYouMeanSingletonTestError", DidYouMean::NullChecker
+  ensure
+    DidYouMean.instance_variable_set(:@spell_checkers, spell_checkers)
+  end
+
+  def test_formatter
+    assert_send_type  "() -> ::DidYouMean::_Formatter",
+                      DidYouMean, :formatter
+  end
+
+  def test_PlainFormatter
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    assert_const_type "singleton(::DidYouMean::Formatter)", "DidYouMean::PlainFormatter"
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  def test_formatter=
+    formatter = DidYouMean.formatter
+    custom = Class.new { def self.message_for(corrections) = "" }
+    assert_send_type  "(::DidYouMean::_Formatter) -> ::DidYouMean::_Formatter",
+                      DidYouMean, :formatter=, custom
+  ensure
+    DidYouMean.formatter = formatter
+  end
+end
+
+class DidYouMean::ClassNameCheckerSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "did_you_mean"
+  testing "singleton(::DidYouMean::ClassNameChecker)"
+
+  def test_new
+    assert_send_type  "(::NameError[untyped]) -> ::DidYouMean::ClassNameChecker",
+                      DidYouMean::ClassNameChecker, :new, NameError.new("uninitialized constant Strin", :Strin, receiver: Object)
+  end
+end
+
+class DidYouMean::ClassNameCheckerTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "did_you_mean"
+  testing "::DidYouMean::ClassNameChecker"
+
+  def checker
+    DidYouMean::ClassNameChecker.new(NameError.new("uninitialized constant Strin", :Strin, receiver: Object))
+  end
+
+  def test_class_name
+    assert_send_type  "() -> ::Symbol", checker, :class_name
+    assert_send_type  "() -> nil", DidYouMean::ClassNameChecker.new(NameError.new("uninitialized constant Strin", nil, receiver: Object)), :class_name
+  end
+
+  def test_class_names
+    assert_send_type  "() -> ::Array[::String]", checker, :class_names
+  end
+
+  def test_corrections
+    assert_send_type  "() -> ::Array[::String]", checker, :corrections
+  end
+
+  def test_scopes
+    assert_send_type  "() -> ::Array[::Module]", checker, :scopes
+  end
 end
 
 class DidYouMean::FormatterSingletonTest < Test::Unit::TestCase
@@ -33,8 +160,10 @@ class DidYouMean::JaroSingletonTest < Test::Unit::TestCase
   testing "singleton(::DidYouMean::Jaro)"
 
   def test_distance
-    assert_send_type  "(::String, ::String) -> ::Integer",
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
                       DidYouMean::Jaro, :distance, "foo", "bar"
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
+                      DidYouMean::Jaro, :distance, "foo", "foa"
   end
 end
 
@@ -46,7 +175,7 @@ class DidYouMean::JaroTest < Test::Unit::TestCase
 
   def test_distance
     c = Class.new.include(DidYouMean::Jaro)
-    assert_send_type  "(::String, ::String) -> ::Integer",
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
                       c.new, :distance, "foo", "bar"
   end
 end
@@ -58,8 +187,10 @@ class DidYouMean::JaroWinklerSingletonTest < Test::Unit::TestCase
   testing "singleton(::DidYouMean::JaroWinkler)"
 
   def test_distance
-    assert_send_type  "(::String, ::String) -> ::Integer",
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
                       DidYouMean::JaroWinkler, :distance, "foo", "bar"
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
+                      DidYouMean::JaroWinkler, :distance, "foo", "foa"
   end
 end
 
@@ -71,7 +202,7 @@ class DidYouMean::JaroWinklerTest < Test::Unit::TestCase
 
   def test_distance
     c = Class.new.include(DidYouMean::JaroWinkler)
-    assert_send_type  "(::String, ::String) -> ::Integer",
+    assert_send_type  "(::String, ::String) -> (::Integer | ::Float)",
                       c.new, :distance, "foo", "bar"
   end
 end

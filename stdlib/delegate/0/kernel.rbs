@@ -43,5 +43,5 @@ class Object
   #       # ...
   #     end
   #
-  def DelegateClass: (Class) -> Class
+  private def DelegateClass: (Class superclass) ?{ (Class klass) [self: Class] -> void } -> Class
 end

@@ -53,7 +53,7 @@ class PrettyPrint
   #       output
   #     end
   #
-  def self.format: (?untyped output, ?Integer maxwidth, ?String newline, ?^(Integer) -> Integer genspace) { (PrettyPrint) -> untyped } -> _Output
+  def self.format: (?untyped output, ?Integer maxwidth, ?String newline, ?^(Integer) -> String genspace) { (PrettyPrint) -> untyped } -> _Output
 
   # <!--
   #   rdoc-file=lib/prettyprint.rb
@@ -66,7 +66,7 @@ class PrettyPrint
   # The invocation of `breakable` in the block doesn't break a line and is treated
   # as just an invocation of `text`.
   #
-  def self.singleline_format: (?untyped output, ?Integer? maxwidth, ?String? newline, ?^(Integer) -> Integer? genspace) { (PrettyPrint::SingleLine) -> untyped } -> _Output
+  def self.singleline_format: (?untyped output, ?Integer? maxwidth, ?String? newline, ?(^(Integer) -> String)? genspace) { (PrettyPrint::SingleLine) -> untyped } -> _Output
 
   # <!--
   #   rdoc-file=lib/prettyprint.rb
@@ -89,7 +89,7 @@ class PrettyPrint
   # The block is used to generate spaces. {|width| ' ' * width} is used if it is
   # not given.
   #
-  def initialize: (?untyped output, ?Integer maxwidth, ?String newline, ?^(Integer) -> Integer genspace) -> void
+  def initialize: (?untyped output, ?Integer maxwidth, ?String newline) ?{ (Integer) -> String } -> void
 
   # <!-- rdoc-file=lib/prettyprint.rb -->
   # The output object.
@@ -386,6 +386,10 @@ class PrettyPrint
     # *   `close_width` - noop argument. Present for compatibility.
     #
     def group: (?Integer? indent, ?String open_obj, ?String close_obj, ?Integer? open_width, ?Integer? close_width) { () -> untyped } -> untyped
+
+    def group_sub: () { () -> untyped } -> untyped
+
+    def break_outmost_groups: () -> nil
 
     def flush: () -> nil
 

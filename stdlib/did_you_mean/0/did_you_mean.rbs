@@ -71,24 +71,86 @@
 #     # => NoMethodError (undefined method `zeor?' for 1:Integer)
 #
 module DidYouMean
+  interface _SpellChecker
+    def corrections: () -> Array[untyped]
+  end
+
+  interface _SpellCheckerClass
+    def new: (untyped exception) -> _SpellChecker
+  end
+
+  interface _Formatter
+    def message_for: (Array[untyped] corrections) -> String
+  end
+
   NameErrorCheckers: Object
 
   VERSION: String
 
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - correct_error(error_class, spell_checker)
+  # -->
+  # Adds `DidYouMean` functionality to an error using a given spell checker
+  #
+  def self.correct_error: (Class | _ToS error_class, _SpellCheckerClass spell_checker) -> void
+
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - formatter()
+  # -->
+  # Returns the currently set formatter. By default, it is set to
+  # <code>DidYouMean::Formatter</code>.
+  #
+  def self.formatter: () -> _Formatter
+
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - formatter=(formatter)
+  # -->
+  # Updates the primary formatter used to format the suggestions.
+  #
+  def self.formatter=: (_Formatter formatter) -> _Formatter
+
+  # <!--
+  #   rdoc-file=lib/did_you_mean.rb
+  #   - spell_checkers()
+  # -->
+  # Returns a sharable hash map of error types and spell checker objects.
+  #
+  def self.spell_checkers: () -> Hash[String, _SpellCheckerClass]
+
   class ClassNameChecker
-    class ClassName < ::String
-    end
+    def initialize: (NameError[untyped] exception) -> void
+
+    attr_reader class_name: Symbol?
+
+    def class_names: () -> Array[String]
+
+    def corrections: () -> Array[String]
+
+    def scopes: () -> Array[Module]
   end
 
   module Correctable
-    SKIP_TO_S_FOR_SUPER_LOOKUP: true
-
     # <!--
     #   rdoc-file=lib/did_you_mean/core_ext/name_error.rb
     #   - corrections()
     # -->
     #
-    def corrections: () -> Array[String]
+    def corrections: () -> Array[String | Symbol]
+
+    def detailed_message: (?highlight: boolish, ?did_you_mean: boolish, **untyped) -> String
+
+    # <!--
+    #   rdoc-file=lib/did_you_mean/core_ext/name_error.rb
+    #   - original_message()
+    # -->
+    # just for compatibility
+    #
+    def original_message: () -> String
+
+    def spell_checker: () -> _SpellChecker
   end
 
   # <!-- rdoc-file=lib/did_you_mean/formatter.rb -->
@@ -124,6 +186,9 @@ module DidYouMean
     def self.message_for: (Array[String] corrections) -> String
   end
 
+  %a{deprecated}
+  class PlainFormatter = Formatter
+
   module JaroWinkler
     WEIGHT: Float
 
@@ -134,7 +199,7 @@ module DidYouMean
     #   - distance(str1, str2)
     # -->
     #
-    def self?.distance: (String, String) -> Integer
+    def self?.distance: (String, String) -> (Integer | Float)
   end
 
   module Jaro
@@ -143,7 +208,7 @@ module DidYouMean
     #   - distance(str1, str2)
     # -->
     #
-    def self?.distance: (String, String) -> Integer
+    def self?.distance: (String, String) -> (Integer | Float)
   end
 
   class KeyErrorChecker
@@ -231,9 +296,6 @@ module DidYouMean
   end
 
   class RequirePathChecker
-    INITIAL_LOAD_PATH: Array[String]
-    ENV_SPECIFIC_EXT: String
-
     # <!--
     #   rdoc-file=lib/did_you_mean/spell_checkers/require_path_checker.rb
     #   - requireables()
