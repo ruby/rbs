@@ -1,1 +1,3 @@
 module YAML = Psych
+
+Psych::LOADER_VERSION: String

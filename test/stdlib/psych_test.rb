@@ -18,6 +18,97 @@ class PsychSingletonTest < Test::Unit::TestCase
     assert_const_type "String", "Psych::VERSION"
   end
 
+  def test_BACKEND
+    if_ruby("4.1"..) do
+      assert_const_type "String", "Psych::BACKEND"
+    end
+  end
+
+  def test_parse_symbols
+    assert_send_type(
+      "(::String, parse_symbols: bool) -> untyped",
+      Psych, :load, ":foo", parse_symbols: false
+    )
+    assert_send_type(
+      "(::String, parse_symbols: bool) -> untyped",
+      Psych, :safe_load, ":foo", parse_symbols: false
+    )
+    assert_send_type(
+      "(::String, parse_symbols: bool) -> untyped",
+      Psych, :unsafe_load, ":foo", parse_symbols: false
+    )
+    assert_send_type(
+      "(::String, parse_symbols: bool) -> ::Array[untyped]",
+      Psych, :load_stream, ":foo", parse_symbols: false
+    )
+  end
+
+  def test_parser
+    assert_send_type(
+      "() -> ::Psych::Parser",
+      Psych, :parser
+    )
+  end
+
+  class TaggedForAddTag
+  end
+
+  def test_tags
+    assert_send_type(
+      "(::String, ::Class) -> ::String",
+      Psych, :add_tag, "!rbs-test/add-tag", TaggedForAddTag
+    )
+    assert_send_type(
+      "() -> ::Hash[::String, ::String]",
+      Psych, :load_tags
+    )
+    assert_send_type(
+      "() -> ::Hash[::Module, ::String]",
+      Psych, :dump_tags
+    )
+    assert_send_type(
+      "(::Hash[::String, ::String]) -> ::Hash[::String, ::String]",
+      Psych, :load_tags=, Psych.load_tags
+    )
+    assert_send_type(
+      "(::Hash[::Module, ::String]) -> ::Hash[::Module, ::String]",
+      Psych, :dump_tags=, Psych.dump_tags
+    )
+  ensure
+    Psych.load_tags.delete("!rbs-test/add-tag")
+    Psych.dump_tags.delete(TaggedForAddTag)
+  end
+
+  def test_domain_types
+    assert_send_type(
+      "(::String, ::String) { (::String, untyped) -> untyped } -> void",
+      Psych, :add_domain_type, "rbs.example.com,2024", "rbs-test"
+    ) { |_type, value| value }
+    assert_send_type(
+      "(::String) { (::String, untyped) -> untyped } -> void",
+      Psych, :add_builtin_type, "rbs-test-builtin"
+    ) { |_type, value| value }
+    assert_send_type(
+      "() -> ::Hash[::String, [::String, ::Proc?]]",
+      Psych, :domain_types
+    )
+    assert_send_type(
+      "(::Hash[::String, [::String, ::Proc?]]) -> ::Hash[::String, [::String, ::Proc?]]",
+      Psych, :domain_types=, Psych.domain_types
+    )
+    assert_send_type(
+      "(::String) -> [::String, ::Proc?]",
+      Psych, :remove_type, "tag:rbs-test"
+    )
+    assert_send_type(
+      "(::String) -> nil",
+      Psych, :remove_type, "tag:rbs-test"
+    )
+  ensure
+    Psych.remove_type("tag:rbs.example.com,2024:rbs-test")
+    Psych.remove_type("tag:yaml.org,2002:rbs-test-builtin")
+  end
+
   def test_libyaml_version
     assert_send_type(
       "() -> [::Integer, ::Integer, ::Integer]",
@@ -315,6 +406,11 @@ foo: 123
       "(indentation: ::Integer, line_width: ::Integer, canonical: bool, header: bool) -> ::String",
       [1], :to_yaml, indentation: 3, line_width: 30, canonical: true, header: true
     )
+
+    assert_send_type(
+      "(stringify_names: bool) -> ::String",
+      { a: 1 }, :to_yaml, stringify_names: true
+    )
   end
 
   def test_parse
@@ -485,6 +581,11 @@ class PsychNodesNodeTest < Test::Unit::TestCase
                      stream, :each do |node| node end
     assert_send_type "() -> ::Enumerator[::Psych::Nodes::Node, void]",
                      stream, :each
+  end
+
+  def test_to_ruby_parse_symbols
+    assert_send_type "(parse_symbols: bool) -> untyped",
+                     stream, :to_ruby, parse_symbols: false
   end
 
   def test_to_ruby
@@ -793,5 +894,189 @@ class PsychNodesStreamSingletonTest < Test::Unit::TestCase
                      Psych::Nodes::Stream, :new
     assert_send_type "(::Integer) -> ::Psych::Nodes::Stream",
                      Psych::Nodes::Stream, :new, Psych::Nodes::Stream::UTF8
+  end
+end
+
+class PsychParserSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::Parser)"
+
+  def test_constants
+    assert_const_type "Integer", "Psych::Parser::ANY"
+    assert_const_type "Integer", "Psych::Parser::UTF8"
+    assert_const_type "Integer", "Psych::Parser::UTF16LE"
+    assert_const_type "Integer", "Psych::Parser::UTF16BE"
+  end
+
+  def test_new
+    assert_send_type "() -> ::Psych::Parser",
+                     Psych::Parser, :new
+    assert_send_type "(::Psych::Handler) -> ::Psych::Parser",
+                     Psych::Parser, :new, Psych::TreeBuilder.new
+  end
+end
+
+class PsychParserTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "::Psych::Parser"
+
+  def test_handler
+    assert_send_type "() -> ::Psych::Handler",
+                     Psych::Parser.new, :handler
+    assert_send_type "(::Psych::Handler) -> ::Psych::Handler",
+                     Psych::Parser.new, :handler=, Psych::Handler.new
+  end
+
+  def test_external_encoding=
+    assert_send_type "(::Integer) -> ::Integer",
+                     Psych::Parser.new, :external_encoding=, Psych::Parser::UTF8
+  end
+
+  def test_mark
+    assert_send_type "() -> ::Psych::Parser::Mark",
+                     Psych::Parser.new, :mark
+  end
+
+  def test_parse
+    assert_send_type "(::String) -> ::Psych::Parser",
+                     Psych::Parser.new, :parse, "foo: 1"
+    assert_send_type "(::StringIO, ::String) -> ::Psych::Parser",
+                     Psych::Parser.new, :parse, StringIO.new("foo: 1"), "foo.yaml"
+  end
+end
+
+class PsychParserMarkTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "::Psych::Parser::Mark"
+
+  def test_attributes
+    mark = Psych::Parser.new.mark
+
+    assert_send_type "() -> ::Integer", mark, :index
+    assert_send_type "() -> ::Integer", mark, :line
+    assert_send_type "() -> ::Integer", mark, :column
+  end
+end
+
+class PsychHandlerTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "::Psych::Handler"
+
+  def test_EVENTS
+    assert_const_type "Array[Symbol]", "Psych::Handler::EVENTS"
+  end
+
+  def test_events
+    handler = Psych::Handler.new
+
+    assert_send_type "(::Integer) -> void",
+                     handler, :start_stream, Psych::Parser::UTF8
+    assert_send_type "(::Array[::Integer], ::Array[[::String, ::String]], bool) -> void",
+                     handler, :start_document, [1, 1], [["!", "tag:example.com,2000:"]], true
+    assert_send_type "(::String?, ::String?, bool, ::Integer) -> void",
+                     handler, :start_mapping, nil, nil, true, Psych::Nodes::Mapping::BLOCK
+    assert_send_type "(::String?, ::String?, bool, ::Integer) -> void",
+                     handler, :start_sequence, "x", nil, true, Psych::Nodes::Sequence::BLOCK
+    assert_send_type "(::String, ::String?, ::String?, bool, bool, ::Integer) -> void",
+                     handler, :scalar, "foo", nil, nil, true, false, Psych::Nodes::Scalar::PLAIN
+    assert_send_type "(::String) -> void",
+                     handler, :alias, "x"
+    assert_send_type "(::Integer, ::Integer, ::Integer, ::Integer) -> void",
+                     handler, :event_location, 0, 0, 0, 1
+    assert_send_type "() -> void", handler, :end_sequence
+    assert_send_type "() -> void", handler, :end_mapping
+    assert_send_type "(bool) -> void", handler, :end_document, true
+    assert_send_type "() -> void", handler, :end_stream
+    assert_send_type "() -> void", handler, :empty
+    assert_send_type "() -> bool", handler, :streaming?
+  end
+end
+
+class PsychTreeBuilderTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "::Psych::TreeBuilder"
+
+  def test_root
+    assert_send_type "() -> nil",
+                     Psych::TreeBuilder.new, :root
+
+    parser = Psych.parser
+    parser.parse("foo: 1")
+    assert_send_type "() -> ::Psych::Nodes::Stream",
+                     parser.handler, :root
+  end
+end
+
+class PsychSyntaxErrorSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::SyntaxError)"
+
+  def test_new
+    assert_send_type "(::String, ::Integer, ::Integer, ::Integer, ::String, ::String) -> ::Psych::SyntaxError",
+                     Psych::SyntaxError, :new, "foo.yaml", 1, 2, 3, "problem", "context"
+    assert_send_type "(nil, ::Integer, ::Integer, nil, nil, nil) -> ::Psych::SyntaxError",
+                     Psych::SyntaxError, :new, nil, 1, 2, nil, nil, nil
+  end
+end
+
+class PsychAliasesNotEnabledSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::AliasesNotEnabled)"
+
+  def test_new
+    assert_send_type "() -> ::Psych::AliasesNotEnabled",
+                     Psych::AliasesNotEnabled, :new
+  end
+end
+
+class PsychAnchorNotDefinedSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::AnchorNotDefined)"
+
+  def test_new
+    assert_send_type "(::String) -> ::Psych::AnchorNotDefined",
+                     Psych::AnchorNotDefined, :new, "anchor"
+  end
+end
+
+class PsychDisallowedClassSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::DisallowedClass)"
+
+  def test_new
+    assert_send_type "(::String, ::String) -> ::Psych::DisallowedClass",
+                     Psych::DisallowedClass, :new, "load", "Foo"
+  end
+end
+
+class PsychDisallowedInstanceVariablesSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "psych"
+  testing "singleton(::Psych::DisallowedInstanceVariables)"
+
+  def test_new
+    if_ruby("4.1"..) do
+      assert_send_type "(::String) -> ::Psych::DisallowedInstanceVariables",
+                       Psych::DisallowedInstanceVariables, :new, "String"
+    end
   end
 end
