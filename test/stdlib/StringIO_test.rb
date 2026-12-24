@@ -244,6 +244,8 @@ class StringIOTypeTest < Test::Unit::TestCase
                      StringIO.new("abc"), :read_nonblock, 2, exception: false
     assert_send_type "(int, exception: false) -> nil",
                      StringIO.new(""), :read_nonblock, 2, exception: false
+    assert_send_type "(Integer, exception: nil) -> String",
+                     StringIO.new("abc"), :read_nonblock, 2, exception: nil
     assert_send_type "(::int, nil) -> ::String?",
                      StringIO.new("a"), :read_nonblock, 1, nil
   end

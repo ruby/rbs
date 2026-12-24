@@ -48,6 +48,21 @@ class OpenSSLBufferingTest < Test::Unit::TestCase
   def test_read_nonblock
     assert_send_type "(Integer, nil) -> String",
                      OpenSSLBufferingTestIO.new, :read_nonblock, 1, nil
+    assert_send_type "(Integer, exception: false) -> String",
+                     OpenSSLBufferingTestIO.new, :read_nonblock, 1, exception: false
+    assert_send_type "(Integer, exception: nil) -> String",
+                     OpenSSLBufferingTestIO.new, :read_nonblock, 1, exception: nil
+  end
+
+  def test_write_nonblock
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "(String) -> Integer",
+                       client, :write_nonblock, "a"
+      assert_send_type "(String, exception: false) -> Integer",
+                       client, :write_nonblock, "a", exception: false
+      assert_send_type "(String, exception: nil) -> Integer",
+                       client, :write_nonblock, "a", exception: nil
+    end
   end
 
   def test_readline
@@ -1726,6 +1741,17 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     tcp_server&.close
   end
 
+  def test_accept_nonblock
+    OpenSSLSSLFixtures.connected do |_client, server|
+      assert_send_type "() -> OpenSSL::SSL::SSLSocket",
+        server, :accept_nonblock
+      assert_send_type "(exception: false) -> OpenSSL::SSL::SSLSocket",
+        server, :accept_nonblock, exception: false
+      assert_send_type "(exception: nil) -> OpenSSL::SSL::SSLSocket",
+        server, :accept_nonblock, exception: nil
+    end
+  end
+
   def test_add_certificate
     omit "OpenSSL::SSL::SSLSocket#add_certificate is not available" unless OpenSSL::SSL::SSLSocket.method_defined?(:add_certificate)
 
@@ -1764,6 +1790,17 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     client&.close
     server&.close
     tcp_server&.close
+  end
+
+  def test_connect_nonblock
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "() -> OpenSSL::SSL::SSLSocket",
+        client, :connect_nonblock
+      assert_send_type "(exception: false) -> OpenSSL::SSL::SSLSocket",
+        client, :connect_nonblock, exception: false
+      assert_send_type "(exception: nil) -> OpenSSL::SSL::SSLSocket",
+        client, :connect_nonblock, exception: nil
+    end
   end
 
   def test_export_keying_material
