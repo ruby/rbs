@@ -25,21 +25,29 @@ class RubyVM::InstructionSequenceSingletonTest < Test::Unit::TestCase
       assert_send_type "(::File) -> ::RubyVM::InstructionSequence",
                        RubyVM::InstructionSequence, :compile, io
     end
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :compile, "1 + 2", frozen_string_literal: true
   end
 
   def test_new
     assert_send_type "(::String) -> ::RubyVM::InstructionSequence",
                      RubyVM::InstructionSequence, :new, "1 + 2"
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :new, "1 + 2", frozen_string_literal: true
   end
 
   def test_compile_prism
     assert_send_type "(::String) -> ::RubyVM::InstructionSequence",
                      RubyVM::InstructionSequence, :compile_prism, "1 + 2"
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :compile_prism, "1 + 2", frozen_string_literal: true
   end
 
   def test_compile_parsey
     assert_send_type "(::String) -> ::RubyVM::InstructionSequence",
                      RubyVM::InstructionSequence, :compile_parsey, "1 + 2"
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :compile_parsey, "1 + 2", frozen_string_literal: true
   end
 
   def test_compile_file
@@ -47,11 +55,15 @@ class RubyVM::InstructionSequenceSingletonTest < Test::Unit::TestCase
                      RubyVM::InstructionSequence, :compile_file, __FILE__
     assert_send_type "(::String, bool) -> ::RubyVM::InstructionSequence",
                      RubyVM::InstructionSequence, :compile_file, __FILE__, true
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :compile_file, __FILE__, frozen_string_literal: true
   end
 
   def test_compile_file_prism
     assert_send_type "(::String) -> ::RubyVM::InstructionSequence",
                      RubyVM::InstructionSequence, :compile_file_prism, __FILE__
+    assert_send_type "(::String, frozen_string_literal: bool) -> ::RubyVM::InstructionSequence",
+                     RubyVM::InstructionSequence, :compile_file_prism, __FILE__, frozen_string_literal: true
   end
 
   def test_compile_option

@@ -547,6 +547,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
   #
   def self.compile: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+                  | (String | IO source, ?String? file, ?String? path, ?Integer? line, **untyped options) -> RubyVM::InstructionSequence
 
   # <!--
   #   rdoc-file=iseq.c
@@ -569,6 +570,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<main>@/tmp/hello.rb>
   #
   def self.compile_file: (String file, ?compile_option options) -> RubyVM::InstructionSequence
+                       | (String file, **untyped options) -> RubyVM::InstructionSequence
 
   # <!--
   #   rdoc-file=iseq.c
@@ -591,6 +593,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<main>@/tmp/hello.rb>
   #
   def self.compile_file_prism: (String file, ?compile_option options) -> RubyVM::InstructionSequence
+                             | (String file, **untyped options) -> RubyVM::InstructionSequence
 
   # <!--
   #   rdoc-file=iseq.c
@@ -668,6 +671,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
   #
   def self.compile_parsey: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+                         | (String | IO source, ?String? file, ?String? path, ?Integer? line, **untyped options) -> RubyVM::InstructionSequence
 
   # <!--
   #   rdoc-file=iseq.c
@@ -704,6 +708,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
   #
   def self.compile_prism: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+                        | (String | IO source, ?String? file, ?String? path, ?Integer? line, **untyped options) -> RubyVM::InstructionSequence
 
   # <!--
   #   rdoc-file=iseq.c
@@ -870,6 +875,7 @@ class RubyVM::InstructionSequence < Object
   #     #=> <RubyVM::InstructionSequence:<compiled>@/absolute/path/to/test.rb:1>
   #
   def self.new: (String | IO source, ?String? file, ?String? path, ?Integer? line, ?compile_option options) -> RubyVM::InstructionSequence
+              | (String | IO source, ?String? file, ?String? path, ?Integer? line, **untyped options) -> RubyVM::InstructionSequence
 end
 
 # <!-- rdoc-file=ast.rb -->
