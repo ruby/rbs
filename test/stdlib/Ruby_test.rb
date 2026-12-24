@@ -75,3 +75,19 @@ class RubySourceRangeInstanceTest < Test::Unit::TestCase
     end
   end
 end
+
+class RubyBoxSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::Ruby::Box)"
+
+  def test_current
+    assert_send_type  "() -> ::Ruby::Box?",
+                      Ruby::Box, :current
+  end
+
+  def test_enabled?
+    assert_send_type  "() -> bool",
+                      Ruby::Box, :enabled?
+  end
+end

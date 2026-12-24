@@ -182,6 +182,15 @@ class ProcInstanceTest < Test::Unit::TestCase
     end
   end
 
+  def test_syntax_tree
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> untyped',
+                        proc{}, :syntax_tree
+      assert_send_type  '() -> nil',
+                        Proc.new(&Kernel.method(:print)), :syntax_tree
+    end
+  end
+
   def test_to_proc
     assert_send_type  '() -> ProcInstanceTest::MyProc',
                       MyProc.new{}, :to_proc
