@@ -164,6 +164,14 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
       "(Integer, Integer) -> Integer",
       buf, :bit_count, 1, 2
     )
+    assert_send_type(
+      "(nil, Integer) -> Integer",
+      buf, :bit_count, nil, 2
+    )
+    assert_send_type(
+      "(Integer, nil) -> Integer",
+      buf, :bit_count, 1, nil
+    )
   end
 
   def test_clear
@@ -176,6 +184,14 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     assert_send_type(
       "(Integer, Integer, Integer) -> IO::Buffer",
       buf, :clear, 2, 1, 2
+    )
+    assert_send_type(
+      "(Integer, nil, Integer) -> IO::Buffer",
+      buf, :clear, 2, nil, 2
+    )
+    assert_send_type(
+      "(Integer, Integer, nil) -> IO::Buffer",
+      buf, :clear, 2, 1, nil
     )
   end
 
@@ -253,6 +269,14 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
       "(Integer, Integer, Encoding) -> String",
       buf, :get_string, 1, 2, Encoding::UTF_8
     )
+    assert_send_type(
+      "(nil, Integer) -> String",
+      buf, :get_string, nil, 2
+    )
+    assert_send_type(
+      "(Integer, nil) -> String",
+      buf, :get_string, 1, nil
+    )
   end
 
   def test_get_value
@@ -296,6 +320,18 @@ class IO_Buffer_InstanceTest < Test::Unit::TestCase
     assert_send_type(
       "() -> String",
       buf, :hexdump
+    )
+    assert_send_type(
+      "(Integer, Integer) -> String",
+      buf, :hexdump, 6, 5
+    )
+    assert_send_type(
+      "(nil, nil) -> String",
+      buf, :hexdump, nil, nil
+    )
+    assert_send_type(
+      "(Integer, Integer, Integer) -> String",
+      buf, :hexdump, 0, 11, 8
     )
   end
 

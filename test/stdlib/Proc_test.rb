@@ -154,6 +154,10 @@ class ProcInstanceTest < Test::Unit::TestCase
                         proc { }, :refined, refinement
       assert_send_type  '() -> Proc',
                         proc { }, :refined
+      assert_send_type  '(Module) -> ProcInstanceTest::MyProc',
+                        MyProc.new { }, :refined, refinement
+      assert_send_type  '() -> ProcInstanceTest::MyProc',
+                        MyProc.new { }, :refined
     end
   end
 
