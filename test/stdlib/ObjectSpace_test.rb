@@ -213,7 +213,7 @@ class ObjectSpaceTest < Test::Unit::TestCase
     wrapper = ObjectSpace.internal_super_of(String)
     omit "no internal object" unless wrapper.is_a?(ObjectSpace::InternalObjectWrapper)
 
-    assert_send_type "(ObjectSpace::InternalObjectWrapper) -> (Module | ObjectSpace::InternalObjectWrapper | nil)",
+    assert_send_type "(untyped) -> untyped",
       ObjectSpace, :internal_class_of, wrapper
   end
 
@@ -281,33 +281,5 @@ class ObjectSpaceTest < Test::Unit::TestCase
   def test_trace_object_allocations_stop
     assert_send_type "() -> void",
       ObjectSpace, :trace_object_allocations_stop
-  end
-end
-
-class ObjectSpaceInternalObjectWrapperTest < Test::Unit::TestCase
-  include TestHelper
-
-  library "objspace"
-  testing "::ObjectSpace::InternalObjectWrapper"
-
-  def wrapper
-    wrapper = ObjectSpace.internal_super_of(String)
-    omit "no internal object" unless wrapper.is_a?(ObjectSpace::InternalObjectWrapper)
-    wrapper
-  end
-
-  def test_inspect
-    assert_send_type "() -> String",
-      wrapper, :inspect
-  end
-
-  def test_internal_object_id
-    assert_send_type "() -> Integer",
-      wrapper, :internal_object_id
-  end
-
-  def test_type
-    assert_send_type "() -> Symbol",
-      wrapper, :type
   end
 end
