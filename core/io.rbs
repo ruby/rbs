@@ -1679,7 +1679,7 @@ class IO < Object
   # of raising EOFError.
   #
   def read_nonblock: (int len, ?string? buf, ?exception: true) -> String
-                   | (int len, ?string? buf, exception: false) -> (String | :wait_readable | nil)
+                   | (int len, ?string? buf, exception: bool) -> (String | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=io.c
@@ -2406,7 +2406,7 @@ class IO < Object
   # symbol <code>:wait_writable</code> instead.
   #
   def write_nonblock: (_ToS s, ?exception: true) -> Integer
-                    | (_ToS s, exception: false) -> (Integer | :wait_writable | nil)
+                    | (_ToS s, exception: bool) -> (Integer | :wait_writable | nil)
 
   # <!--
   #   rdoc-file=io.c

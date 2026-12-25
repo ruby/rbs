@@ -2315,7 +2315,7 @@ module OpenSSL
     # EOF, it will return `nil` instead of raising EOFError.
     #
     def read_nonblock: (Integer maxlen, ?String? buf, ?exception: true) -> String
-                     | (Integer maxlen, ?String? buf, exception: false) -> (String | :wait_writable | :wait_readable | nil)
+                     | (Integer maxlen, ?String? buf, exception: boolish) -> (String | :wait_writable | :wait_readable | nil)
 
     # <!--
     #   rdoc-file=ext/openssl/lib/openssl/buffering.rb
@@ -2452,7 +2452,7 @@ module OpenSSL
     # symbol <code>:wait_writable</code> or <code>:wait_readable</code> instead.
     #
     def write_nonblock: (_ToS s, ?exception: true) -> Integer
-                      | (_ToS s, exception: false) -> (Integer | :wait_writable | :wait_readable | nil)
+                      | (_ToS s, exception: boolish) -> (Integer | :wait_writable | :wait_readable | nil)
 
     private
 
@@ -10242,7 +10242,7 @@ module OpenSSL
       # <code>:wait_writable</code> instead.
       #
       def accept_nonblock: (?exception: true) -> self
-                         | (exception: false) -> (self | :wait_readable | :wait_writable)
+                         | (exception: boolish) -> (self | :wait_readable | :wait_writable)
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ssl.c
@@ -10359,7 +10359,7 @@ module OpenSSL
       # <code>:wait_writable</code> instead.
       #
       def connect_nonblock: (?exception: true) -> self
-                          | (exception: false) -> (self | :wait_readable | :wait_writable)
+                          | (exception: boolish) -> (self | :wait_readable | :wait_writable)
 
       # <!-- rdoc-file=ext/openssl/lib/openssl/ssl.rb -->
       # The SSLContext object used in this connection.

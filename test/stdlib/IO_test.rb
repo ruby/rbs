@@ -670,6 +670,30 @@ class IOInstanceTest < Test::Unit::TestCase
       assert_send_type "(Integer, String) -> String",
                        io, :read_nonblock, 10, +"buffer"
     end
+
+    IO.pipe do |r, w|
+      assert_send_type "(Integer, exception: false) -> :wait_readable",
+                       r, :read_nonblock, 1, exception: false
+      w.write("ab")
+      w.close
+      assert_send_type "(Integer, exception: true) -> String",
+                       r, :read_nonblock, 1, exception: true
+      assert_send_type "(Integer, exception: bool) -> String",
+                       r, :read_nonblock, 1, exception: false
+      assert_send_type "(Integer, exception: false) -> nil",
+                       r, :read_nonblock, 1, exception: false
+    end
+  end
+
+  def test_write_nonblock
+    IO.pipe do |_r, w|
+      assert_send_type "(String) -> Integer",
+                       w, :write_nonblock, "a"
+      assert_send_type "(String, exception: true) -> Integer",
+                       w, :write_nonblock, "a", exception: true
+      assert_send_type "(String, exception: bool) -> Integer",
+                       w, :write_nonblock, "a", exception: false
+    end
   end
 
   def test_sysread
