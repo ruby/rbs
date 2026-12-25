@@ -1653,9 +1653,6 @@ class StringScanner
   def initialize_copy: (StringScanner) -> void
 end
 
-%a{deprecated}
-StringScanner::Id: String
-
 StringScanner::Version: String
 
 # <!-- rdoc-file=ext/strscan/strscan.c -->

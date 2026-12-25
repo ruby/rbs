@@ -551,7 +551,7 @@ class StringIO
   # object automatically on block exit).
   #
   def initialize: (
-    ?string string,
+    ?string? string,
     ?string | int | nil mode,
     ?mode: string | int,
     ?flags: int,
@@ -561,6 +561,8 @@ class StringIO
     ?textmode: boolish,
     ?binmode: boolish
   ) -> void
+
+  include Enumerable[String]
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -582,7 +584,7 @@ class StringIO
   # Related: StringIO.new.
   #
   def self.open: (
-    ?string string,
+    ?string? string,
     ?string | int | nil mode,
     ?mode: string | int,
     ?flags: int,
@@ -593,7 +595,7 @@ class StringIO
     ?binmode: boolish
   ) -> StringIO
                | [U] (
-      ?string string,
+      ?string? string,
       ?string | int | nil mode,
       ?mode: string | int,
       ?flags: int,
@@ -1588,7 +1590,17 @@ class StringIO
   #     "baz"
   #
   def reopen: (StringIO other) -> self
-            | (String other, ?String mode_str) -> self
+            | (
+                ?string? string,
+                ?string | int | nil mode,
+                ?mode: string | int,
+                ?flags: int,
+                ?external_encoding: encoding,
+                ?internal_encoding: encoding,
+                ?encoding: encoding,
+                ?textmode: boolish,
+                ?binmode: boolish
+              ) -> self
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1606,7 +1618,7 @@ class StringIO
   # Sets the position to the given integer `offset` (in bytes), with respect to a
   # given constant `whence`; see [IO#seek](rdoc-ref:IO#seek).
   #
-  def seek: (Integer amount, ?Integer whence) -> Integer
+  def seek: (int amount, ?int | :SET | :CUR | :END | nil whence) -> Integer
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1616,8 +1628,7 @@ class StringIO
   # encoding if *ext_enc* is nil. 2nd argument *int_enc* and optional hash *opt*
   # argument are ignored; they are for API compatibility to IO.
   #
-  def set_encoding: (?String | Encoding ext_or_ext_int_enc) -> self
-                  | (?String | Encoding ext_or_ext_int_enc, ?String | Encoding int_enc) -> self
+  def set_encoding: (encoding? ext_enc, ?encoding? int_enc, **untyped opt) -> self
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1756,21 +1767,6 @@ class StringIO
   def write: (*_ToS) -> Integer
 
   def write_nonblock: (_ToS s, ?exception: bool) -> Integer
-
-  # This is a deprecated alias for #each_byte.
-  #
-  def bytes: () { (Integer arg0) -> untyped } -> self
-           | () -> ::Enumerator[Integer, self]
-
-  # This is a deprecated alias for #each_char.
-  #
-  def chars: () { (String arg0) -> untyped } -> self
-           | () -> ::Enumerator[String, self]
-
-  # This is a deprecated alias for #each_codepoint.
-  #
-  def codepoints: () { (Integer arg0) -> untyped } -> self
-                | () -> ::Enumerator[Integer, self]
 
   # <!-- rdoc-file=ext/stringio/stringio.c -->
   # With a block given calls the block with each remaining line (see "Position"
@@ -1922,9 +1918,4 @@ class StringIO
   # Related: StringIO#pos.
   #
   def eof?: () -> bool
-
-  # This is a deprecated alias for #each_line.
-  #
-  def lines: (?String sep, ?Integer limit) { (String arg0) -> untyped } -> self
-           | (?String sep, ?Integer limit) -> ::Enumerator[String, self]
 end
