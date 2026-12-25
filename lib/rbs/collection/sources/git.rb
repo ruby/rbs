@@ -229,7 +229,7 @@ module RBS
 
         def load_metadata(dir:)
           # @type var content: Hash[String, untyped]
-          content = YAML.load_file(dir.join(METADATA_FILENAME).to_s)
+          content = YAML.safe_load_file(dir.join(METADATA_FILENAME).to_s)
           _ = content.slice("name", "version", "source")
         end
 
