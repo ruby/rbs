@@ -574,6 +574,24 @@ class OptionParser
             | (*(String | Class | Array[String] | Hash[Symbol, untyped] | Regexp | Proc | Method) params) -> untyped
 
   # <!--
+  #   rdoc-file=lib/optparse/kwargs.rb
+  #   - define_by_keywords(options, method, **params)
+  # -->
+  # Creates an option from the given parameters `params`. See [Parameters for New
+  # Options](optparse/option_params.rdoc).
+  #
+  # The block, if given, is the handler for the created option. When the option is
+  # encountered during command-line parsing, the block is called with the argument
+  # given for the option, if any. See [Option
+  # Handlers](optparse/option_params.rdoc#label-Option+Handlers).
+  #
+  # Defines options which set in to *options* for keyword parameters of *method*.
+  #
+  # Parameters for each keywords are given as elements of *params*.
+  #
+  def define_by_keywords: [T < _Intoable] (T options, Method | UnboundMethod | Proc method, **untyped params) -> T
+
+  # <!--
   #   rdoc-file=lib/optparse.rb
   #   - define_head(*params, &block)
   # -->
@@ -612,7 +630,7 @@ class OptionParser
   #
   # `env` defaults to the basename of the program.
   #
-  def environment: (?String env) -> Array[String]?
+  def environment: (?String env, ?into: _Intoable, ?exact: boolish) -> Array[String]?
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -652,6 +670,8 @@ class OptionParser
   #
   def help: () -> String
 
+  def help_exit: () -> bot
+
   # <!--
   #   rdoc-file=lib/optparse.rb
   #   - inc(*args)
@@ -674,7 +694,7 @@ class OptionParser
   # The optional `into` keyword argument works exactly like that accepted in
   # method #parse.
   #
-  def load: (?String filename) -> bool
+  def load: (?String filename, ?into: _Intoable, ?exact: boolish) -> bool
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -762,8 +782,8 @@ class OptionParser
   #
   # Returns the rest of `argv` left unparsed.
   #
-  def order: (*String argv, ?into: _Intoable) ?{ (String) -> void } -> Array[String]
-           | (Array[String] argv, ?into: _Intoable) ?{ (String) -> void } -> Array[String]
+  def order: (*String argv, ?into: _Intoable, ?exact: boolish) ?{ (String) -> void } -> Array[String]
+           | (Array[String] argv, ?into: _Intoable, ?exact: boolish) ?{ (String) -> void } -> Array[String]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -772,7 +792,7 @@ class OptionParser
   # Same as #order, but removes switches destructively. Non-option arguments
   # remain in `argv`.
   #
-  def order!: (?Array[String] argv, ?into: _Intoable) ?{ (String) -> void } -> Array[String]
+  def order!: (?Array[String] argv, ?into: _Intoable, ?exact: boolish) ?{ (String) -> void } -> Array[String]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -784,8 +804,8 @@ class OptionParser
   # via <code>[]=</code> method (so it can be Hash, or OpenStruct, or other
   # similar object).
   #
-  def parse: (*String argv, ?into: _Intoable) -> Array[String]
-           | (Array[String] argv, ?into: _Intoable) -> Array[String]
+  def parse: (*String argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
+           | (Array[String] argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -794,7 +814,7 @@ class OptionParser
   # Same as #parse, but removes switches destructively. Non-option arguments
   # remain in `argv`.
   #
-  def parse!: (?Array[String] argv, ?into: _Intoable) -> Array[String]
+  def parse!: (?Array[String] argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -805,8 +825,8 @@ class OptionParser
   # parsed option values are stored there via <code>[]=</code> method (so it can
   # be Hash, or OpenStruct, or other similar object).
   #
-  def permute: (*String argv, ?into: _Intoable) -> Array[String]
-             | (Array[String] argv, ?into: _Intoable) -> Array[String]
+  def permute: (*String argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
+             | (Array[String] argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
 
   # <!--
   #   rdoc-file=lib/optparse.rb
@@ -815,7 +835,7 @@ class OptionParser
   # Same as #permute, but removes switches destructively. Non-option arguments
   # remain in `argv`.
   #
-  def permute!: (?Array[String] argv, ?into: _Intoable) -> Array[String]
+  def permute!: (?Array[String] argv, ?into: _Intoable, ?exact: boolish) -> Array[String]
 
   # <!-- rdoc-file=lib/optparse.rb -->
   # Program name to be emitted in error message and default banner, defaults to
@@ -1056,6 +1076,8 @@ class OptionParser
   #
   def visit: (untyped id, *untyped args) { (*untyped) -> untyped } -> untyped
 end
+
+class OptParse = OptionParser
 
 OptionParser::ArgumentStyle: Hash[untyped, untyped]
 

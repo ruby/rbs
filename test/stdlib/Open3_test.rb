@@ -78,6 +78,53 @@ class Open3SingletonTest < Test::Unit::TestCase
     assert_send_type "(::Hash[::String, ::String], ::String) { (::IO, ::IO, ::IO, ::Process::Waiter) -> [::IO, ::IO, ::IO, ::Process::Waiter] } -> [::IO, ::IO, ::IO, ::Process::Waiter]",
                      Open3, :popen3, { 'FOO' => 'BAR' }, 'echo $FOO' do |*args| args end
   end
+  def test_popen2e
+    assert_send_type "(*::String) -> [ ::IO, ::IO, ::Process::Waiter ]",
+                     Open3, :popen2e, 'echo "Foo"'
+    assert_send_type "(*::String, chdir: ::String) -> [ ::IO, ::IO, ::Process::Waiter ]",
+                     Open3, :popen2e, 'echo "Foo"', chdir: '.'
+    assert_send_type "(::Hash[::String, ::String], ::String) -> [ ::IO, ::IO, ::Process::Waiter ]",
+                     Open3, :popen2e, { 'FOO' => 'BAR' }, "echo $FOO"
+    assert_send_type "(::String) { (::IO, ::IO, ::Process::Waiter) -> ::String? } -> ::String?",
+                     Open3, :popen2e, 'echo "Foo"' do |_i, oe, _t| oe.gets end
+  end
+
+  def test_pipeline
+    assert_send_type "(*::String) -> ::Array[::Process::Status]",
+                     Open3, :pipeline, 'true', 'cat'
+    assert_send_type "(*::Array[::String]) -> ::Array[::Process::Status]",
+                     Open3, :pipeline, ['true'], ['cat']
+    assert_send_type "(*::String, out: ::String) -> ::Array[::Process::Status]",
+                     Open3, :pipeline, 'echo "Foo"', 'cat', out: File::NULL
+  end
+
+  def test_pipeline_r
+    assert_send_type "(*::String) -> [ ::IO, ::Array[::Process::Waiter] ]",
+                     Open3, :pipeline_r, 'echo "Foo"', 'cat'
+    assert_send_type "(*::String) { (::IO, ::Array[::Process::Waiter]) -> ::String } -> ::String",
+                     Open3, :pipeline_r, 'echo "Foo"', 'cat' do |o, _ts| o.read end
+  end
+
+  def test_pipeline_rw
+    assert_send_type "(*::String) -> [ ::IO, ::IO, ::Array[::Process::Waiter] ]",
+                     Open3, :pipeline_rw, 'cat', 'cat'
+    assert_send_type "(*::String) { (::IO, ::IO, ::Array[::Process::Waiter]) -> ::String } -> ::String",
+                     Open3, :pipeline_rw, 'cat', 'cat' do |i, o, _ts| i.puts "Foo"; i.close; o.read end
+  end
+
+  def test_pipeline_start
+    assert_send_type "(*::String, out: ::String) -> ::Array[::Process::Waiter]",
+                     Open3, :pipeline_start, 'echo "Foo"', 'cat', out: File::NULL
+    assert_send_type "(*::String, out: ::String) { (::Array[::Process::Waiter]) -> ::Integer } -> ::Integer",
+                     Open3, :pipeline_start, 'echo "Foo"', 'cat', out: File::NULL do |ts| ts.size end
+  end
+
+  def test_pipeline_w
+    assert_send_type "(*::String, out: ::String) -> [ ::IO, ::Array[::Process::Waiter] ]",
+                     Open3, :pipeline_w, 'cat', 'cat', out: File::NULL
+    assert_send_type "(*::String, out: ::String) { (::IO, ::Array[::Process::Waiter]) -> nil } -> nil",
+                     Open3, :pipeline_w, 'cat', 'cat', out: File::NULL do |i, _ts| i.puts "Foo"; nil end
+  end
 end
 
 class Open3InstanceTest < Test::Unit::TestCase
