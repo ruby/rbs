@@ -39,7 +39,7 @@ module RBS
         if config_path
           lock_path = Collection::Config.to_lockfile_path(config_path)
           if lock_path.file?
-            lock = Collection::Config::Lockfile.from_lockfile(lockfile_path: lock_path, data: YAML.load_file(lock_path.to_s))
+            lock = Collection::Config::Lockfile.from_lockfile(lockfile_path: lock_path, data: YAML.safe_load_file(lock_path.to_s))
           end
         end
         loader.add_collection(lock) if lock

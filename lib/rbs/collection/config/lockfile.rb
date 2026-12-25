@@ -80,7 +80,7 @@ module RBS
             when Sources::Git
               meta_path = fullpath.join(gem[:name], gem[:version], Sources::Git::METADATA_FILENAME)
               raise CollectionNotAvailable unless meta_path.exist?
-              raise CollectionNotAvailable unless library_data(gem) == YAML.load(meta_path.read)
+              raise CollectionNotAvailable unless library_data(gem) == YAML.safe_load(meta_path.read)
             when Sources::Local
               raise CollectionNotAvailable unless fullpath.join(gem[:name], gem[:version]).symlink?
             end
