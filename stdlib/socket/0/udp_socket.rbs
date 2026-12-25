@@ -88,7 +88,7 @@ class UDPSocket < IPSocket
   #
   def recvfrom_nonblock: (Integer len, ?Integer flag, ?String outbuf) -> [ String, [ String, Integer, String, String ] ]
                        | (Integer len, ?Integer flag, ?String outbuf, exception: true) -> [ String, [ String, Integer, String, String ] ]
-                       | (Integer len, ?Integer flag, ?String outbuf, exception: false) -> ([ String, [ String, Integer, String, String ] ] | :wait_readable)
+                       | (Integer len, ?Integer flag, ?String outbuf, exception: boolish) -> ([ String, [ String, Integer, String, String ] ] | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/udpsocket.c

@@ -1929,6 +1929,52 @@ class OpenSSLSSLSSLSocketTest < Test::Unit::TestCase
     end
   end
 
+  def test_sysread_nonblock
+    OpenSSLSSLFixtures.connected do |client, server|
+      assert_send_type "(Integer, exception: false) -> :wait_readable",
+        server, :sysread_nonblock, 1, exception: false
+
+      client.syswrite("abcdef")
+      server.to_io.wait_readable(10)
+      assert_send_type "(Integer) -> String",
+        server, :sysread_nonblock, 1
+      assert_send_type "(Integer, String) -> String",
+        server, :sysread_nonblock, 1, +""
+      assert_send_type "(Integer, nil, exception: true) -> String",
+        server, :sysread_nonblock, 1, nil, exception: true
+      assert_send_type "(Integer, exception: false) -> String",
+        server, :sysread_nonblock, 1, exception: false
+      assert_send_type "(Integer, exception: nil) -> String",
+        server, :sysread_nonblock, 1, exception: nil
+
+      client.close
+      server.sysread(1)
+      server.to_io.wait_readable(10)
+      assert_send_type "(Integer, exception: false) -> nil",
+        server, :sysread_nonblock, 1, exception: false
+    end
+  end
+
+  def test_syswrite_nonblock
+    OpenSSLSSLFixtures.connected do |client, _server|
+      assert_send_type "(String) -> Integer",
+        client, :syswrite_nonblock, "a"
+      assert_send_type "(String, exception: true) -> Integer",
+        client, :syswrite_nonblock, "a", exception: true
+      assert_send_type "(String, exception: false) -> Integer",
+        client, :syswrite_nonblock, "a", exception: false
+      assert_send_type "(String, exception: nil) -> Integer",
+        client, :syswrite_nonblock, "a", exception: nil
+
+      chunk = "x" * 16384
+      10_000.times do
+        break if client.__send__(:syswrite_nonblock, chunk, exception: false) == :wait_writable
+      end
+      assert_send_type "(String, exception: false) -> :wait_writable",
+        client, :syswrite_nonblock, chunk, exception: false
+    end
+  end
+
   def test_timeout
     omit "IO#timeout is not available" unless IO.method_defined?(:timeout)
 
