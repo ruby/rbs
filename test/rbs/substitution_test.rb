@@ -53,4 +53,17 @@ class RBS::SubstitutionTest < Test::Unit::TestCase
     assert_equal parse_type("::String"), parse_type("instance").sub(subst)
     assert_equal parse_type("singleton(::String)"), parse_type("class").sub(subst)
   end
+
+  def test_method_type_sub__upper_bound
+    subst = RBS::Substitution.build([:T, :S], [parse_type("::Integer"), parse_type("::String")])
+
+    assert_equal(
+      parse_method_type("[S < ::Integer] (S) -> ::Integer"),
+      parse_method_type("[S < T] (S) -> T", variables: [:T]).sub(subst)
+    )
+    assert_equal(
+      parse_method_type("[S < ::Array[::Integer]] (S) -> ::Integer"),
+      parse_method_type("[S < ::Array[T]] (S) -> T", variables: [:T]).sub(subst)
+    )
+  end
 end
