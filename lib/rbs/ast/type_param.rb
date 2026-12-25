@@ -122,10 +122,10 @@ module RBS
           TypeParam.new(
             name: new_name,
             variance: param.variance,
-            upper_bound: param.upper_bound_type&.map_type {|type| type.sub(subst) },
-            lower_bound: param.lower_bound_type&.map_type {|type| type.sub(subst) },
+            upper_bound: param.upper_bound_type&.sub(subst),
+            lower_bound: param.lower_bound_type&.sub(subst),
             location: param.location,
-            default_type: param.default_type&.map_type {|type| type.sub(subst) }
+            default_type: param.default_type&.sub(subst)
           ).unchecked!(param.unchecked?)
         end
       end
