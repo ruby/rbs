@@ -2236,7 +2236,7 @@ class File < IO
   # can modify concurrently.
   # ---
   #
-  def self.unlink: (*path file_name, ?recursive: bool) -> Integer
+  def self.unlink: (*path file_name, ?recursive: bool, ?one_file_system: bool) -> Integer
 
   # <!--
   #   rdoc-file=file.c

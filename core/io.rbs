@@ -3603,6 +3603,16 @@ end
 IO::EAGAINWaitWritable::Errno: Integer
 
 # <!-- rdoc-file=io.c -->
+# same as IO::EAGAINWaitReadable
+#
+class IO::EWOULDBLOCKWaitReadable = IO::EAGAINWaitReadable
+
+# <!-- rdoc-file=io.c -->
+# same as IO::EAGAINWaitWritable
+#
+class IO::EWOULDBLOCKWaitWritable = IO::EAGAINWaitWritable
+
+# <!-- rdoc-file=io.c -->
 # exception to wait for reading by EINPROGRESS. see IO.select.
 #
 class IO::EINPROGRESSWaitReadable < Errno::EINPROGRESS

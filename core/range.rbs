@@ -1294,7 +1294,7 @@ class Range[out E] < Object
   #     (1...4).to_a    # => [1, 2, 3]
   #     ('a'..'d').to_a # => ["a", "b", "c", "d"]
   #
-  def to_a: ...
+  def to_a: () -> ::Array[E]
 
   # <!-- rdoc-file=range.c -->
   # Returns an array containing the elements in `self`, if a finite collection;
