@@ -225,6 +225,8 @@ class RangeInstanceTest < Test::Unit::TestCase
     assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :min, 2
     assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (1..4), :min, 0 do |a, b| a <=> b end
     assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :min, ToInt.new(2)
+    assert_send_type "(nil) { (::Integer, ::Integer) -> ::Integer } -> ::Integer", (1..4), :min, nil do |a, b| a <=> b end
+    refute_send_type "(nil) -> ::Integer", (1..4), :min, nil
   end
 
   def test_max
@@ -235,6 +237,12 @@ class RangeInstanceTest < Test::Unit::TestCase
     assert_send_type "(::Integer) -> ::Array[::Integer]", (1..4), :max, 2
     assert_send_type "(::Integer) { (::Integer, ::Integer) -> ::Integer } -> ::Array[::Integer]", (4..1), :max, 0 do |a, b| a <=> b end
     assert_send_type "(ToInt) -> ::Array[::Integer]", (1..4), :max, ToInt.new(2)
+    assert_send_type "(nil) { (::Integer, ::Integer) -> ::Integer } -> ::Integer", (1..4), :max, nil do |a, b| a <=> b end
+
+    # `max(nil)` without a block raises since Ruby 4.0
+    if_ruby("4.0".., skip: false) do
+      refute_send_type "(nil) -> ::Integer", (1..4), :max, nil
+    end
   end
 
   def test_minmax

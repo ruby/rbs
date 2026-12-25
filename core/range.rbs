@@ -842,7 +842,10 @@ class Range[out E] < Object
   #
   # Related: Range#min, Range#minmax.
   #
-  def max: ...
+  def max: () -> E?
+         | (?nil) { (E, E) -> Integer } -> E?
+         | (int) -> ::Array[E]
+         | (int) { (E, E) -> Integer } -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -925,7 +928,10 @@ class Range[out E] < Object
   #
   # Related: Range#max, Range#minmax.
   #
-  def min: ...
+  def min: () -> E?
+         | (?nil) { (E, E) -> Integer } -> E?
+         | (int) -> ::Array[E]
+         | (int) { (E, E) -> Integer } -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
