@@ -90,4 +90,24 @@ class RBS::AST::TypeParamTest < Test::Unit::TestCase
       assert_equal parse_type("::Hash[X, Y]", variables: [:X, :Y]), renamed[1].default_type
     end
   end
+
+  def test_rename__type_variable
+    params = [
+      TypeParam.new(name: :A, variance: :invariant, upper_bound: nil, lower_bound: nil, location: nil),
+      TypeParam.new(
+        name: :B,
+        variance: :invariant,
+        upper_bound: parse_type("A", variables: [:A]),
+        lower_bound: parse_type("A", variables: [:A]),
+        default_type: parse_type("A", variables: [:A]),
+        location: nil
+      )
+    ]
+
+    TypeParam.rename(params, new_names: [:X, :Y]).tap do |renamed|
+      assert_equal parse_type("X", variables: [:X]), renamed[1].upper_bound_type
+      assert_equal parse_type("X", variables: [:X]), renamed[1].lower_bound_type
+      assert_equal parse_type("X", variables: [:X]), renamed[1].default_type
+    end
+  end
 end

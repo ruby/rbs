@@ -736,7 +736,9 @@ module RBS
         when AST::Ruby::Members::AttrReaderMember, AST::Ruby::Members::AttrWriterMember, AST::Ruby::Members::AttrAccessorMember
           # nop
         else
-          variables << tmp_var
+          # A module that is included more than once, directly or through a superclass or another module,
+          # inserts the same declaration again, which is not a duplicate.
+          variables << tmp_var unless variables.any? {|v| v.source.equal?(tmp_var.source) }
         end
 
         tmp_var = tmp_var.parent_variable
@@ -844,8 +846,9 @@ module RBS
     end
 
     def validate_type_name(name, location)
-      absolute = name.absolute? ? name : name.absolute!
-      return if env.type_name?(env.normalize_type_name(absolute))
+      # A relative name here means the type name resolution failed.
+      # Don't test it as a top level name, because it may be the name of an unrelated type.
+      return if name.absolute? && env.type_name?(env.normalize_type_name(name))
 
       # Report the name as it is written in the signature
       raise NoTypeFoundError.new(type_name: name, location: location)

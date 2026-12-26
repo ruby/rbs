@@ -164,8 +164,8 @@ class Socket < BasicSocket
   #
   # If Addrinfo object is preferred, use Addrinfo.getaddrinfo.
   #
-  def self.getaddrinfo: (String peer, String | Integer | nil protocol, ?Integer | Symbol | nil family, ?Integer | Symbol | nil socktype, ?Integer | Symbol | nil protocol, ?Integer | nil flags) -> [ String, Integer, String, String, Integer, Integer, Integer ]
-                      | (String? peer, String | Integer protocol, ?Integer | Symbol | nil family, ?Integer | Symbol | nil socktype, ?Integer | Symbol | nil protocol, ?Integer | nil flags) -> [ String, Integer, String, String, Integer, Integer, Integer ]
+  def self.getaddrinfo: (String peer, String | Integer | nil servname, ?Integer | Symbol | nil family, ?Integer | Symbol | nil socktype, ?Integer | Symbol | nil protocol, ?Integer | nil flags) -> [ String, Integer, String, String, Integer, Integer, Integer ]
+                      | (String? peer, String | Integer servname, ?Integer | Symbol | nil family, ?Integer | Symbol | nil socktype, ?Integer | Symbol | nil protocol, ?Integer | nil flags) -> [ String, Integer, String, String, Integer, Integer, Integer ]
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -861,7 +861,7 @@ class Socket < BasicSocket
   #
   def accept_nonblock: () -> [ Socket, Addrinfo ]
                      | (exception: true) -> [ Socket, Addrinfo ]
-                     | (exception: false) -> ([ Socket, Addrinfo ] | :wait_readable)
+                     | (exception: boolish) -> ([ Socket, Addrinfo ] | :wait_readable)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c
@@ -1117,7 +1117,7 @@ class Socket < BasicSocket
   #
   def connect_nonblock: (untyped addr) -> Integer
                       | (untyped addr, exception: true) -> Integer
-                      | (untyped addr, exception: false) -> (Integer | :wait_writable)
+                      | (untyped addr, exception: boolish) -> (Integer | :wait_writable)
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb
@@ -1377,7 +1377,7 @@ class Socket < BasicSocket
   #
   def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf) -> [ String, Addrinfo ]?
                        | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: true) -> [ String, Addrinfo ]?
-                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: false) -> ([ String, Addrinfo ] | :wait_readable | nil)
+                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: boolish) -> ([ String, Addrinfo ] | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=ext/socket/socket.c

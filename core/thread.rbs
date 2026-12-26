@@ -586,7 +586,7 @@ class Thread < Object
   #     count1    #=> 622504
   #     count2    #=> 5832
   #
-  def priority=: (int priority) -> untyped
+  def priority=: (int priority) -> void
 
   # <!--
   #   rdoc-file=thread.c
@@ -640,12 +640,6 @@ class Thread < Object
   # See also the instance method #wakeup.
   #
   def run: () -> self
-
-  # Returns the safe level.
-  #
-  # This method is obsolete because $SAFE is a process global state. Simply
-  # check $SAFE.
-  def safe_level: () -> Integer
 
   # <!--
   #   rdoc-file=vm_trace.c
@@ -1455,6 +1449,17 @@ class Thread::Backtrace::Location
   # true.
   #
   def source_range: () -> Ruby::SourceRange
+
+  # <!--
+  #   rdoc-file=ast.rb
+  #   - location.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node at this location, by re-parsing the source file. See
+  # RubyVM::InstructionSequence#syntax_tree for when `nil` is returned.
+  #
+  # This method is experimental and might change without notice.
+  #
+  def syntax_tree: () -> untyped
 end
 
 # <!-- rdoc-file=thread_sync.rb -->

@@ -274,11 +274,11 @@
 # parameter (though this style is obviously confusing):
 #
 #     [1, 2, 3].each {
-#       # takes a value of implicit parameter "it" and uses it to
-#       # define a local variable with the same name
-#       it = it**2
-#       p it
+#       p it   # the implicit parameter "it"
+#       it = 5
+#       p it   # the local variable "it"
 #     }
+#     # Prints 1, 5, 2, 5, 3, 5
 #
 # In a block with explicit parameters defined `it` usage raises an exception:
 #
@@ -287,7 +287,7 @@
 #     # [1, 2, 3].each { |x| p it }
 #     #                        ^~ 'it' is not allowed when an ordinary parameter is defined
 #
-# But if a local name (variable or method) is available, it would be used:
+# But if a local variable named `it` is available, it would be used:
 #
 #     it = 5
 #     [1, 2, 3].each { |x| p it }
@@ -314,7 +314,7 @@
 # block.
 #
 #     %w[test me please].each { puts _1.upcase } # prints TEST, ME, PLEASE
-#     {a: 100, b: 200}.map { "#{_1} = #{_2}" } # => "a = 100", "b = 200"
+#     {a: 100, b: 200}.map { "#{_1} = #{_2}" } # => ["a = 100", "b = 200"]
 #
 # Parameter names from `_1` to `_9` are supported:
 #
@@ -894,7 +894,7 @@ class Proc
   # increases memory use roughly in proportion to the size of the block, once the
   # Proc runs.
   #
-  def refined: (*Module modules) -> Proc
+  def refined: (*Module modules) -> self
 
   # <!--
   #   rdoc-file=proc.c
@@ -943,6 +943,18 @@ class Proc
   # for the location of start/end line/column in various cases.
   #
   def source_range: () -> Ruby::SourceRange?
+
+  # <!--
+  #   rdoc-file=ast.rb
+  #   - prc.syntax_tree -> Ruby::Prism::Node | RubyVM::AbstractSyntaxTree::Node | nil
+  # -->
+  # Returns the AST node that this proc was compiled from. See
+  # RubyVM::InstructionSequence#syntax_tree for details and for when `nil` is
+  # returned.
+  #
+  # This method is experimental and might change without notice.
+  #
+  def syntax_tree: () -> untyped
 
   # <!--
   #   rdoc-file=proc.c

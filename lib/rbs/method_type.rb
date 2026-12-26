@@ -37,9 +37,7 @@ module RBS
 
       self.class.new(
         type_params: type_params.map do |param|
-          param.map_type do |bound|
-            bound.map_type {|ty| ty.sub(sub) }
-          end
+          param.map_type {|bound| bound.sub(sub) }
         end,
         type: type.sub(sub),
         block: block&.sub(sub),

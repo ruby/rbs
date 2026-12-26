@@ -2,6 +2,7 @@ use std::iter::{Chain, Copied, Once};
 use std::marker::PhantomData;
 use std::slice;
 
+use crate::ast::Declaration;
 use crate::ids::{SymbolId, TypeName};
 
 use super::{DeclId, Environment};
@@ -148,6 +149,15 @@ impl ClassDeclEntry {
 pub enum AliasEntry {
     Module(SingleEntry),
     Class(SingleEntry),
+}
+
+impl AliasEntry {
+    #[must_use]
+    pub fn as_single(&self) -> &SingleEntry {
+        match self {
+            Self::Module(e) | Self::Class(e) => e,
+        }
+    }
 }
 
 impl<N> SingleEntry<N> {
@@ -363,6 +373,18 @@ impl Environment {
 
     pub fn constant_entries(&self) -> impl Iterator<Item = &SingleEntry> {
         self.constant_decls.values()
+    }
+
+    pub(crate) fn alias_old_name(&self, entry: &AliasEntry) -> TypeName {
+        match self.decl(entry.as_single().decl) {
+            Declaration::ModuleAlias(d) => d.old_name,
+            Declaration::ClassAlias(d) => d.old_name,
+            _ => unreachable!("alias entries point at alias declarations"),
+        }
+    }
+
+    pub fn class_alias_entries(&self) -> impl Iterator<Item = &AliasEntry> {
+        self.class_alias_decls.values()
     }
 
     pub fn class_entries(&self) -> impl Iterator<Item = &ClassDeclEntry> {

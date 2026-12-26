@@ -7,6 +7,10 @@ class DateSingletonTest < Test::Unit::TestCase
   library "date"
   testing "singleton(::Date)"
 
+  def test_VERSION
+    assert_const_type "String", "Date::VERSION"
+  end
+
   def test_new
     assert_send_type  "() -> ::Date",
                       Date, :new

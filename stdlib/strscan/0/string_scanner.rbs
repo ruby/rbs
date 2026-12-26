@@ -29,7 +29,7 @@
 # *   <code>match_values_cleared?(scanner)</code>:
 #      Returns whether the scanner's [match
 #     values](rdoc-ref:StringScanner@Match+Values) are cleared.
-# See examples at [helper methods](doc/strscan/helper_methods.md).
+# See examples at [helper methods](strscan/helper_methods.md).
 # ## The `StringScanner` Object
 # This code creates a `StringScanner` object
 # (we'll call it simply a *scanner*),
@@ -1652,9 +1652,6 @@ class StringScanner
   #
   def initialize_copy: (StringScanner) -> void
 end
-
-%a{deprecated}
-StringScanner::Id: String
 
 StringScanner::Version: String
 

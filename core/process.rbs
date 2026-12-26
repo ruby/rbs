@@ -1554,6 +1554,8 @@ module Process
   # *   Frees all empty heap pages and increments the allocatable pages counter by
   #     the number of pages freed.
   # *   Invoke `malloc_trim` if available to free empty malloc pages.
+  # *   Stops marking methods as cached when first called, so that calling them in
+  #     a forked child does not write to memory shared with the parent.
   # *   Eagerly loads the `error_highlight`, `did_you_mean`, and `syntax_suggest`
   #     gems, which are otherwise loaded lazily on the first error display.
   #
@@ -1583,12 +1585,32 @@ Process::CLOCK_MONOTONIC_COARSE: Integer
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_MONOTONIC_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_MONOTONIC_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_MONOTONIC_RAW: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_MONOTONIC_RAW_APPROX: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_PROCESS_CPUTIME_ID: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_PROF: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
@@ -1608,7 +1630,57 @@ Process::CLOCK_REALTIME_COARSE: Integer
 # <!-- rdoc-file=process.c -->
 # see Process.clock_gettime
 #
+Process::CLOCK_REALTIME_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_REALTIME_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_SECOND: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_TAI: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
 Process::CLOCK_THREAD_CPUTIME_ID: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_FAST: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_PRECISE: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_RAW: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_UPTIME_RAW_APPROX: Integer
+
+# <!-- rdoc-file=process.c -->
+# see Process.clock_gettime
+#
+Process::CLOCK_VIRTUAL: Integer
 
 # <!-- rdoc-file=process.c -->
 # see Process.setpriority

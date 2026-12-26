@@ -802,13 +802,14 @@ class Range[out E] < Object
   #     [3, 2]
   #     [4, 3]
   #
-  # With no argument and a block given, returns the return value of the last call
-  # to the block:
+  # With no argument and a block given, returns the maximum-valued element of
+  # `self`, as determined by the block:
   #
   #     (1..4).max {|a, b| -(a <=> b) } # => 1
   #
   # With non-negative integer argument `n` given, and a block given, returns the
-  # return values of the last `n` calls to the block in an array:
+  # `n` maximum-valued elements of `self`, as determined by the block, in an
+  # array:
   #
   #     (1..4).max(2) {|a, b| -(a <=> b) }  # => [1, 2]
   #     (1..4).max(50) {|a, b| -(a <=> b) } # => [1, 2, 3, 4]
@@ -841,7 +842,10 @@ class Range[out E] < Object
   #
   # Related: Range#min, Range#minmax.
   #
-  def max: ...
+  def max: () -> E?
+         | (?nil) { (E, E) -> Integer } -> E?
+         | (int) -> ::Array[E]
+         | (int) { (E, E) -> Integer } -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -924,7 +928,10 @@ class Range[out E] < Object
   #
   # Related: Range#max, Range#minmax.
   #
-  def min: ...
+  def min: () -> E?
+         | (?nil) { (E, E) -> Integer } -> E?
+         | (int) -> ::Array[E]
+         | (int) { (E, E) -> Integer } -> ::Array[E]
 
   # <!--
   #   rdoc-file=range.c
@@ -1293,7 +1300,7 @@ class Range[out E] < Object
   #     (1...4).to_a    # => [1, 2, 3]
   #     ('a'..'d').to_a # => ["a", "b", "c", "d"]
   #
-  def to_a: ...
+  def to_a: () -> ::Array[E]
 
   # <!-- rdoc-file=range.c -->
   # Returns an array containing the elements in `self`, if a finite collection;

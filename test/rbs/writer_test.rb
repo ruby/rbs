@@ -241,6 +241,27 @@ end
     SIG
   end
 
+  def test_preserve_empty_line_with_annotation
+    assert_writer <<-SIG
+class Foo
+  def foo: () -> void
+  %a{pure}
+  def bar: () -> void
+  %a{deprecated}
+  attr_reader baz: Integer
+  # comment
+  %a{deprecated}
+  def qux: () -> void
+
+  %a{deprecated}
+  def quux: () -> void
+end
+%a{deprecated}
+class Bar
+end
+    SIG
+  end
+
   def test_remove_double_empty_lines
     src = <<-SIG
 class Foo

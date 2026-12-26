@@ -27,6 +27,8 @@ module Net
   class ProtoRetriableError < ProtocolError
   end
 
+  class ProtocRetryError = ProtoRetriableError
+
   # <!-- rdoc-file=lib/net/protocol.rb -->
   # ReadLimitExceeded, a subclass of ProtocolError, is raised if the terminator is
   # not found within the byte limit given to Net::BufferedIO#readuntil.
@@ -48,12 +50,6 @@ module Net
   class ReadLimitExceeded < ProtocolError
   end
 
-  class HTTPBadResponse < StandardError
-  end
-
-  class HTTPHeaderSyntaxError < StandardError
-  end
-
   # <!-- rdoc-file=lib/net/protocol.rb -->
   # OpenTimeout, a subclass of Timeout::Error, is raised if a connection cannot be
   # created within the open_timeout.
@@ -66,6 +62,11 @@ module Net
   # response cannot be read within the read_timeout.
   #
   class ReadTimeout < Timeout::Error
+    def initialize: (?IO? io) -> void
+
+    attr_reader io: IO?
+
+    def message: () -> String
   end
 
   # <!-- rdoc-file=lib/net/protocol.rb -->
@@ -73,5 +74,10 @@ module Net
   # response cannot be written within the write_timeout.  Not raised on Windows.
   #
   class WriteTimeout < Timeout::Error
+    def initialize: (?IO? io) -> void
+
+    attr_reader io: IO?
+
+    def message: () -> String
   end
 end

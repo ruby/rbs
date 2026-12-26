@@ -154,6 +154,10 @@ class ProcInstanceTest < Test::Unit::TestCase
                         proc { }, :refined, refinement
       assert_send_type  '() -> Proc',
                         proc { }, :refined
+      assert_send_type  '(Module) -> ProcInstanceTest::MyProc',
+                        MyProc.new { }, :refined, refinement
+      assert_send_type  '() -> ProcInstanceTest::MyProc',
+                        MyProc.new { }, :refined
     end
   end
 
@@ -175,6 +179,15 @@ class ProcInstanceTest < Test::Unit::TestCase
                         proc{}, :source_range
       assert_send_type  '() -> nil',
                         Proc.new(&Kernel.method(:print)), :source_range
+    end
+  end
+
+  def test_syntax_tree
+    if_ruby("4.1"..) do
+      assert_send_type  '() -> untyped',
+                        proc{}, :syntax_tree
+      assert_send_type  '() -> nil',
+                        Proc.new(&Kernel.method(:print)), :syntax_tree
     end
   end
 

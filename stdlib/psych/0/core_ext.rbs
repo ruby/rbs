@@ -9,6 +9,6 @@ class Object
   # Convert an object to YAML.  See Psych.dump for more information on the
   # available `options`.
   #
-  def to_yaml: (?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool) -> String
-             | [IO] (IO, ?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool) -> IO
+  def to_yaml: (?indentation: Integer, ?line_width: Integer, ?canonical: bool, ?header: bool, ?stringify_names: bool) -> String
+             | [IO] (IO) -> IO
 end

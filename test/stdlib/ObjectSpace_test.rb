@@ -50,6 +50,11 @@ class ObjectSpaceTest < Test::Unit::TestCase
                      ObjectSpace, :garbage_collect
     assert_send_type "(full_mark: bool, immediate_mark: bool, immediate_sweep: bool) -> void",
                      ObjectSpace, :garbage_collect, full_mark: false, immediate_mark: false, immediate_sweep: false
+
+    if_ruby("4.1"..) do
+      assert_send_type "(global: bool) -> void",
+                       ObjectSpace, :garbage_collect, global: false
+    end
   end
 
   def test_undefine_finalizer
@@ -64,6 +69,18 @@ class ObjectSpaceTest < Test::Unit::TestCase
       assert_send_type "(untyped) -> String",
         ObjectSpace, :allocation_class_path, "abc"
     end
+  end
+
+  def test_allocation_untraced
+    obj = Object.new
+    assert_send_type "(untyped) -> nil",
+      ObjectSpace, :allocation_class_path, obj
+    assert_send_type "(untyped) -> nil",
+      ObjectSpace, :allocation_method_id, obj
+    assert_send_type "(untyped) -> nil",
+      ObjectSpace, :allocation_sourcefile, obj
+    assert_send_type "(untyped) -> nil",
+      ObjectSpace, :allocation_sourceline, obj
   end
 
   def test_allocation_generation
@@ -141,6 +158,35 @@ class ObjectSpaceTest < Test::Unit::TestCase
       ObjectSpace, :dump, Object.new, output: :stdout
   end
 
+  def test_dump_io
+    File.open(IO::NULL, "w") do |io|
+      assert_send_type "(untyped obj, output: File) -> File",
+        ObjectSpace, :dump, Object.new, output: io
+      assert_send_type "(output: File, since: Integer, shapes: bool) -> File",
+        ObjectSpace, :dump_all, output: io, since: GC.count, shapes: false
+    end
+    assert_send_type "(untyped obj, output: nil) -> File",
+      ObjectSpace, :dump, Object.new, output: nil
+  end
+
+  def test_dump_shapes
+    since = RubyVM.stat(:next_shape_id)
+    assert_send_type "(output: :string, since: Integer) -> String",
+      ObjectSpace, :dump_shapes, output: :string, since: since
+    assert_send_type "(since: Integer) -> File",
+      ObjectSpace, :dump_shapes, since: since
+    assert_send_type "(output: :file, since: Integer) -> File",
+      ObjectSpace, :dump_shapes, output: :file, since: since
+    assert_send_type "(output: nil, since: nil) -> File",
+      ObjectSpace, :dump_shapes, output: nil, since: nil
+    assert_send_type "(output: :stdout, since: Integer) -> nil",
+      ObjectSpace, :dump_shapes, output: :stdout, since: since
+    File.open(IO::NULL, "w") do |io|
+      assert_send_type "(output: File, since: Integer) -> File",
+        ObjectSpace, :dump_shapes, output: io, since: since
+    end
+  end
+
   def test_dump_all
     # NOTE: Commented out because they're too slow with ruby 2.7
     # because dump_all in 2.7 doesn't have since params to control the number of objects
@@ -161,6 +207,14 @@ class ObjectSpaceTest < Test::Unit::TestCase
   def test_internal_class_of
     assert_send_type "(String) -> singleton(String)",
       ObjectSpace, :internal_class_of, "dummy"
+  end
+
+  def test_internal_class_of_internal_object
+    wrapper = ObjectSpace.internal_super_of(String)
+    omit "no internal object" unless wrapper.is_a?(ObjectSpace::InternalObjectWrapper)
+
+    assert_send_type "(untyped) -> untyped",
+      ObjectSpace, :internal_class_of, wrapper
   end
 
   def test_internal_super_of
@@ -198,6 +252,11 @@ class ObjectSpaceTest < Test::Unit::TestCase
   def test_trace_object_allocations
     assert_send_type "() { (untyped) -> untyped } -> untyped",
       ObjectSpace, :trace_object_allocations do Object.new end
+  end
+
+  def test_trace_object_allocations_block_value
+    assert_send_type "() { (nil) -> Integer } -> Integer",
+      ObjectSpace, :trace_object_allocations do 1 end
   end
 
   def test_trace_object_allocations_clear

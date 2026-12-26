@@ -109,6 +109,66 @@ class NetSingletonTest < Test::Unit::TestCase
                      Net::HTTP, :new, 'www.ruby-lang.org', 80, nil, nil, nil, nil, nil
   end
 
+  def test_new_with_p_use_ssl
+    assert_send_type "(String, Integer, String, Integer, nil, nil, nil, bool) -> Net::HTTP",
+                     Net::HTTP, :new, 'www.ruby-lang.org', 80, 'proxy.example.com', 8080, nil, nil, nil, true
+  end
+
+  def test_put
+    with_server("localhost") do |uri|
+      assert_send_type "(URI::Generic, String) -> Net::HTTPResponse",
+                       Net::HTTP, :put, uri, "data"
+      assert_send_type "(URI::Generic, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP, :put, uri, "data", { "Content-Type" => "text/plain" }
+    end
+  end
+
+  def test_default_configuration
+    config = Net::HTTP.default_configuration
+    assert_send_type "() -> nil",
+                     Net::HTTP, :default_configuration
+    assert_send_type "(Hash[Symbol, untyped]) -> Hash[Symbol, untyped]",
+                     Net::HTTP, :default_configuration=, { read_timeout: 30 }
+    assert_send_type "() -> Hash[Symbol, untyped]",
+                     Net::HTTP, :default_configuration
+    assert_send_type "(nil) -> nil",
+                     Net::HTTP, :default_configuration=, nil
+  ensure
+    Net::HTTP.default_configuration = config
+  end
+
+  def test_Proxy
+    assert_send_type "(String, Integer, nil, nil, bool) -> untyped",
+                     Net::HTTP, :Proxy, 'proxy.example.com', 8080, nil, nil, true
+    assert_send_type "() -> untyped",
+                     Net::HTTP, :proxy_use_ssl
+    assert_send_type "() -> untyped",
+                     Net::HTTP::Proxy('proxy.example.com', 8080, nil, nil, true), :proxy_use_ssl
+  end
+
+  def test_alias_constants
+    assert_const_type "singleton(Net::HTTPFound)", "Net::HTTPMovedTemporarily"
+    assert_const_type "singleton(Net::HTTPRequestTimeout)", "Net::HTTPRequestTimeOut"
+    assert_const_type "singleton(Net::HTTPPayloadTooLarge)", "Net::HTTPRequestEntityTooLarge"
+    assert_const_type "singleton(Net::HTTPURITooLong)", "Net::HTTPRequestURITooLong"
+    assert_const_type "singleton(Net::HTTPURITooLong)", "Net::HTTPRequestURITooLarge"
+    assert_const_type "singleton(Net::HTTPRangeNotSatisfiable)", "Net::HTTPRequestedRangeNotSatisfiable"
+    assert_const_type "singleton(Net::HTTPGatewayTimeout)", "Net::HTTPGatewayTimeOut"
+  end
+
+  def test_HTTPSession
+    deprecated = Warning[:deprecated]
+    Warning[:deprecated] = false
+    assert_const_type "singleton(Net::HTTP)", "Net::HTTPSession"
+  ensure
+    Warning[:deprecated] = deprecated
+  end
+
+  def test_header_constants
+    assert_const_type "Integer", "Net::HTTPHeader::MAX_KEY_LENGTH"
+    assert_const_type "Integer", "Net::HTTPHeader::MAX_FIELD_LENGTH"
+  end
+
   def test_start
     assert_send_type "(String, Integer) -> Net::HTTP",
                      Net::HTTP, :start, 'www.ruby-lang.org', 80
@@ -253,6 +313,37 @@ class NetInstanceTest < Test::Unit::TestCase
                      new_http, :proxy_pass
   end
 
+  def test_proxy_use_ssl=
+    assert_send_type "(bool) -> bool",
+                     new_http, :proxy_use_ssl=, true
+    assert_send_type "(nil) -> nil",
+                     new_http, :proxy_use_ssl=, nil
+  end
+
+  def test_response_body_encoding
+    assert_send_type "() -> bool",
+                     new_http, :response_body_encoding
+    assert_send_type "(Encoding) -> Encoding",
+                     new_http, :response_body_encoding=, Encoding::UTF_8
+    assert_send_type "(String) -> Encoding",
+                     new_http, :response_body_encoding=, "UTF-8"
+    assert_send_type "(bool) -> bool",
+                     new_http, :response_body_encoding=, true
+    assert_send_type "(nil) -> nil",
+                     new_http, :response_body_encoding=, nil
+    http = new_http
+    http.response_body_encoding = "UTF-8"
+    assert_send_type "() -> Encoding",
+                     http, :response_body_encoding
+  end
+
+  def test_ignore_eof
+    assert_send_type "() -> bool",
+                     new_http, :ignore_eof
+    assert_send_type "(bool) -> bool",
+                     new_http, :ignore_eof=, false
+  end
+
   def test_http_verbs
     with_server("localhost") do |uri|
       assert_send_type "(String) -> Net::HTTPResponse",
@@ -385,6 +476,36 @@ class NetInstanceTest < Test::Unit::TestCase
                        Net::HTTP.start("localhost", uri.port), :put2, "/api/users", "name=morpheus&job=leader" do |response| response end
       assert_send_type "(String, String, Hash[String, String]) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
                        Net::HTTP.start("localhost", uri.port), :put2, "/api/users", "name=morpheus&job=leader", { "Accept" => "application/json" } do |response| response end
+    end
+  end
+
+  def test_query
+    omit "Net::HTTP#query is not available" unless Net::HTTP.method_defined?(:query)
+
+    with_server("localhost") do |uri|
+      assert_send_type "(String, String) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus"
+      assert_send_type "(String, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus", { "Accept" => "application/json" }
+      assert_send_type "(String, String) { (String) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus" do |string| string end
+      assert_send_type "(String, String, Hash[String, String]) { (String) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :query, "/api/users", "name=morpheus", { "Accept" => "application/json" } do |string| string end
+    end
+  end
+
+  def test_request_query
+    omit "Net::HTTP#request_query is not available" unless Net::HTTP.method_defined?(:request_query)
+
+    with_server("localhost") do |uri|
+      assert_send_type "(String, String) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus"
+      assert_send_type "(String, String, Hash[String, String]) -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" }
+      assert_send_type "(String, String) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus" do |response| response end
+      assert_send_type "(String, String, Hash[String, String]) { (Net::HTTPResponse) -> untyped } -> Net::HTTPResponse",
+                       Net::HTTP.start("localhost", uri.port), :request_query, "/api/users", "name=morpheus", { "Accept" => "application/json" } do |response| response end
     end
   end
 
@@ -551,6 +672,31 @@ class TestHTTPRequest < Test::Unit::TestCase
   end
 end
 
+class NetHTTPQuerySingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "net-http", "uri"
+  testing "singleton(::Net::HTTP::Query)"
+
+  def setup
+    super
+    omit "Net::HTTP::Query is not available" unless defined?(Net::HTTP::Query)
+  end
+
+  def test_constants
+    assert_const_type "String", "Net::HTTP::Query::METHOD"
+    assert_const_type "bool", "Net::HTTP::Query::REQUEST_HAS_BODY"
+    assert_const_type "bool", "Net::HTTP::Query::RESPONSE_HAS_BODY"
+  end
+
+  def test_new
+    assert_send_type "(URI::Generic) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, URI("http://example.com/posts")
+    assert_send_type "(String, Hash[String, String]) -> Net::HTTP::Query",
+                     Net::HTTP::Query, :new, "/posts", { "Content-Type" => "application/json" }
+  end
+end
+
 class TestSingletonNetHTTPResponse < Test::Unit::TestCase
   include TestHelper
 
@@ -560,6 +706,18 @@ class TestSingletonNetHTTPResponse < Test::Unit::TestCase
   def test_body_permitted_?
     assert_send_type "() -> bool",
                      Net::HTTPSuccess, :body_permitted?
+  end
+
+  def test_max_informational_responses
+    omit "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES is not available" unless defined?(Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_INFORMATIONAL_RESPONSES"
+  end
+
+  def test_max_response_header_length
+    omit "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH is not available" unless defined?(Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH)
+
+    assert_const_type "Integer", "Net::HTTPResponse::MAX_RESPONSE_HEADER_LENGTH"
   end
 end
 
@@ -613,6 +771,30 @@ class TestInstanceNetHTTPResponse < Test::Unit::TestCase
                      Foo.success, :body=, "Body"
     assert_send_type "() -> String",
                      Foo.success, :entity
+  end
+
+  def test_body_encoding
+    res = Net::HTTPOK.new("1.1", "200", "OK")
+    assert_send_type "() -> bool",
+                     res, :body_encoding
+    assert_send_type "(Encoding) -> Encoding",
+                     res, :body_encoding=, Encoding::UTF_8
+    assert_send_type "(String) -> Encoding",
+                     res, :body_encoding=, "UTF-8"
+    assert_send_type "() -> Encoding",
+                     res, :body_encoding
+    assert_send_type "(bool) -> bool",
+                     res, :body_encoding=, true
+    assert_send_type "(nil) -> nil",
+                     res, :body_encoding=, nil
+  end
+
+  def test_ignore_eof
+    res = Net::HTTPOK.new("1.1", "200", "OK")
+    assert_send_type "() -> bool",
+                     res, :ignore_eof
+    assert_send_type "(bool) -> bool",
+                     res, :ignore_eof=, false
   end
 
   def test_error_type

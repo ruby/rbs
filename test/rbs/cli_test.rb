@@ -522,6 +522,59 @@ singleton(::BasicObject)
     end
   end
 
+  def test_validate_method_type_parameter_bound
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+          class Foo
+            def a: [T < Nope] (T) -> void
+            def b: [T > Nope] (T) -> void
+            def c: () -> void
+                 | [T < Array[Integer, String]] (T) -> void
+            def self.d: [T < Array[Nope]] (T) -> void
+          end
+
+          interface _Foo
+            def a: [T < _Nope] (T) -> void
+            def b: [T < Array[Integer, String]] (T) -> void
+          end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "--log-level=warn", "validate"])
+        end
+
+        assert_include stdout.string, "a.rbs:2:14...2:18: Could not find Nope (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:3:14...3:18: Could not find Nope (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:5:14...5:36: ::Array expects parameters [unchecked out E], but given args [::Integer, ::String] (RBS::InvalidTypeApplicationError)"
+        assert_include stdout.string, "a.rbs:6:25...6:29: Could not find Nope (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:10:14...10:19: Could not find _Nope (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:11:14...11:36: ::Array expects parameters [unchecked out E], but given args [::Integer, ::String] (RBS::InvalidTypeApplicationError)"
+      end
+    end
+  end
+
+  def test_validate_method_type_parameter_bound_success
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+          class Foo[A]
+            class Bar
+            end
+
+            def a: [T < Bar, S < Array[T]] (T, S) -> void
+            def b: [T > Integer] (T) -> void
+            def c: [T < Array[A]] (T) -> void
+          end
+        RBS
+
+        assert_cli_success do
+          cli.run(["-I", dir, "validate"])
+        end
+      end
+    end
+  end
+
   def test_validate__generics_default
     with_cli do |cli|
       Dir.mktmpdir do |dir|
@@ -685,6 +738,49 @@ singleton(::BasicObject)
 
         assert_include stdout.string, "a.rbs:2:17...2:24: Could not find Nothing (RBS::NoTypeFoundError)"
         assert_include stdout.string, "a.rbs:6:17...6:24: Could not find Nothing (RBS::NoTypeFoundError)"
+      end
+    end
+  end
+
+  def test_validate_unresolved_type_name_with_same_name_at_top_level
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        # `Foo` in `Outer::Test` is `::Outer::Foo`, which has no `Bar`, `_Baz`, and `baz`
+        (Pathname(dir) + 'a.rbs').write(<<~RBS)
+          module Outer
+            class Foo
+            end
+
+            class Test
+              def a: () -> Foo::Bar
+              def b: () -> singleton(Foo::Bar)
+              def c: () -> Foo::_Baz
+              def d: () -> Foo::baz
+            end
+          end
+        RBS
+
+        # `::Foo` has them, but it is not the `Foo` that `Outer::Test` refers to
+        (Pathname(dir) + 'b.rbs').write(<<~RBS)
+          class Foo
+            class Bar
+            end
+
+            interface _Baz
+            end
+
+            type baz = Integer
+          end
+        RBS
+
+        refute_cli_success do
+          cli.run(["-I", dir, "--log-level=warn", "validate"])
+        end
+
+        assert_include stdout.string, "a.rbs:6:17...6:25: Could not find Foo::Bar (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:7:17...7:36: Could not find Foo::Bar (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:8:17...8:26: Could not find Foo::_Baz (RBS::NoTypeFoundError)"
+        assert_include stdout.string, "a.rbs:9:17...9:25: Could not find Foo::baz (RBS::NoTypeFoundError)"
       end
     end
   end
@@ -876,6 +972,25 @@ singleton(::BasicObject)
         assert_include stdout.string, "a.rb:2:22...2:29: Could not find Nothing (RBS::NoTypeFoundError)"
         assert_include stdout.string, "  # @rbs (Integer) -> Nothing\n"
         assert_include stdout.string, "a.rb:7:2...7:20: ::Enumerable expects parameters [unchecked out E], but given args [] (RBS::InvalidTypeApplicationError)"
+      end
+    end
+  end
+
+  def test_validate_inline_method_type_parameter_bound
+    with_cli do |cli|
+      Dir.mktmpdir do |dir|
+        (Pathname(dir) + 'a.rb').write(<<~RUBY)
+          class Foo
+            # @rbs [T < Nope] (T) -> void
+            def foo(x) = nil
+          end
+        RUBY
+
+        refute_cli_success do
+          cli.run(["--inline", dir, "validate"])
+        end
+
+        assert_include stdout.string, "a.rb:2:14...2:18: Could not find Nope (RBS::NoTypeFoundError)"
       end
     end
   end

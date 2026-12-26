@@ -1,5 +1,7 @@
 require_relative "test_helper"
 require "optparse"
+require "tempfile"
+require "tmpdir"
 
 class OptionParserSingletonTest < Test::Unit::TestCase
   include TestHelper
@@ -139,6 +141,62 @@ class OptionParserTest < Test::Unit::TestCase
 
   def test_help
     assert_send_type "() -> String", opt, :help
+  end
+
+  def test_help_exit
+    stdout = $stdout
+    $stdout = StringIO.new
+    assert_send_type_error "() -> bot", SystemExit, opt, :help_exit
+  ensure
+    $stdout = stdout
+  end
+
+  def test_define_by_keywords
+    require "optparse/kwargs"
+    assert_send_type "(Hash[Symbol, untyped], Method) -> Hash[Symbol, untyped]",
+                     opt, :define_by_keywords, {}, method(:keywords_method)
+    assert_send_type "(Hash[Symbol, untyped], UnboundMethod, bar: Array[untyped]) -> Hash[Symbol, untyped]",
+                     opt, :define_by_keywords, {}, self.class.instance_method(:keywords_method), bar: [Integer, "description"]
+    assert_send_type "(Hash[Symbol, untyped], Proc) -> Hash[Symbol, untyped]",
+                     opt, :define_by_keywords, {}, proc { |baz: nil| }
+  end
+
+  def test_OptParse
+    assert_const_type "singleton(::OptionParser)", "OptParse"
+  end
+
+  def test_exact_keyword
+    assert_send_type "(*String, exact: bool) -> Array[String]", opt, :order, '--foo', '42', exact: true
+    assert_send_type "(Array[String], exact: bool) -> Array[String]", opt, :order, %w[--foo 42], exact: true
+    assert_send_type "(Array[String], exact: bool) -> Array[String]", opt, :order!, %w[--foo 42], exact: true
+    assert_send_type "(*String, exact: bool) -> Array[String]", opt, :parse, '--foo', '42', exact: true
+    assert_send_type "(Array[String], into: Hash[untyped, untyped], exact: bool) -> Array[String]", opt, :parse, %w[--foo 42], into: {}, exact: false
+    assert_send_type "(Array[String], exact: bool) -> Array[String]", opt, :parse!, %w[--foo 42], exact: true
+    assert_send_type "(*String, exact: bool) -> Array[String]", opt, :permute, '--foo', '42', exact: true
+    assert_send_type "(Array[String], exact: bool) -> Array[String]", opt, :permute, %w[--foo 42], exact: true
+    assert_send_type "(Array[String], exact: bool) -> Array[String]", opt, :permute!, %w[--foo 42], exact: true
+  end
+
+  def test_environment_keywords
+    env = ENV.to_h
+    ENV['FOOBAROPT'] = '--foo v'
+    assert_send_type '(String, into: Hash[untyped, untyped], exact: bool) -> Array[String]',
+                     opt, :environment, 'FOOBAROPT', into: {}, exact: true
+  ensure
+    ENV.replace(env) if env
+  end
+
+  def test_load
+    Tempfile.create("optparse") do |f|
+      f.puts "--foo=42"
+      f.close
+      assert_send_type "(String) -> bool", opt, :load, f.path
+      assert_send_type "(String, into: Hash[untyped, untyped], exact: bool) -> bool", opt, :load, f.path, into: {}, exact: true
+    end
+    assert_send_type "(String) -> bool", opt, :load, File.join(Dir.tmpdir, "no-such-optparse-file")
+  end
+
+  def keywords_method(bar:, qux: nil)
   end
 
   def test_on

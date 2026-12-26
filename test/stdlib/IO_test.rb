@@ -64,6 +64,10 @@ class IOSingletonTest < Test::Unit::TestCase
                      IO, :read, File.expand_path(__FILE__), 3, 0
     assert_send_type "(String, Integer, nil) -> String",
                      IO, :read, File.expand_path(__FILE__), 3, nil
+    assert_send_type "(String, nil) -> String",
+                     IO, :read, File.expand_path(__FILE__), nil
+    assert_send_type "(String, nil, Integer) -> String",
+                     IO, :read, File.expand_path(__FILE__), nil, File.size(__FILE__)
     assert_send_type "(String, open_args: Array[String]) -> String",
                      IO, :read, File.expand_path(__FILE__), open_args: ["r"]
     assert_send_type "(String, encoding: ToStr) -> String",
@@ -666,6 +670,30 @@ class IOInstanceTest < Test::Unit::TestCase
       assert_send_type "(Integer, String) -> String",
                        io, :read_nonblock, 10, +"buffer"
     end
+
+    IO.pipe do |r, w|
+      assert_send_type "(Integer, exception: false) -> :wait_readable",
+                       r, :read_nonblock, 1, exception: false
+      w.write("ab")
+      w.close
+      assert_send_type "(Integer, exception: true) -> String",
+                       r, :read_nonblock, 1, exception: true
+      assert_send_type "(Integer, exception: bool) -> String",
+                       r, :read_nonblock, 1, exception: false
+      assert_send_type "(Integer, exception: false) -> nil",
+                       r, :read_nonblock, 1, exception: false
+    end
+  end
+
+  def test_write_nonblock
+    IO.pipe do |_r, w|
+      assert_send_type "(String) -> Integer",
+                       w, :write_nonblock, "a"
+      assert_send_type "(String, exception: true) -> Integer",
+                       w, :write_nonblock, "a", exception: true
+      assert_send_type "(String, exception: bool) -> Integer",
+                       w, :write_nonblock, "a", exception: false
+    end
   end
 
   def test_sysread
@@ -1010,7 +1038,7 @@ class IOInstanceTest < Test::Unit::TestCase
   def test_pos_assign
     IO.open(IO.sysopen(File.expand_path(__FILE__))) do |io|
       with_int(0) do |pos|
-        assert_send_type "(int) -> Integer",
+        assert_send_type "(int) -> void",
                          io, :pos=, pos
       end
     end

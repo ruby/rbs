@@ -3085,8 +3085,8 @@ class String
   def encode: (
     ?encoding source_encoding,
     ?encoding? from_encoding,
-    ?invalid: :replace ?,
-    ?undef: :replace ?,
+    ?invalid: :replace | nil,
+    ?undef: :replace | nil,
     ?replace: string?,
     ?xml: (:text | :attr)?,
     ?newline: (:universal | :crlf | :cr | :lf)?,
@@ -3113,8 +3113,8 @@ class String
   def encode!: (
     ?encoding source_encoding,
     ?encoding? from_encoding,
-    ?invalid: :replace ?,
-    ?undef: :replace ?,
+    ?invalid: :replace | nil,
+    ?undef: :replace | nil,
     ?replace: string?,
     ?xml: (:text | :attr)?,
     ?newline: (:universal | :crlf | :cr | :lf)?,
@@ -3190,7 +3190,6 @@ class String
   #     s.encoding                # => #<Encoding:UTF-8>
   #     s.force_encoding('ascii') # => "\xC5\x82a\xC5\x82"
   #     s.encoding                # => #<Encoding:US-ASCII>
-  #     s.valid_encoding?         # => true
   #     s.bytes                   # => [197, 130, 97, 197, 130]
   #
   # Makes the change even if the given `encoding` is invalid for `self` (as is the
@@ -3979,7 +3978,7 @@ class String
 
   # <!--
   #   rdoc-file=string.c
-  #   - prepend(*other_strings) -> new_string
+  #   - prepend(*other_strings) -> self
   # -->
   # Prefixes to `self` the concatenation of the given `other_strings`; returns
   # `self`:
@@ -4047,7 +4046,7 @@ class String
   #
   #     'foo'.rindex('f')       # => 0
   #     'foo'.rindex('o')       # => 2
-  #     'foo'.rindex('oo'       # => 1
+  #     'foo'.rindex('oo')      # => 1
   #     'foo'.rindex('ooo')     # => nil
   #     'こんにちは'.rindex('ち') # => 3
   #
@@ -5042,13 +5041,13 @@ class String
   #     '2@'.to_c.polar  # => [2, 0.0]    # Value before '@': magnitude only.
   #      # Values before and after '@': magnitude and angle.
   #     '2@1'.to_c.polar # => [2.0, 1.0]
-  #     "1.0@#{Math::PI/2}".to_c # => (0.0+1i)
-  #     "1.0@#{Math::PI}".to_c   # => (-1+0.0i)
+  #     "1.0@#{Math::PI/2}".to_c # => (0.0+1.0i)
+  #     "1.0@#{Math::PI}".to_c   # => (-1.0+0.0i)
   #     # Magnitude not given: defaults to zero.
   #     '@'.to_c.polar   # => [0, 0.0]
   #     '@1'.to_c.polar  # => [0, 0.0]
   #
-  #     '1.0@0'.to_c             # => (1+0.0i)
+  #     '1.0@0'.to_c             # => (1.0+0.0i)
   #
   # Note that in all cases, the suffixed character <code>'i'</code> may instead be
   # one of <code>'I'</code>, <code>'j'</code>, <code>'J'</code>, with the same
@@ -5222,12 +5221,14 @@ class String
   #     'hello'.tr('aeiou', '-')   # => "h-ll-"
   #     'hello'.tr('aeiou', 'AA-') # => "hAll-"
   #
-  # Arguments `selector` and `replacements` must be valid character selectors (see
-  # [Character Selectors](rdoc-ref:character_selectors.rdoc)), and may use any of
-  # its valid forms, including negation, ranges, and escapes:
+  # Argument `selector` must be a valid character selector (see [Character
+  # Selectors](rdoc-ref:character_selectors.rdoc)). Both `selector` and
+  # `replacements` may use ranges and escapes, but only `selector` supports
+  # negation:
   #
-  #     'hello'.tr('^aeiou', '-')       # => "-e--o"     # Negation.
+  #     'hello'.tr('^aeiou', '-')       # => "-e--o"     # Negation in selector.
   #     'ibm'.tr('b-z', 'a-z')          # => "hal"       # Range.
+  #     'hello'.tr('el', '^*')          # => "h^**o"     # Literal caret.
   #     'hel^lo'.tr('\^aeiou', '-')     # => "h-l-l-"    # Escaped leading caret.
   #     'i-b-m'.tr('b\-z', 'a-z')       # => "ibabm"     # Escaped embedded hyphen.
   #     'foo\\bar'.tr('ab\\', 'XYZ')    # => "fooZYXr"   # Escaped backslash.

@@ -85,7 +85,7 @@ module URI
     # -->
     # Private method to cleanup `dn` from using the `path` component attribute.
     #
-    def parse_dn: () -> nil
+    private def parse_dn: () -> nil
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -94,7 +94,7 @@ module URI
     # Private method to cleanup `attributes`, `scope`, `filter`, and `extensions`
     # from using the `query` component attribute.
     #
-    def parse_query: () -> nil
+    private def parse_query: () -> nil
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -103,7 +103,7 @@ module URI
     # Private method to assemble `query` from `attributes`, `scope`, `filter`, and
     # `extensions`.
     #
-    def build_path_query: () -> String
+    private def build_path_query: () -> String
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb

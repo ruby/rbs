@@ -218,9 +218,9 @@ module RBS
               super_args = [] #: Array[Types::t]
             end
 
+            NoSuperclassFoundError.check!(super_name, env: env, location: primary.location)
             super_name = env.normalize_module_name(super_name)
 
-            NoSuperclassFoundError.check!(super_name, env: env, location: primary.location)
             if super_class
               InheritModuleError.check!(super_class, env: env)
               InvalidTypeApplicationError.check2!(type_name: super_class.name, args: super_class.args, env: env, location: super_class.location)
@@ -306,9 +306,9 @@ module RBS
               super_name = BuiltinNames::Object.name
             end
 
+            NoSuperclassFoundError.check!(super_name, env: env, location: primary.location)
             super_name = env.normalize_module_name(super_name)
 
-            NoSuperclassFoundError.check!(super_name, env: env, location: primary.location)
             if super_class
               InheritModuleError.check!(super_class, env: env)
             end

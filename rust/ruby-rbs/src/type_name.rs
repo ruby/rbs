@@ -214,6 +214,11 @@ impl TypeNameInterner {
         id
     }
 
+    #[must_use]
+    pub(crate) fn child_id(&self, parent: TypeName, segment: SymbolId) -> TypeName {
+        TypeName::from_hash(child_hash(parent, segment))
+    }
+
     /// Builds a type name by appending each `segment` in order to `base`.
     pub fn extend<I>(&mut self, base: TypeName, segments: I) -> TypeName
     where

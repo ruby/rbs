@@ -386,7 +386,7 @@ class IO
     #     IO::Buffer.for("\xFF\x00\x0F").bit_count(1, 2)
     #     # => 4
     #
-    def bit_count: (?Integer offset, ?Integer length) -> Integer
+    def bit_count: (?Integer? offset, ?Integer? length) -> Integer
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -404,7 +404,7 @@ class IO
     #     #   <IO::Buffer 0x00007fca40087c38+4 INTERNAL>
     #     #   0x00000000  00 00 00 00         ....
     #
-    #     buf.clear(1) # fill with 1
+    #     buffer.clear(1) # fill with 1
     #     # =>
     #     #   <IO::Buffer 0x00007fca40087c38+4 INTERNAL>
     #     #   0x00000000  01 01 01 01         ....
@@ -419,7 +419,7 @@ class IO
     #     #   <IO::Buffer 0x00007fca40087c38+4 INTERNAL>
     #     #   0x00000000  01 02 02 02         ....
     #
-    def clear: (?Integer value, ?Integer offset, ?Integer length) -> self
+    def clear: (?Integer value, ?Integer? offset, ?Integer? length) -> self
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -557,7 +557,7 @@ class IO
     #     buffer.get_string(2, 1)
     #     # => "s"
     #
-    def get_string: (?Integer offset, ?Integer length, ?Encoding encoding) -> String
+    def get_string: (?Integer? offset, ?Integer? length, ?Encoding encoding) -> String
 
     # <!--
     #   rdoc-file=io_buffer.c
@@ -644,7 +644,7 @@ class IO
     #     puts buffer.hexdump(6, 5)
     #     # 0x00000006  57 6f 72 6c 64                                  World
     #
-    def hexdump: () -> String
+    def hexdump: (?Integer? offset, ?Integer? length, ?Integer width) -> String
 
     # <!--
     #   rdoc-file=io_buffer.c

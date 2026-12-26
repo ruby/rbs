@@ -996,7 +996,7 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
-  #   - fcntl(integer_cmd, argument) -> integer
+  #   - fcntl(integer_cmd, argument = 0) -> integer
   # -->
   # Invokes Posix system call
   # [fcntl(2)](https://man7.org/linux/man-pages/man2/fcntl.2.html), which provides
@@ -1005,7 +1005,8 @@ class IO < Object
   #
   # If `argument` is a number, its value is passed directly; if it is a string, it
   # is interpreted as a binary sequence of bytes. (Array#pack might be a useful
-  # way to build this string.)
+  # way to build this string.) If `argument` is `nil` or `false`, `0` is passed;
+  # if `true`, `1` is passed.
   #
   # Not implemented on all platforms.
   #
@@ -1027,10 +1028,11 @@ class IO < Object
   # -->
   # Returns the integer file descriptor for the stream:
   #
-  #     $stdin.fileno             # => 0
-  #     $stdout.fileno            # => 1
-  #     $stderr.fileno            # => 2
-  #     File.open('t.txt').fileno # => 10
+  #     $stdin.fileno           # => 0
+  #     $stdout.fileno          # => 1
+  #     $stderr.fileno          # => 2
+  #     f = File.open('t.txt')
+  #     f.fileno                # => 10
   #     f.close
   #
   def fileno: () -> Integer
@@ -1241,7 +1243,7 @@ class IO < Object
 
   # <!--
   #   rdoc-file=io.c
-  #   - ioctl(integer_cmd, argument) -> integer
+  #   - ioctl(integer_cmd, argument = 0) -> integer
   # -->
   # Invokes Posix system call
   # [ioctl(2)](https://man7.org/linux/man-pages/man2/ioctl.2.html), which issues a
@@ -1251,7 +1253,8 @@ class IO < Object
   # are platform-dependent. The effect of the call is platform-dependent.
   #
   # If argument `argument` is an integer, it is passed directly; if it is a
-  # string, it is interpreted as a binary sequence of bytes.
+  # string, it is interpreted as a binary sequence of bytes. If `argument` is
+  # `nil` or `false`, `0` is passed; if `true`, `1` is passed.
   #
   # Not implemented on all platforms.
   #
@@ -1676,7 +1679,7 @@ class IO < Object
   # of raising EOFError.
   #
   def read_nonblock: (int len, ?string? buf, ?exception: true) -> String
-                   | (int len, ?string? buf, exception: false) -> (String | :wait_readable | nil)
+                   | (int len, ?string? buf, exception: bool) -> (String | :wait_readable | nil)
 
   # <!--
   #   rdoc-file=io.c
@@ -2010,7 +2013,7 @@ class IO < Object
   # Optional keyword arguments `enc_opts` specify [Encoding
   # options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def set_encoding: (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?invalid: :replace ?, ?undef: :replace ?, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) -> self
+  def set_encoding: (?encoding? ext_or_ext_int_enc, ?encoding? int_enc, ?invalid: :replace | nil, ?undef: :replace | nil, ?replace: string?, ?xml: (:text | :attr)?, ?newline: (:universal | :crlf | :cr | :lf)?, ?universal_newline: boolish, ?cr_newline: boolish, ?crlf_newline: boolish, ?lf_newline: boolish, ?fallback: ^(String) -> string? | Method | String::_EncodeFallbackAref) -> self
 
   # <!--
   #   rdoc-file=io.c
@@ -2403,7 +2406,7 @@ class IO < Object
   # symbol <code>:wait_writable</code> instead.
   #
   def write_nonblock: (_ToS s, ?exception: true) -> Integer
-                    | (_ToS s, exception: false) -> (Integer | :wait_writable | nil)
+                    | (_ToS s, exception: bool) -> (Integer | :wait_writable | nil)
 
   # <!--
   #   rdoc-file=io.c
@@ -2901,7 +2904,8 @@ class IO < Object
   # *   [Open Options](rdoc-ref:IO@Open+Options).
   # *   [Encoding options](rdoc-ref:encodings.rdoc@Encoding+Options).
   #
-  def self.read: %a{implicitly-returns-nil} (path name, ?int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+  def self.read: (path name, ?nil length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
+               | %a{implicitly-returns-nil} (path name, int? length, ?int? offset, ?external_encoding: encoding?, ?internal_encoding: encoding?, ?encoding: encoding?, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?mode: string | int | nil, ?open_args: array[untyped]) -> String
 
   # <!--
   #   rdoc-file=io.c
@@ -3442,10 +3446,11 @@ class IO < Object
   # <!-- rdoc-file=io.c -->
   # Returns the integer file descriptor for the stream:
   #
-  #     $stdin.fileno             # => 0
-  #     $stdout.fileno            # => 1
-  #     $stderr.fileno            # => 2
-  #     File.open('t.txt').fileno # => 10
+  #     $stdin.fileno           # => 0
+  #     $stdout.fileno          # => 1
+  #     $stderr.fileno          # => 2
+  #     f = File.open('t.txt')
+  #     f.fileno                # => 10
   #     f.close
   #
   alias to_i fileno
@@ -3596,6 +3601,16 @@ class IO::EAGAINWaitWritable < Errno::EAGAIN
 end
 
 IO::EAGAINWaitWritable::Errno: Integer
+
+# <!-- rdoc-file=io.c -->
+# same as IO::EAGAINWaitReadable
+#
+class IO::EWOULDBLOCKWaitReadable = IO::EAGAINWaitReadable
+
+# <!-- rdoc-file=io.c -->
+# same as IO::EAGAINWaitWritable
+#
+class IO::EWOULDBLOCKWaitWritable = IO::EAGAINWaitWritable
 
 # <!-- rdoc-file=io.c -->
 # exception to wait for reading by EINPROGRESS. see IO.select.

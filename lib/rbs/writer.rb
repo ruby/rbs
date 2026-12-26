@@ -402,10 +402,10 @@ module RBS
 
       return unless prev
 
-      if (_ = decl).respond_to?(:comment)
-        if comment = (_ = decl).comment
-          decl = comment
-        end
+      if (_ = decl).respond_to?(:comment) && (comment = (_ = decl).comment)
+        decl = comment
+      elsif (_ = decl).respond_to?(:annotations) && (annotation = (_ = decl).annotations.first)&.location
+        decl = annotation
       end
 
       prev_loc = prev.location

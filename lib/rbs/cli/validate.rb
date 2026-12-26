@@ -181,7 +181,7 @@ EOU
               decl.each_member do |member|
                 case member
                 when AST::Members::MethodDefinition
-                  @validator.validate_method_definition(member, type_name: name)
+                  validate_method_definition(member, type_name: name)
                 when AST::Members::Mixin
                   InvalidTypeApplicationError.check!(type_name: member.name, params: mixin_type_params(member.name), args: member.args, location: member.location)
                 when AST::Members::Var
@@ -192,7 +192,7 @@ EOU
               decl.members.each do |member|
                 case member
                 when AST::Ruby::Members::DefMember
-                  @validator.validate_method_definition(member, type_name: name)
+                  validate_method_definition(member, type_name: name)
                 when AST::Ruby::Members::MixinMember
                   InvalidTypeApplicationError.check!(type_name: member.module_name, params: mixin_type_params(member.module_name), args: member.type_args, location: member.location)
                 end
@@ -204,6 +204,13 @@ EOU
         rescue BaseError => error
           @errors.add(error)
         end
+      end
+
+      # Reports the error here so that the other members are validated even if the method has an error
+      def validate_method_definition(member, type_name:)
+        @validator.validate_method_definition(member, type_name: type_name)
+      rescue BaseError => error
+        @errors.add(error)
       end
 
       def mixin_type_params(name)
@@ -257,7 +264,7 @@ EOU
           decl.decl.members.each do |member|
             case member
             when AST::Members::MethodDefinition
-              @validator.validate_method_definition(member, type_name: name)
+              validate_method_definition(member, type_name: name)
             end
           end
         rescue BaseError => error

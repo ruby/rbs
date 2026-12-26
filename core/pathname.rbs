@@ -587,7 +587,7 @@ class Pathname
   # Behaves like #write, except that the file is opened in binary mode with
   # ASCII-8BIT encoding.
   #
-  def binwrite: (String, ?Integer offset, ?mode: Integer | String, ?flags: Integer, ?external_encoding: encoding, ?internal_encoding: encoding, ?encoding: encoding, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?invalid: :replace ?, ?undef: :replace ?, ?replace: String, ?fallback: Hash[String, String] | Proc | Method, ?xml: :text | :attr, ?universal_newline: true, ?cr_newline: true, ?crlf_newline: true) -> Integer
+  def binwrite: (String, ?Integer offset, ?mode: Integer | String, ?flags: Integer, ?external_encoding: encoding, ?internal_encoding: encoding, ?encoding: encoding, ?textmode: boolish, ?binmode: boolish, ?autoclose: boolish, ?invalid: :replace | nil, ?undef: :replace | nil, ?replace: String, ?fallback: Hash[String, String] | Proc | Method, ?xml: :text | :attr, ?universal_newline: true, ?cr_newline: true, ?crlf_newline: true) -> Integer
 
   # <!--
   #   rdoc-file=pathname_builtin.rb
@@ -672,22 +672,19 @@ class Pathname
   #  See [Filesystem Modes](rdoc-ref:file/filesystem_modes.md)
   #  and especially [Setting a
   # Mode](rdoc-ref:file/filesystem_modes.md@Setting+a+Mode).
-  # These examples use
-  #  a [helper method](rdoc-ref:file/filesystem_modes.md@Helper+Method), `mode`,
-  #  that displays a mode both in octal digits and in characters:
   #     dirpath = 'doc/foo'
   # dir_pn = Pathname(dirpath)
-  # dir_pn.mkdir         # Create directory.
-  # mode(dirpath)        # => "040775 drwxrwxr-x"
+  # dir_pn.mkdir              # Create directory.
+  # dir_pn.stat.mode.to_s(8)  # => "40775"
   # filepath = File.join(dirpath, 't.tmp')
   # file_pn = Pathname(filepath)
-  # file_pn.write('bar') # Create file.
-  # mode(filepath)       # => "100664 -rw-rw-r--"
-  # file_pn.chmod(0755)  # Change file mode.
-  # mode(filepath)       # => "100755 -rwxr-xr-x"
-  # dir_pn.chmod(0644)   # Change directory mode.
-  # mode(dirpath)        # => "040644 drw-r--r--"
-  # dir_pn.rmtree        # Clean up.
+  # file_pn.write('bar')      # Create file.
+  # file_pn.stat.mode.to_s(8) # => "100664"
+  # file_pn.chmod(0755)       # Change file mode.
+  # file_pn.stat.mode.to_s(8) # => "100755"
+  # dir_pn.chmod(0644)        # Change directory mode.
+  # dir_pn.stat.mode.to_s(8)  # => "40644"
+  # dir_pn.rmtree             # Clean up.
   #
   def chmod: (Integer mode_int) -> Integer
 
@@ -2423,7 +2420,7 @@ class Pathname
   #     pn.write('bar')
   #     File.read(path) # => "bar"
   #
-  # If `offset` in within the file content, the file is partly overwritten:
+  # If `offset` is within the file content, the file is partly overwritten:
   #
   #     pn.write('foobarbaz')
   #     pn.write('BAR', 3)
@@ -2533,19 +2530,10 @@ class Pathname
   #
   def split_names: (untyped path) -> untyped
 
-  SAME_PATHS: Proc
-
   # <!-- rdoc-file=pathname_builtin.rb -->
-  # Separator list string.
+  # The version string.
   #
-  SEPARATOR_LIST: String
-
-  # <!-- rdoc-file=pathname_builtin.rb -->
-  # Regexp that matches a separator.
-  #
-  SEPARATOR_PAT: Regexp
-
-  TO_PATH: Symbol
+  VERSION: String
 end
 
 %a{annotate:rdoc:skip}

@@ -128,8 +128,8 @@
 #     matched group, or `nil`. Note that <code>$0</code> is quite different; it
 #     returns the name of the currently executing program.
 #
-# These variables, except for <code>$~</code>, are shorthands for methods of
-# <code>$~</code>.  See MatchData@Global+variables+equivalence.
+# These variables, except for <code>$~</code>, are shorthands for instance
+# methods in class MatchData.
 #
 # Examples:
 #

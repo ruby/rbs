@@ -536,6 +536,10 @@ class MatchData
   # match.integer_at(:nosuch) # Raises IndexError: undefined group name reference: nosuch.
   #
   # Returns `nil` if there were no captures.
+  # Like String#to_i, returns `0` if the capture has no leading digits:
+  #     /(\w+)/.match('foo').integer_at(1) # => 0
+  # /(\d*)/.match('foo').integer_at(1) # => 0
+  #
   # For both forms above, the string is converted in the given `radix`:
   #     match = /\d+/.match('11')
   # # => #<MatchData "11">

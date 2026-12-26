@@ -235,8 +235,10 @@ module PTY
   # and `w` before doing so; doing it in the reverse order may cause deadlock on
   # some OSes.
   #
-  def self.spawn: (*String command) -> [ IO, IO, Integer ]
-                | (*String command) { ([ IO, IO, Integer ]) -> void } -> void
+  def self.spawn: (*string command, **untyped options) -> [ File, File, Integer ]
+                | (Hash[string, string?] env, *string command, **untyped options) -> [ File, File, Integer ]
+                | (*string command, **untyped options) { ([ File, File, Integer ]) -> void } -> nil
+                | (Hash[string, string?] env, *string command, **untyped options) { ([ File, File, Integer ]) -> void } -> nil
 end
 
 # <!-- rdoc-file=ext/pty/pty.c -->

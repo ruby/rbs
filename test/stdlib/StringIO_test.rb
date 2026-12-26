@@ -49,6 +49,13 @@ class StringIOSingletonTest < Test::Unit::TestCase
     assert_const_type "Integer", "StringIO::MAX_LENGTH"
   end
 
+  def test_new_nil
+    assert_send_type "(nil) -> ::StringIO",
+                     StringIO, :new, nil
+    assert_send_type "(nil) -> ::StringIO",
+                     StringIO, :open, nil
+  end
+
   def test_open
     assert_send_type "() -> ::StringIO",
                      StringIO, :open
@@ -244,6 +251,8 @@ class StringIOTypeTest < Test::Unit::TestCase
                      StringIO.new("abc"), :read_nonblock, 2, exception: false
     assert_send_type "(int, exception: false) -> nil",
                      StringIO.new(""), :read_nonblock, 2, exception: false
+    assert_send_type "(Integer, exception: nil) -> String",
+                     StringIO.new("abc"), :read_nonblock, 2, exception: nil
     assert_send_type "(::int, nil) -> ::String?",
                      StringIO.new("a"), :read_nonblock, 1, nil
   end
@@ -303,6 +312,51 @@ class StringIOTypeTest < Test::Unit::TestCase
   def test_length
     assert_send_type "() -> ::Integer",
                      StringIO.new("hello"), :length
+  end
+
+  def test_enumerable
+    assert_send_type "() -> ::Array[::String]",
+                     StringIO.new("a\nb"), :to_a
+  end
+
+  def test_reopen
+    assert_send_type "() -> ::StringIO",
+                     StringIO.new("a"), :reopen
+    assert_send_type "(::StringIO) -> ::StringIO",
+                     StringIO.new("a"), :reopen, StringIO.new("b")
+    assert_send_type "(::String, ::String) -> ::StringIO",
+                     StringIO.new("a"), :reopen, "b", "r"
+    assert_send_type "(::String, mode: ::String) -> ::StringIO",
+                     StringIO.new("a"), :reopen, "b", mode: "r"
+  end
+
+  def test_seek
+    assert_send_type "(::Integer) -> ::Integer",
+                     StringIO.new("abc"), :seek, 1
+    assert_send_type "(::Integer, ::Integer) -> ::Integer",
+                     StringIO.new("abc"), :seek, 1, IO::SEEK_CUR
+    assert_send_type "(::Integer, nil) -> ::Integer",
+                     StringIO.new("abc"), :seek, 1, nil
+    # Symbol whence needs stringio 3.2.1, which is newer than the one in Ruby 4.1.0-preview2
+    if Gem::Version.new(StringIO::VERSION) >= Gem::Version.new("3.2.1")
+      assert_send_type "(::Integer, :SET) -> ::Integer",
+                       StringIO.new("abc"), :seek, 1, :SET
+      assert_send_type "(::Integer, :CUR) -> ::Integer",
+                       StringIO.new("abc"), :seek, 1, :CUR
+      assert_send_type "(::Integer, :END) -> ::Integer",
+                       StringIO.new("abc"), :seek, -1, :END
+    end
+  end
+
+  def test_set_encoding
+    assert_send_type "(::Encoding) -> ::StringIO",
+                     StringIO.new(+"abc"), :set_encoding, Encoding::UTF_8
+    assert_send_type "(nil) -> ::StringIO",
+                     StringIO.new(+"abc"), :set_encoding, nil
+    assert_send_type "(::String, nil) -> ::StringIO",
+                     StringIO.new(+"abc"), :set_encoding, "UTF-8", nil
+    assert_send_type "(::String, ::Encoding, crlf_newline: bool) -> ::StringIO",
+                     StringIO.new(+"abc"), :set_encoding, "UTF-8", Encoding::UTF_8, crlf_newline: true
   end
 
   private

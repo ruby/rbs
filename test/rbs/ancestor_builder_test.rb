@@ -1493,6 +1493,50 @@ EOF
     end
   end
 
+  def test_one_ancestors_module_unresolved_self_types_with_same_name_at_top_level
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+# `Foo` in `Outer` is `::Outer::Foo`, which has no `Bar` and `_Baz`
+module Outer
+  class Foo
+  end
+
+  module ClassSelf : Foo::Bar
+  end
+
+  module InterfaceSelf : Foo::_Baz
+  end
+
+  module SingletonSelf : singleton(Foo::Bar)
+  end
+end
+
+# `::Foo` has them, but it is not the `Foo` that the modules in `Outer` refer to
+class Foo
+  class Bar
+  end
+
+  interface _Baz
+  end
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder::AncestorBuilder.new(env: env)
+
+        {
+          "::Outer::ClassSelf" => "Foo::Bar",
+          "::Outer::InterfaceSelf" => "Foo::_Baz",
+          "::Outer::SingletonSelf" => "Foo::Bar"
+        }.each do |module_name, self_type_name|
+          error = assert_raises(RBS::NoSelfTypeFoundError, module_name) do
+            builder.one_instance_ancestors(type_name(module_name))
+          end
+          assert_equal type_name(self_type_name), error.type_name
+        end
+      end
+    end
+  end
+
   def test_build_ancestors_module_singleton_self_type
     SignatureManager.new do |manager|
       manager.files[Pathname("foo.rbs")] = <<EOF

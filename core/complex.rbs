@@ -147,7 +147,7 @@ class Complex < Numeric
   # Float, Integer, Rational. Argument `arg` is given in radians; see [Polar
   # Coordinates](rdoc-ref:Complex@Polar+Coordinates):
   #
-  #     Complex.polar(3)        # => (3+0i)
+  #     Complex.polar(3)        # => (3+0.0i)
   #     Complex.polar(3, 2.0)   # => (-1.2484405096414273+2.727892280477045i)
   #     Complex.polar(-3, -2.0) # => (1.2484405096414273+2.727892280477045i)
   #
@@ -360,7 +360,7 @@ class Complex < Numeric
   # Returns the argument (angle) for `self` in radians; see [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates):
   #
-  #     Complex.polar(3, Math::PI/2).arg  # => 1.57079632679489660
+  #     Complex.polar(3, Math::PI/2).arg  # => 1.5707963267948966
   #
   # If `self` was created with [rectangular
   # coordinates](rdoc-ref:Complex@Rectangular+Coordinates), the returned value is
@@ -377,7 +377,7 @@ class Complex < Numeric
   # Returns the argument (angle) for `self` in radians; see [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates):
   #
-  #     Complex.polar(3, Math::PI/2).arg  # => 1.57079632679489660
+  #     Complex.polar(3, Math::PI/2).arg  # => 1.5707963267948966
   #
   # If `self` was created with [rectangular
   # coordinates](rdoc-ref:Complex@Rectangular+Coordinates), the returned value is
@@ -586,7 +586,7 @@ class Complex < Numeric
   # Returns the argument (angle) for `self` in radians; see [polar
   # coordinates](rdoc-ref:Complex@Polar+Coordinates):
   #
-  #     Complex.polar(3, Math::PI/2).arg  # => 1.57079632679489660
+  #     Complex.polar(3, Math::PI/2).arg  # => 1.5707963267948966
   #
   # If `self` was created with [rectangular
   # coordinates](rdoc-ref:Complex@Rectangular+Coordinates), the returned value is

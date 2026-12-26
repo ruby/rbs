@@ -1672,6 +1672,41 @@ end
     end
   end
 
+  def test_build_with_unresolved_super_class_with_same_name_at_top_level
+    SignatureManager.new do |manager|
+      manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
+# `Foo` in `Outer` is `::Outer::Foo`, which has no `Bar`
+module Outer
+  class Foo
+  end
+
+  class A < Foo::Bar
+  end
+end
+
+# `::Foo` has it, but it is not the `Foo` that `Outer::A` refers to
+class Foo
+  class Bar
+  end
+end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        error = assert_raises RBS::NoSuperclassFoundError do
+          builder.build_instance(type_name("::Outer::A"))
+        end
+        assert_equal type_name("Foo::Bar"), error.type_name
+
+        error = assert_raises RBS::NoSuperclassFoundError do
+          builder.build_singleton(type_name("::Outer::A"))
+        end
+        assert_equal type_name("Foo::Bar"), error.type_name
+      end
+    end
+  end
+
   def test_build_instance_with_unknown_mixin
     SignatureManager.new do |manager|
       manager.files.merge!(Pathname("foo.rbs") => <<-EOF)
@@ -3107,6 +3142,74 @@ end
         end
         assert_raises(RBS::ClassInstanceVariableDuplicationError) do
           builder.build_singleton(type_name("::ClassInstanceVariable"))
+        end
+      end
+    end
+  end
+
+  def test_variable_of_module_included_more_than_once
+    SignatureManager.new do |manager|
+      manager.add_file("instance.rbs", <<-EOF)
+module M
+  @m: Integer
+end
+
+module N
+  include M
+end
+
+class IncludedTwice
+  include M
+  include M
+end
+
+class Parent
+  include M
+end
+
+class IncludedInParent < Parent
+  include M
+end
+
+class IncludedThroughModule
+  include M
+  include N
+end
+
+module Duplicated
+  @m: Integer
+  @m: Integer
+end
+
+class DuplicatedIncludedTwice
+  include Duplicated
+  include Duplicated
+end
+
+class DuplicatedInClass
+  include M
+  include M
+
+  @c: Integer
+  @c: Integer
+end
+      EOF
+
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+
+        ["::IncludedTwice", "::IncludedInParent", "::IncludedThroughModule"].each do |name|
+          definition = builder.build_instance(type_name(name))
+          var = definition.instance_variables[:@m]
+          assert_equal parse_type("::Integer"), var.type
+          assert_equal type_name("::M"), var.declared_in
+        end
+
+        assert_raises(RBS::InstanceVariableDuplicationError) do
+          builder.build_instance(type_name("::DuplicatedIncludedTwice"))
+        end
+        assert_raises(RBS::InstanceVariableDuplicationError) do
+          builder.build_instance(type_name("::DuplicatedInClass"))
         end
       end
     end

@@ -633,6 +633,17 @@ class ERB
   #
   def initialize: (String, ?eoutvar: String, ?trim_mode: Integer | String | NilClass) -> void
 
+  # <!--
+  #   rdoc-file=lib/erb.rb
+  #   - make_compiler -> erb_compiler
+  # -->
+  # Returns a new ERB::Compiler with the given `trim_mode`;
+  # for `trim_mode` values, see ERB.new:
+  #     ERB.new('').make_compiler(nil)
+  # # => #<ERB::Compiler:0x000001cff9467678 @insert_cmd="print", @percent=false, @post_cmd=[], @pre_cmd=[], @put_cmd="print", @trim_mode=nil>
+  #
+  def make_compiler: (Integer | String | nil trim_mode) -> ERB::Compiler
+
   # <!-- rdoc-file=lib/erb.rb -->
   # Returns the Ruby code that, when executed, generates the result;
   # the code is executed by method #result,
@@ -708,6 +719,37 @@ class ERB
   # see [Error Reporting](rdoc-ref:ERB@Error+Reporting).
   #
   def location=: (Array[String | Integer]) -> untyped
+
+  # <!--
+  #   rdoc-file=lib/erb.rb
+  #   - set_eoutvar(compiler, eoutvar = '_erbout') -> [eoutvar]
+  # -->
+  # Sets the `eoutvar` value in the ERB::Compiler object `compiler`;
+  # returns a 1-element array containing the value of `eoutvar`:
+  #     template = ERB.new('')
+  # compiler = template.make_compiler(nil)
+  # pp compiler
+  #
+  #     #<ERB::Compiler:0x000001cff8a9aa00
+  #  @insert_cmd="print",
+  #  @percent=false,
+  #  @post_cmd=[],
+  #  @pre_cmd=[],
+  #  @put_cmd="print",
+  #  @trim_mode=nil>
+  #
+  #     template.set_eoutvar(compiler, '_foo') # => ["_foo"]
+  # pp compiler
+  #
+  #     #<ERB::Compiler:0x000001cff8a9aa00
+  #  @insert_cmd="_foo.<<",
+  #  @percent=false,
+  #  @post_cmd=["_foo"],
+  #  @pre_cmd=["_foo = +''"],
+  #  @put_cmd="_foo.<<",
+  #  @trim_mode=nil>
+  #
+  def set_eoutvar: (ERB::Compiler compiler, ?String eoutvar) -> void
 
   # <!--
   #   rdoc-file=lib/erb.rb
@@ -827,6 +869,8 @@ class ERB
   # A utility module for conversion routines, often handy in HTML generation.
   #
   module Util
+    include ERB::Escape
+
     # <!--
     #   rdoc-file=lib/erb.rb
     #   - html_escape(s)
@@ -945,5 +989,23 @@ class ERB
     # -->
     #
     def self?.html_escape: (_ToS s) -> String
+  end
+
+  class Compiler
+    def initialize: (Integer | String | nil trim_mode) -> void
+
+    attr_reader percent: bool
+
+    attr_reader trim_mode: String?
+
+    attr_accessor put_cmd: String
+
+    attr_accessor insert_cmd: String
+
+    attr_accessor pre_cmd: Array[String]
+
+    attr_accessor post_cmd: Array[String]
+
+    def compile: (String s) -> [ String, Encoding, String? ]
   end
 end

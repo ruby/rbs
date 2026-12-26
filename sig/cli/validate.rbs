@@ -39,6 +39,7 @@ module RBS
       def report_inline_diagnostics: () -> void
 
       def validate_class_module_definition: () -> void
+      def validate_method_definition: (AST::Members::MethodDefinition | AST::Ruby::Members::DefMember, type_name: TypeName) -> void
       def mixin_type_params: (TypeName) -> Array[AST::TypeParam]
 
       def validate_class_module_alias_definition: () -> void

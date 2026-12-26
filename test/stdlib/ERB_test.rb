@@ -200,3 +200,80 @@ class ERBDefMethodSingletonTest < Test::Unit::TestCase
                      ERB::DefMethod, :def_erb_method, "render()", File.expand_path(__FILE__)
   end
 end
+
+class ERBInstanceTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "erb"
+  testing "::ERB"
+
+  def test_make_compiler
+    assert_send_type "(nil) -> ERB::Compiler",
+                     ERB.new(""), :make_compiler, nil
+    assert_send_type "(String) -> ERB::Compiler",
+                     ERB.new(""), :make_compiler, "%<>"
+    assert_send_type "(Integer) -> ERB::Compiler",
+                     ERB.new(""), :make_compiler, 1
+  end
+
+  def test_set_eoutvar
+    erb = ERB.new("")
+    assert_send_type "(ERB::Compiler) -> void",
+                     erb, :set_eoutvar, erb.make_compiler(nil)
+    assert_send_type "(ERB::Compiler, String) -> void",
+                     erb, :set_eoutvar, erb.make_compiler(nil), "_foo"
+  end
+end
+
+class ERBCompilerSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "erb"
+  testing "singleton(::ERB::Compiler)"
+
+  def test_new
+    assert_send_type "(nil) -> ERB::Compiler",
+                     ERB::Compiler, :new, nil
+    assert_send_type "(String) -> ERB::Compiler",
+                     ERB::Compiler, :new, "-"
+    assert_send_type "(Integer) -> ERB::Compiler",
+                     ERB::Compiler, :new, 2
+  end
+end
+
+class ERBCompilerTest < Test::Unit::TestCase
+  include TestHelper
+
+  library "erb"
+  testing "::ERB::Compiler"
+
+  def test_compile
+    assert_send_type "(String) -> [String, Encoding, nil]",
+                     ERB::Compiler.new(nil), :compile, "Hello <%= 1 %>"
+    assert_send_type "(String) -> [String, Encoding, String]",
+                     ERB::Compiler.new(nil), :compile, "<%# frozen_string_literal: true %>Hello"
+  end
+
+  def test_percent
+    assert_send_type "() -> bool", ERB::Compiler.new(nil), :percent
+    assert_send_type "() -> bool", ERB::Compiler.new("%"), :percent
+  end
+
+  def test_trim_mode
+    assert_send_type "() -> nil", ERB::Compiler.new(nil), :trim_mode
+    assert_send_type "() -> String", ERB::Compiler.new("%<>"), :trim_mode
+    assert_send_type "() -> String", ERB::Compiler.new(1), :trim_mode
+  end
+
+  def test_commands
+    compiler = ERB::Compiler.new(nil)
+    assert_send_type "() -> String", compiler, :put_cmd
+    assert_send_type "(String) -> String", compiler, :put_cmd=, "_erbout.<<"
+    assert_send_type "() -> String", compiler, :insert_cmd
+    assert_send_type "(String) -> String", compiler, :insert_cmd=, "_erbout.<<"
+    assert_send_type "() -> Array[String]", compiler, :pre_cmd
+    assert_send_type "(Array[String]) -> Array[String]", compiler, :pre_cmd=, ["_erbout = +''"]
+    assert_send_type "() -> Array[String]", compiler, :post_cmd
+    assert_send_type "(Array[String]) -> Array[String]", compiler, :post_cmd=, ["_erbout"]
+  end
+end

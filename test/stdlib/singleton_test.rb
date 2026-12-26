@@ -26,3 +26,15 @@ class SingletonSingletonTest < Test::Unit::TestCase
                      Singleton, :module_with_class_methods
   end
 end
+
+class RactorLocalSingletonSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  library 'singleton'
+  testing 'singleton(::RactorLocalSingleton)'
+
+  def test_module_with_class_methods
+    assert_send_type "() -> singleton(RactorLocalSingleton::RactorLocalSingletonClassMethods)",
+                     RactorLocalSingleton, :module_with_class_methods
+  end
+end

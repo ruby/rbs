@@ -134,6 +134,17 @@ class ResolvDNSinstanceTest < Test::Unit::TestCase
       resolv_dns, :getresources, Resolv::DNS::Name.create("localhost"), Resolv::DNS::Resource::IN::A
   end
 
+  def test_service_binding_resources
+    assert_send_type "(String, singleton(Resolv::DNS::Resource::IN::ServiceBinding)) -> Array[Resolv::DNS::Resource::IN::ServiceBinding]",
+      resolv_dns, :getresources, "localhost", Resolv::DNS::Resource::IN::HTTPS
+    assert_send_type "(String, singleton(Resolv::DNS::Resource::IN::ServiceBinding)) { (Resolv::DNS::Resource::IN::ServiceBinding) -> void } -> void",
+      resolv_dns, :each_resource, "localhost", Resolv::DNS::Resource::IN::SVCB do |*c| c end
+    allows_error(Resolv::ResolvError) do
+      assert_send_type "(String, singleton(Resolv::DNS::Resource::IN::ServiceBinding)) -> Resolv::DNS::Resource::IN::ServiceBinding",
+        resolv_dns, :getresource, "localhost", Resolv::DNS::Resource::IN::HTTPS
+    end
+  end
+
   def test_make_tcp_requester
     assert_send_type "(String, Integer) -> Resolv::DNS::Requester::TCP",
       resolv_dns, :make_tcp_requester, "8.8.8.8", 53
@@ -191,6 +202,13 @@ class ResolvDNSConfigInstanceTest < Test::Unit::TestCase
   def test_generate_candidates
     assert_send_type '(String) -> Array[Resolv::DNS::Name]',
       dns_config, :generate_candidates, "localhost"
+  end
+
+  def test_use_ipv6?
+    assert_send_type '() -> nil',
+      dns_config, :use_ipv6?
+    assert_send_type '() -> bool',
+      dns_config({ nameserver: ["127.0.0.1"], use_ipv6: false }), :use_ipv6?
   end
 
   def test_generate_timeouts
@@ -335,6 +353,8 @@ class ResolvDNSMessageEncoderInstanceTest < Test::Unit::TestCase
   def test_put_name
     assert_send_type "(Resolv::DNS::Name) -> void",
       encoder, :put_name, Resolv::DNS::Name.create("localhost")
+    assert_send_type "(Resolv::DNS::Name, compress: bool) -> void",
+      encoder, :put_name, Resolv::DNS::Name.create("localhost"), compress: false
   end
 
   def test_put_pack
@@ -382,6 +402,13 @@ class ResolvDNSMessageDecoderInstanceTest < Test::Unit::TestCase
   def test_get_name
     assert_send_type "() -> Resolv::DNS::Name",
       decoder, :get_name
+  end
+
+  def test_get_list
+    assert_send_type "() { () -> Integer } -> Array[Integer]",
+      decoder("\x00\x01\x00\x02"), :get_list do
+        break_from_block 1
+      end
   end
 
   def test_get_unpack
@@ -490,6 +517,123 @@ class ResolvDNSRequesterInstanceTest < Test::Unit::TestCase
   def test_close
     assert_send_type "() -> void",
       requester, :close
+  end
+end
+
+class ResolvDNSRequesterNewAPITest < Test::Unit::TestCase
+  include TestHelper
+  library 'resolv'
+  testing '::Resolv::DNS::Requester'
+
+  def test_reusable?
+    if_ruby("4.1"..) do
+      assert_send_type "() -> bool",
+        Resolv::DNS::Requester.new, :reusable?
+    end
+  end
+
+  def test_send_failed
+    if_ruby("4.1"..) do
+      assert_send_type "() -> void",
+        Resolv::DNS::Requester.new, :send_failed
+    end
+  end
+end
+
+class ResolvDNSRequesterConnectedUDPTest < Test::Unit::TestCase
+  include TestHelper
+  library 'resolv'
+  testing '::Resolv::DNS::Requester::ConnectedUDP'
+
+  def with_udp_server
+    server = UDPSocket.new
+    server.bind("127.0.0.1", 0)
+    yield server, server.addr[1]
+  ensure
+    server&.close
+  end
+
+  def test_sock
+    if_ruby("4.1"..) do
+      with_udp_server do |_server, port|
+        requester = Resolv::DNS::Requester::ConnectedUDP.new("127.0.0.1", port)
+        assert_send_type "() -> UDPSocket",
+          requester, :sock
+      ensure
+        requester&.close
+      end
+    end
+  end
+
+  def test_recv_reply
+    if_ruby("4.1"..) do
+      with_udp_server do |server, port|
+        requester = Resolv::DNS::Requester::ConnectedUDP.new("127.0.0.1", port)
+        2.times do
+          requester.sock.send("ping", 0)
+          _, from = server.recvfrom(16)
+          server.send("pong", 0, from[3], from[1])
+        end
+        assert_send_type "(Array[UDPSocket]) -> [String, nil]",
+          requester, :recv_reply, [requester.sock]
+        assert_send_type "(Array[UDPSocket], Float) -> [String, nil]",
+          requester, :recv_reply, [requester.sock], Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
+      ensure
+        requester&.close
+      end
+    end
+  end
+end
+
+class ResolvDNSRequesterConnectedUDPSenderSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library 'resolv'
+  testing 'singleton(::Resolv::DNS::Requester::ConnectedUDP::Sender)'
+
+  def test_new
+    if_ruby("4.1"..) do
+      requester = Resolv::DNS::Requester::ConnectedUDP.new("127.0.0.1", 53)
+      message = Resolv::DNS::Message.new
+      assert_send_type "(Resolv::DNS::Message, String, Resolv::DNS::Requester::ConnectedUDP) -> Resolv::DNS::Requester::ConnectedUDP::Sender",
+        Resolv::DNS::Requester::ConnectedUDP::Sender, :new, message, message.encode, requester
+    end
+  end
+end
+
+class ResolvDNSRequesterUnconnectedUDPTest < Test::Unit::TestCase
+  include TestHelper
+  library 'resolv'
+  testing '::Resolv::DNS::Requester::UnconnectedUDP'
+
+  def test_sender
+    requester = Resolv::DNS::Requester::UnconnectedUDP.new(["127.0.0.1", 53])
+    message = Resolv::DNS::Message.new
+    assert_send_type "(Resolv::DNS::Message, String, String, Integer) -> Resolv::DNS::Requester::Sender",
+      requester, :sender, message, message.encode, "127.0.0.1", 53
+    assert_send_type "(Resolv::DNS::Message, String, String) -> Resolv::DNS::Requester::Sender",
+      requester, :sender, message, message.encode, "127.0.0.1"
+    assert_send_type "(Resolv::DNS::Message, String, String, Integer) -> nil",
+      requester, :sender, message, message.encode, "::1", 53
+  ensure
+    requester&.close
+  end
+
+  def test_recv_reply
+    requester = Resolv::DNS::Requester::UnconnectedUDP.new(["127.0.0.1", 53])
+    requester.lazy_initialize
+    receiver = requester.instance_variable_get(:@socks).first
+    client = UDPSocket.new
+    client.send("pong", 0, "127.0.0.1", receiver.addr[1])
+    assert_send_type "(Array[UDPSocket]) -> [String, [String, Integer]]",
+      requester, :recv_reply, [receiver]
+    if_ruby("4.1"..) do
+      client.send("pong", 0, "127.0.0.1", receiver.addr[1])
+      assert_send_type "(Array[UDPSocket], nil) -> [String, [String, Integer]]",
+        requester, :recv_reply, [receiver], nil
+    end
+  ensure
+    client&.close
+    requester&.close
   end
 end
 
