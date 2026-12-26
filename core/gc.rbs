@@ -633,7 +633,7 @@ module GC
   # default GC, a Ractor created by Ractor.new inherits the setting of the Ractor
   # that creates it; the main Ractor starts with measurement enabled.
   #
-  def self.measure_total_time=: [T] (T enable) -> void
+  def self.measure_total_time=: (boolish enable) -> void
 
   # <!--
   #   rdoc-file=gc.rb
@@ -655,7 +655,7 @@ module GC
   #
   # Enabling compaction will degrade performance on major collections.
   #
-  def self.auto_compact=: [T] (T enable) -> void
+  def self.auto_compact=: (boolish enable) -> void
 
   # <!--
   #   rdoc-file=gc/default/default.c

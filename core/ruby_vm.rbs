@@ -30,7 +30,7 @@ class RubyVM < Object
   # Note that this is an API for ruby internal use, debugging, and research. Do
   # not use this for any other purpose. The compatibility is not guaranteed.
   #
-  def self.keep_script_lines=: [T] (T flag) -> void
+  def self.keep_script_lines=: (boolish flag) -> void
 
   # <!--
   #   rdoc-file=vm.c
@@ -634,7 +634,7 @@ class RubyVM::InstructionSequence < Object
   # by passing any of the above values as the `options` parameter to ::new,
   # ::compile and ::compile_file.
   #
-  def self.compile_option=: [T < compile_option] (T options) -> void
+  def self.compile_option=: (compile_option options) -> void
 
   # <!--
   #   rdoc-file=iseq.c
