@@ -770,9 +770,11 @@ class StringInstanceTest < Test::Unit::TestCase
   end
 
   def test_crypt
-    with_string 'hello' do |salt|
-      assert_send_type  '(string) -> String',
-                        'world', :crypt, salt
+    if_ruby(..."4.2.0", skip: false) do
+      with_string 'hello' do |salt|
+        assert_send_type  '(string) -> String',
+                          'world', :crypt, salt
+      end
     end
   end
 
