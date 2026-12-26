@@ -1038,7 +1038,7 @@ class IOInstanceTest < Test::Unit::TestCase
   def test_pos_assign
     IO.open(IO.sysopen(File.expand_path(__FILE__))) do |io|
       with_int(0) do |pos|
-        assert_send_type "(int) -> Integer",
+        assert_send_type "(int) -> void",
                          io, :pos=, pos
       end
     end

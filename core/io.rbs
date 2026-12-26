@@ -1362,7 +1362,7 @@ class IO < Object
   #
   # Related: IO#seek, IO#tell.
   #
-  def pos=: (int new_position) -> Integer
+  def pos=: (int new_position) -> void
 
   # <!--
   #   rdoc-file=io.c

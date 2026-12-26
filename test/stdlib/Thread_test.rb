@@ -261,7 +261,7 @@ class ThreadTest < Test::Unit::TestCase
 
   def test_priority_assign
     th = Thread.new { sleep }
-    assert_send_type "(ToInt) -> untyped",
+    assert_send_type "(ToInt) -> void",
                      th, :priority=, ToInt.new(th.priority)
   ensure
     th&.kill&.join
