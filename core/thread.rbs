@@ -198,7 +198,7 @@ class Thread < Object
   #
   # See also ::ignore_deadlock.
   #
-  def self.ignore_deadlock=: (bool) -> bool
+  def self.ignore_deadlock=: (bool) -> void
 
   # <!--
   #   rdoc-file=thread.c

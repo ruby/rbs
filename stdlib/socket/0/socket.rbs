@@ -522,7 +522,7 @@ class Socket < BasicSocket
   # 4.  Once a connection is established, all remaining connection attempts are
   #     canceled.
   #
-  def self.tcp_fast_fallback=: (bool value) -> bool
+  def self.tcp_fast_fallback=: (bool value) -> void
 
   # <!--
   #   rdoc-file=ext/socket/lib/socket.rb

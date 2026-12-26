@@ -110,7 +110,7 @@ module DidYouMean
   # -->
   # Updates the primary formatter used to format the suggestions.
   #
-  def self.formatter=: (_Formatter formatter) -> _Formatter
+  def self.formatter=: (_Formatter formatter) -> void
 
   # <!--
   #   rdoc-file=lib/did_you_mean.rb

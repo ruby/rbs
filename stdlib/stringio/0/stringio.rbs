@@ -1264,7 +1264,7 @@ class StringIO
   # Sets the current line number in `self` to the given `new_line_number`; see
   # [Line Number](rdoc-ref:StringIO@Line+Number).
   #
-  def lineno=: (Integer arg0) -> Integer
+  def lineno=: (Integer arg0) -> void
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1290,7 +1290,7 @@ class StringIO
   # Sets the current position (in bytes); see
   # [Position](rdoc-ref:StringIO@Position).
   #
-  def pos=: (Integer arg0) -> Integer
+  def pos=: (Integer arg0) -> void
 
   def print: (*untyped arg0) -> nil
 
@@ -1681,7 +1681,7 @@ class StringIO
   #
   # Related: StringIO#string (returns the stored string).
   #
-  def string=: (String str) -> String
+  def string=: (String str) -> void
 
   # <!--
   #   rdoc-file=ext/stringio/stringio.c
@@ -1708,7 +1708,7 @@ class StringIO
   # -->
   # Returns the argument unchanged.  Just for compatibility to IO.
   #
-  def sync=: (boolish) -> bool
+  def sync=: (boolish) -> void
 
   def sysread: (Integer maxlen, ?String? outbuf) -> String
 

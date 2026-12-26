@@ -132,8 +132,7 @@ class Encoding
   # See Encoding::default_external for information on how the default external
   # encoding is used.
   #
-  def self.default_external=: (Encoding enc) -> Encoding
-                            | [T < _ToStr] (T enc) -> T
+  def self.default_external=: (encoding enc) -> void
 
   # <!--
   #   rdoc-file=encoding.c
@@ -178,9 +177,7 @@ class Encoding
   # See Encoding::default_internal for information on how the default internal
   # encoding is used.
   #
-  def self.default_internal=: (Encoding enc) -> Encoding
-                            | [T < _ToStr] (T enc) -> T
-                            | (nil) -> nil
+  def self.default_internal=: (encoding? enc) -> void
 
   # <!--
   #   rdoc-file=encoding.c

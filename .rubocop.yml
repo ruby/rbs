@@ -62,6 +62,8 @@ RBS/Style/OptionalNil:
   Enabled: true
 RBS/Style/RedundantParentheses:
   Enabled: true
+RBS/Style/SetterReturnType:
+  Enabled: true
 
 Lint/DuplicateMethods:
   Enabled: true
