@@ -3085,8 +3085,8 @@ class String
   def encode: (
     ?encoding source_encoding,
     ?encoding? from_encoding,
-    ?invalid: :replace ?,
-    ?undef: :replace ?,
+    ?invalid: :replace | nil,
+    ?undef: :replace | nil,
     ?replace: string?,
     ?xml: (:text | :attr)?,
     ?newline: (:universal | :crlf | :cr | :lf)?,
@@ -3113,8 +3113,8 @@ class String
   def encode!: (
     ?encoding source_encoding,
     ?encoding? from_encoding,
-    ?invalid: :replace ?,
-    ?undef: :replace ?,
+    ?invalid: :replace | nil,
+    ?undef: :replace | nil,
     ?replace: string?,
     ?xml: (:text | :attr)?,
     ?newline: (:universal | :crlf | :cr | :lf)?,
