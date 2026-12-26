@@ -142,6 +142,12 @@ class ProcInstanceTest < Test::Unit::TestCase
                       lambda{|(a, b)| }, :parameters
     assert_send_type  '() -> ::Method::param_types',
                       [].method(:push).to_proc, :parameters
+
+    if_ruby("4.1"..) do
+      # `&nil` is a syntax error before Ruby 4.1
+      assert_send_type  '() -> ::Method::param_types',
+                        eval("proc{|&nil| }", binding, __FILE__, __LINE__), :parameters
+    end
   end
 
   def test_refined

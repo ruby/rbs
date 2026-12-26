@@ -150,6 +150,14 @@ class MethodInstanceTest < Test::Unit::TestCase
                       1.method(:+), :parameters
     assert_send_type  '() -> ::Method::param_types',
                       [].method(:push), :parameters
+
+    if_ruby("4.1"..) do
+      # `&nil` is a syntax error before Ruby 4.1
+      eval("def params.no_block(&nil) end", binding, __FILE__, __LINE__)
+
+      assert_send_type  '() -> ::Method::param_types',
+                        params.method(:no_block), :parameters
+    end
   end
 
   def test_receiver
