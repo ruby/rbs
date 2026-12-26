@@ -88,6 +88,14 @@ class UnboundMethodInstanceTest < Test::Unit::TestCase
                       ParamMeths.instance_method(:shorthand), :parameters
     assert_send_type  '() -> ::Method::param_types',
                       Integer.instance_method(:+), :parameters
+
+    if_ruby("4.1"..) do
+      # `&nil` is a syntax error before Ruby 4.1
+      mod = Module.new { module_eval("def no_block(&nil) end", __FILE__, __LINE__) }
+
+      assert_send_type  '() -> ::Method::param_types',
+                        mod.instance_method(:no_block), :parameters
+    end
   end
 
   def test_source_location
