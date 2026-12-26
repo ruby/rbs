@@ -30,7 +30,7 @@ class RubyVM < Object
   # Note that this is an API for ruby internal use, debugging, and research. Do
   # not use this for any other purpose. The compatibility is not guaranteed.
   #
-  def self.keep_script_lines=: [T] (T flag) -> T
+  def self.keep_script_lines=: [T] (T flag) -> void
 
   # <!--
   #   rdoc-file=vm.c
@@ -634,7 +634,7 @@ class RubyVM::InstructionSequence < Object
   # by passing any of the above values as the `options` parameter to ::new,
   # ::compile and ::compile_file.
   #
-  def self.compile_option=: [T < compile_option] (T options) -> T
+  def self.compile_option=: [T < compile_option] (T options) -> void
 
   # <!--
   #   rdoc-file=iseq.c
@@ -1386,7 +1386,7 @@ module RubyVM::ZJIT
   # -->
   # Set the maximum amount of time ZJIT is allowed to spend compiling.
   #
-  def self.max_compile_time_ns=: (int max_compile_time_ns) -> int
+  def self.max_compile_time_ns=: (int max_compile_time_ns) -> void
 
   # <!--
   #   rdoc-file=zjit.rb

@@ -9124,7 +9124,7 @@ module OpenSSL
       # -->
       # Sets the list of available TLS 1.3 cipher suites for this context.
       #
-      def ciphersuites=: (string | Array[String] ciphersuites) -> (void)
+      def ciphersuites=: (string | Array[String] ciphersuites) -> void
 
       # <!-- rdoc-file=ext/openssl/ossl_ssl.c -->
       # A certificate or Array of certificates that will be sent to the client.
