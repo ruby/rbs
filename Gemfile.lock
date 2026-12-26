@@ -138,9 +138,9 @@ GEM
       parser (>= 3.3.7.2)
       prism (>= 1.7)
       racc
-    rubocop-on-rbs (2.2.0)
+    rubocop-on-rbs (2.3.0)
       lint_roller (~> 1.1)
-      rbs (~> 4.0)
+      rbs (~> 4.1)
       rubocop (>= 1.72.1, < 2.0)
     rubocop-rubycw (0.2.2)
       lint_roller (~> 1.1)
