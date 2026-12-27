@@ -16,7 +16,7 @@ class StdlibTestNonTypeAssertionTest < Test::Unit::TestCase
     path = File.join(ROOT, path)
     config = RuboCop::ConfigStore.new.for_file(path)
     cop = RuboCop::Cop::StdlibTest::NonTypeAssertion.new(config)
-    processed_source = RuboCop::ProcessedSource.new(source.dup,RUBY_VERSION.to_f, path)
+    processed_source = RuboCop::ProcessedSource.new(source.dup, config.target_ruby_version, path)
     processed_source.config = config
     processed_source.registry = RuboCop::Cop::Registry.new([cop.class])
 
