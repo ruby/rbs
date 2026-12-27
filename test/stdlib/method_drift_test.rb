@@ -10,12 +10,17 @@ require_relative "test_helper"
 # Singleton methods and public/protected instance methods are checked. Only
 # methods implemented in C or `<internal:...>` count as runtime methods, so
 # methods added by libraries (`pp`, `json/add`, ...) are ignored. A method
-# counts as declared if RBS declares it on the class or any ancestor.
+# counts as declared if RBS declares it on the class or any ancestor and it is
+# not private there: `Process.spawn` is public, so the private `Kernel#spawn`
+# does not declare it.
 #
-# Only platform- and build-invariant core classes are hard-gated, for the same
-# reasons as in `ConstantDriftTest`. On development builds of Ruby (ruby-head),
-# drift is reported with `notify` instead of failing, since methods are added
-# there before they can be declared in RBS.
+# Only core classes whose method set is platform- and build-invariant are
+# hard-gated, for the same reasons as in `ConstantDriftTest`. `Process` is
+# included, unlike in `ConstantDriftTest`, because Ruby defines its methods on
+# every platform, even those that raise `NotImplementedError` there. On
+# development builds of Ruby (ruby-head), drift is reported with `notify`
+# instead of failing, since methods are added there before they can be declared
+# in RBS.
 class MethodDriftTest < Test::Unit::TestCase
   include VersionHelper
 
@@ -27,7 +32,8 @@ class MethodDriftTest < Test::Unit::TestCase
     String, Symbol,
     Array, Hash, Range, Struct,
     NilClass, TrueClass, FalseClass,
-    Proc, Method, UnboundMethod, Binding
+    Proc, Method, UnboundMethod, Binding,
+    Process
   ].freeze
 
   # Known, intentional exceptions keyed by "::Name#" (instance methods) or
@@ -36,7 +42,9 @@ class MethodDriftTest < Test::Unit::TestCase
   SKIP = {
     # Declared on `Numeric` so that code typed as `Numeric` can add and
     # subtract, though only the subclasses define them at runtime.
-    "::Numeric#" => [:+, :-],
+    # `singleton_method_added` is an undocumented hook that always raises
+    # `TypeError`. It is public only on `Numeric`, and not meant to be called.
+    "::Numeric#" => [:+, :-, :singleton_method_added],
     # TODO: Defined in `Kernel` at runtime, and these declarations are no more
     # precise than `Kernel#enum_for` (they even require the method name).
     # Consider removing them.
@@ -75,7 +83,8 @@ class MethodDriftTest < Test::Unit::TestCase
 
   def assert_no_drift(label, runtime, definition, defined_at_runtime)
     skip = SKIP[label] || []
-    missing = (runtime - definition.methods.keys - skip).sort
+    declared = definition.methods.reject { |_, method| method.private? }.keys
+    missing = (runtime - declared - skip).sort
     stale = (declared_here(definition, definition.type_name) - skip).reject { defined_at_runtime.(_1) }.sort
 
     assert_no_methods missing.map { "#{label}#{_1}" },
@@ -102,10 +111,13 @@ class MethodDriftTest < Test::Unit::TestCase
     type_name = RBS::TypeName.parse("::#{klass.name}")
 
     define_method(:"test_no_singleton_method_drift_#{test_name}") do
-      runtime = klass.singleton_methods(false).select { core_method?(klass.method(_1)) }
+      # Includes the methods not implemented on this platform (e.g.
+      # `Process.fork` on Windows), for which `method_defined?` returns false.
+      singleton_methods = klass.singleton_methods(false)
+      runtime = singleton_methods.select { core_method?(klass.method(_1)) }
       sclass = klass.singleton_class
       assert_no_drift("#{type_name}.", runtime, builder.build_singleton(type_name),
-                      -> { sclass.method_defined?(_1) || sclass.private_method_defined?(_1) })
+                      -> { singleton_methods.include?(_1) || sclass.method_defined?(_1) || sclass.private_method_defined?(_1) })
     end
 
     define_method(:"test_no_instance_method_drift_#{test_name}") do
