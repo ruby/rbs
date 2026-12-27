@@ -63,7 +63,7 @@ module URI
     # -->
     # Setter for headers `v`.
     #
-    def headers=: (String) -> String
+    def headers=: (String) -> void
 
     # <!--
     #   rdoc-file=lib/uri/mailto.rb
@@ -84,7 +84,7 @@ module URI
     # -->
     # Setter for to `v`.
     #
-    def to=: (String) -> String
+    def to=: (String) -> void
 
     # <!--
     #   rdoc-file=lib/uri/mailto.rb

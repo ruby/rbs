@@ -479,7 +479,7 @@ class PStore[unchecked out K = untyped, unchecked out V = untyped]
   #     raises no unexpected I/O error; if such an error occurs during a write to
   #     the store, the file may become corrupted.
   #
-  def ultra_safe=: (bool) -> bool
+  def ultra_safe=: (bool) -> void
 
   private
 

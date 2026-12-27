@@ -119,7 +119,7 @@ class CGI
   # -->
   # Set the accept character set for all new CGI instances.
   #
-  def self.accept_charset=: (encoding accept_charset) -> encoding
+  def self.accept_charset=: (encoding accept_charset) -> void
 
   # <!--
   #   rdoc-file=lib/cgi/core.rb
@@ -495,7 +495,7 @@ class CGI
     # -->
     # Set domain for which this cookie applies
     #
-    def domain=: (String domain) -> String
+    def domain=: (String domain) -> void
 
     # <!-- rdoc-file=lib/cgi/cookie.rb -->
     # Time at which this cookie expires, as a `Time`
@@ -505,7 +505,7 @@ class CGI
     # <!-- rdoc-file=lib/cgi/cookie.rb -->
     # Time at which this cookie expires, as a `Time`
     #
-    def expires=: (Time time) -> Time
+    def expires=: (Time time) -> void
 
     # <!-- rdoc-file=lib/cgi/cookie.rb -->
     # True if this cookie is httponly; false otherwise
@@ -520,7 +520,7 @@ class CGI
     #
     # `val` must be a boolean.
     #
-    def httponly=: (boolish val) -> bool
+    def httponly=: (boolish val) -> void
 
     # <!--
     #   rdoc-file=lib/cgi/cookie.rb
@@ -541,7 +541,7 @@ class CGI
     # -->
     # Set name of this cookie
     #
-    def name=: (String name) -> String
+    def name=: (String name) -> void
 
     # <!-- rdoc-file=lib/cgi/cookie.rb -->
     # Path for which this cookie applies, as a `String`
@@ -554,7 +554,7 @@ class CGI
     # -->
     # Set path for which this cookie applies
     #
-    def path=: (String path) -> String
+    def path=: (String path) -> void
 
     # <!-- rdoc-file=lib/cgi/cookie.rb -->
     # True if this cookie is secure; false otherwise
@@ -569,7 +569,7 @@ class CGI
     #
     # `val` must be a boolean.
     #
-    def secure=: [A] (boolish val) -> A
+    def secure=: (boolish val) -> void
 
     # <!--
     #   rdoc-file=lib/cgi/cookie.rb
@@ -593,8 +593,8 @@ class CGI
     # -->
     # Replaces the value of this cookie with a new value or list of values.
     #
-    def value=: (String val) -> String
-              | (Array[String] val) -> Array[String]
+    def value=: (String val) -> void
+              | (Array[String] val) -> void
 
     private
 
@@ -707,7 +707,7 @@ class CGI
     # <!-- rdoc-file=lib/cgi/core.rb -->
     # Get the cookies as a hash of cookie-name=>Cookie pairs.
     #
-    def cookies=: (Hash[String, Cookie] cookies) -> Hash[String, Cookie]
+    def cookies=: (Hash[String, Cookie] cookies) -> void
 
     def create_body: (boolish is_large) -> (Tempfile | StringIO)
 
@@ -773,7 +773,7 @@ class CGI
     # -->
     # Set all the parameters.
     #
-    def params=: (Hash[String, Array[String] | Tempfile | StringIO] hash) -> Hash[String, Array[String] | Tempfile | StringIO]
+    def params=: (Hash[String, Array[String] | Tempfile | StringIO] hash) -> void
 
     def path_info: () -> String?
 

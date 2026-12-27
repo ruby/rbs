@@ -870,7 +870,7 @@ module JSON
   # class should be called; initial value is `json_class`:
   #     JSON.create_id # => 'json_class'
   #
-  def self.create_id=: (_ToS create_id) -> _ToS
+  def self.create_id=: (_ToS create_id) -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -922,7 +922,7 @@ module JSON
   #     opts # => {:max_nesting=>false, :allow_nan=>true}
   #
   %a{deprecated}
-  def self.dump_default_options=: (options) -> options
+  def self.dump_default_options=: (options) -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1167,7 +1167,7 @@ module JSON
   #     opts # => {:max_nesting=>false, :allow_nan=>true, :allow_blank=>true, :create_additions=>true}
   #
   %a{deprecated}
-  def self.load_default_options=: (options) -> options
+  def self.load_default_options=: (options) -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -1285,7 +1285,7 @@ module JSON
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Sets or Returns the JSON generator state class that is used by JSON.
   #
-  def self.state=: (state) -> state
+  def self.state=: (state) -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb

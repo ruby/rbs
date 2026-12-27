@@ -127,7 +127,7 @@ module URI
     # -->
     # Setter for dn `val`.
     #
-    def dn=: (String val) -> String
+    def dn=: (String val) -> void
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -151,7 +151,7 @@ module URI
     # -->
     # Setter for attributes `val`.
     #
-    def attributes=: (String val) -> String
+    def attributes=: (String val) -> void
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -175,7 +175,7 @@ module URI
     # -->
     # Setter for scope `val`.
     #
-    def scope=: (String val) -> String
+    def scope=: (String val) -> void
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -199,7 +199,7 @@ module URI
     # -->
     # Setter for filter `val`.
     #
-    def filter=: (String val) -> String
+    def filter=: (String val) -> void
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
@@ -223,7 +223,7 @@ module URI
     # -->
     # Setter for extensions `val`.
     #
-    def extensions=: (String val) -> String
+    def extensions=: (String val) -> void
 
     # <!--
     #   rdoc-file=lib/uri/ldap.rb
