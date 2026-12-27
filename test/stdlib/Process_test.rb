@@ -161,6 +161,95 @@ class ProcessSingletonTest < Test::Unit::TestCase
                      Process, :setpriority, ToInt.new(Process::PRIO_PROCESS), ToInt.new(0), ToInt.new(prio)
   end
 
+  def test_abort
+    old_stderr = $stderr
+    $stderr = File.open(File::NULL, "w")
+
+    assert_visibility :public, :abort
+
+    assert_send_type_error "() -> bot", SystemExit,
+                           Process, :abort
+
+    with_string "oops" do |message|
+      assert_send_type_error "(string) -> bot", SystemExit,
+                             Process, :abort, message
+    end
+  ensure
+    $stderr.close rescue nil
+    $stderr = old_stderr
+  end
+
+  def test_exec
+    assert_visibility :public, :exec
+
+    # A successful `exec` replaces the test process, so call it with a command that does not exist.
+    Dir.mktmpdir do |dir|
+      command = File.join(dir, "no-such-command")
+
+      assert_send_type_error "(String) -> bot", Errno::ENOENT,
+                             Process, :exec, command
+      # The directory given to `chdir:` stays the current directory after a failed `exec`.
+      assert_send_type_error "(String, String, chdir: String) -> bot", Errno::ENOENT,
+                             Process, :exec, command, "arg", chdir: Dir.pwd
+      assert_send_type_error "(Hash[String, String?], String, String) -> bot", Errno::ENOENT,
+                             Process, :exec, { "FOO" => "1", "BAR" => nil }, command, "arg"
+    end
+  end
+
+  def test_exit
+    assert_visibility :public, :exit
+
+    assert_send_type_error "() -> bot", SystemExit,
+                           Process, :exit
+
+    with_int.and with_bool do |status|
+      assert_send_type_error "(int | bool) -> bot", SystemExit,
+                             Process, :exit, status
+    end
+  end
+
+  def test_exit!
+    # Calling `exit!` would end the test process.
+    assert_visibility :public, :exit!
+  end
+
+  def test_fork
+    assert_visibility :public, :fork
+
+    omit "fork is not available" unless Process.respond_to?(:fork)
+
+    # `exit!` keeps the child from running the `at_exit` hooks of the test runner.
+    pid = assert_send_type "() { () -> void } -> Integer",
+                           Process, :fork do exit! end
+    Process.wait(pid)
+
+    parent = Process.pid
+    begin
+      pid = assert_send_type "() -> Integer?",
+                             Process, :fork
+    ensure
+      exit! unless Process.pid == parent
+    end
+    Process.wait(pid)
+  end
+
+  def test_spawn
+    assert_visibility :public, :spawn
+
+    pid = assert_send_type "(String, *String) -> Integer",
+                           Process, :spawn, RUBY_EXECUTABLE, "--disable=all", "-e", "exit"
+    Process.wait(pid)
+
+    pid = assert_send_type "(String, *String, out: String, err: Array[Symbol]) -> Integer",
+                           Process, :spawn, RUBY_EXECUTABLE, "--disable=all", "-e", "exit",
+                           out: File::NULL, err: [:child, :out]
+    Process.wait(pid)
+
+    pid = assert_send_type "(Hash[String, String?], String, *String) -> Integer",
+                           Process, :spawn, { "FOO" => "1", "BAR" => nil }, RUBY_EXECUTABLE, "--disable=all", "-e", "exit"
+    Process.wait(pid)
+  end
+
   private
 
   def spawn_child(script = "exit", **opts)
