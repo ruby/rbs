@@ -682,7 +682,7 @@ module RBS
       # replaced with "bar".
       #
       %a{annotate:rdoc:copy:ARGF#inplace_mode=}
-      def inplace_mode=: (String) -> self
+      def inplace_mode=: (String) -> void
 
       alias inspect to_s
 
@@ -781,7 +781,7 @@ module RBS
       #     ARGF.gets   #=> "This is line two\n"
       #
       %a{annotate:rdoc:copy:ARGF#pos=}
-      def pos=: (Integer) -> Integer
+      def pos=: (Integer) -> void
 
       # <!--
       #   rdoc-file=io.c

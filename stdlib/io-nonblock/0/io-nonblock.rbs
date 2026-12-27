@@ -56,7 +56,7 @@ class IO
   #     '; cat
   #     foo
   #
-  def nonblock=: (boolish value) -> self
+  def nonblock=: (boolish value) -> void
 
   # <!--
   #   rdoc-file=ext/io/nonblock/nonblock.c

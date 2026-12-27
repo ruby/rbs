@@ -136,6 +136,6 @@ module URI
     #     uri
     #     #=> #<URI::FTP ftp://john@ftp.example.com/my_file.img;type=i>
     #
-    def typecode=: (String typecode) -> String
+    def typecode=: (String typecode) -> void
   end
 end

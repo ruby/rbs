@@ -701,15 +701,15 @@ module Psych
 
   def self.domain_types: () -> Hash[String, [ String, Proc? ]]
 
-  def self.domain_types=: (Hash[String, [ String, Proc? ]] value) -> Hash[String, [ String, Proc? ]]
+  def self.domain_types=: (Hash[String, [ String, Proc? ]] value) -> void
 
   def self.dump_tags: () -> Hash[Module, String]
 
-  def self.dump_tags=: (Hash[Module, String] value) -> Hash[Module, String]
+  def self.dump_tags=: (Hash[Module, String] value) -> void
 
   def self.load_tags: () -> Hash[String, String]
 
-  def self.load_tags=: (Hash[String, String] value) -> Hash[String, String]
+  def self.load_tags=: (Hash[String, String] value) -> void
 
   # <!--
   #   rdoc-file=ext/psych/lib/psych.rb

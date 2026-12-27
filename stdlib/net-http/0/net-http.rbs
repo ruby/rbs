@@ -1191,7 +1191,7 @@ module Net
     #     http.response_body_encoding = 'US-ASCII'         # => "US-ASCII"
     #     http.response_body_encoding = 'ASCII'            # => "ASCII"
     #
-    def response_body_encoding=: (Encoding | String | bool | nil value) -> (Encoding | bool | nil)
+    def response_body_encoding=: (Encoding | String | bool | nil value) -> void
 
     # <!-- rdoc-file=lib/net/http.rb -->
     # Sets whether to determine the proxy from environment variable
@@ -4189,7 +4189,7 @@ module Net
     #       p res.body.encoding # => #<Encoding:UTF-8>
     #     end
     #
-    def body_encoding=: (Encoding | String | bool | nil value) -> (Encoding | bool | nil)
+    def body_encoding=: (Encoding | String | bool | nil value) -> void
 
     # <!-- rdoc-file=lib/net/http/response.rb -->
     # Whether to ignore EOF when reading bodies with a specified Content-Length

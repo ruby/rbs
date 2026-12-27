@@ -723,8 +723,8 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.egid=: (Integer group) -> Integer
-                | (String group) -> String
+  def self.egid=: (Integer group) -> void
+                | (String group) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -746,8 +746,8 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.euid=: (Integer user) -> Integer
-                | (String user) -> String
+  def self.euid=: (Integer user) -> void
+                | (String user) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -854,7 +854,7 @@ module Process
   #
   #     Process.gid = 1000 # => 1000
   #
-  def self.gid=: (Integer | String group) -> Integer
+  def self.gid=: (Integer | String group) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -888,7 +888,7 @@ module Process
   #     Process.groups = [27, 6, 10, 11]   # => [27, 6, 10, 11]
   #     Process.groups                     # => [27, 6, 10, 11]
   #
-  def self.groups=: (::Array[Integer] arg0) -> ::Array[Integer]
+  def self.groups=: (::Array[Integer] arg0) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -1022,7 +1022,7 @@ module Process
   # Sets the maximum number of group IDs allowed in the supplemental group access
   # list.
   #
-  def self.maxgroups=: (Integer arg0) -> Integer
+  def self.maxgroups=: (Integer arg0) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -1215,8 +1215,8 @@ module Process
   #
   # Not available on all platforms.
   #
-  def self.uid=: (Integer user) -> Integer
-               | (String user) -> String
+  def self.uid=: (Integer user) -> void
+               | (String user) -> void
 
   # <!--
   #   rdoc-file=process.c
@@ -1956,7 +1956,7 @@ module Process::GID
   def self.switch: () -> Integer
                  | [T] () { () -> T } -> T
 
-  def self.eid=: (Integer group) -> Integer
+  def self.eid=: (Integer group) -> void
 end
 
 # <!-- rdoc-file=process.c -->
@@ -2416,7 +2416,7 @@ module Process::UID
   def self.switch: () -> Integer
                  | [T] () { () -> T } -> T
 
-  def self.eid=: (Integer user) -> Integer
+  def self.eid=: (Integer user) -> void
 end
 
 # <!-- rdoc-file=process.c -->

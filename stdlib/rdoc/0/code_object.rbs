@@ -47,6 +47,6 @@ module RDoc
     # -->
     # Replaces our comment with `comment`, unless it is empty.
     #
-    def comment=: (Comment | String | nil) -> (Comment | String | nil)
+    def comment=: (Comment | String | nil) -> void
   end
 end

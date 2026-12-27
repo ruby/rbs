@@ -1068,7 +1068,7 @@ class StringScanner
   # scanner.rest     # => "にちは"
   # scanner.charpos  # => 2
   #
-  def pointer=: (Integer) -> Integer
+  def pointer=: (Integer) -> void
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
@@ -1110,7 +1110,7 @@ class StringScanner
   # scanner.rest     # => "にちは"
   # scanner.charpos  # => 2
   #
-  def pos=: (Integer) -> Integer
+  def pos=: (Integer) -> void
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c
@@ -1541,7 +1541,7 @@ class StringScanner
   # #   rest_size: 3
   # match_values_cleared?(scanner) # => true
   #
-  def string=: (String) -> String
+  def string=: (String) -> void
 
   # <!--
   #   rdoc-file=ext/strscan/strscan.c

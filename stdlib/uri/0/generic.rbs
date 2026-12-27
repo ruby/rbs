@@ -355,7 +355,7 @@ module URI
     #     uri.scheme = "https"
     #     uri.to_s  #=> "https://my.example.com"
     #
-    def scheme=: (String? v) -> String?
+    def scheme=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -400,7 +400,7 @@ module URI
     # -->
     # Sets userinfo, argument is string like 'name:pass'.
     #
-    def userinfo=: (String? userinfo) -> String?
+    def userinfo=: (String? userinfo) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -426,7 +426,7 @@ module URI
     #     uri.user = "sam"
     #     uri.to_s  #=> "http://sam@my.example.com"
     #
-    def user=: (String? user) -> String?
+    def user=: (String? user) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -452,7 +452,7 @@ module URI
     #     uri.password = "V3ry_S3nsit1ve"
     #     uri.to_s  #=> "http://john:V3ry_S3nsit1ve@my.example.com"
     #
-    def password=: (String? password) -> String?
+    def password=: (String? password) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -606,7 +606,7 @@ module URI
     #     uri.host = "foo.com"
     #     uri.to_s  #=> "http://foo.com"
     #
-    def host=: (String? v) -> String?
+    def host=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -639,7 +639,7 @@ module URI
     #
     # If the argument seems to be an IPv6 address, it is wrapped with brackets.
     #
-    def hostname=: (String? v) -> String?
+    def hostname=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -687,7 +687,7 @@ module URI
     #     uri.port = 8080
     #     uri.to_s  #=> "http://my.example.com:8080"
     #
-    def port=: ((String | Integer)? v) -> (String | Integer)?
+    def port=: ((String | Integer)? v) -> void
 
     private def check_registry: (String v) -> nil
 
@@ -698,7 +698,7 @@ module URI
     #   - registry=(v)
     # -->
     #
-    def registry=: (String v) -> nil
+    def registry=: (String v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -745,7 +745,7 @@ module URI
     #     uri.path = "/faq/"
     #     uri.to_s  #=> "http://my.example.com/faq/"
     #
-    def path=: (String? v) -> String?
+    def path=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -769,7 +769,7 @@ module URI
     #     uri.query = "id=1"
     #     uri.to_s  #=> "http://my.example.com/?id=1"
     #
-    def query=: (String? v) -> String?
+    def query=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -809,7 +809,7 @@ module URI
     #
     # See also URI::Generic.check_opaque.
     #
-    def opaque=: (String? v) -> String?
+    def opaque=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
@@ -835,7 +835,7 @@ module URI
     #     uri.fragment = "time=1305212086"
     #     uri.to_s  #=> "http://my.example.com/?id=25#time=1305212086"
     #
-    def fragment=: (String? v) -> String?
+    def fragment=: (String? v) -> void
 
     # <!--
     #   rdoc-file=lib/uri/generic.rb
