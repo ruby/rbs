@@ -209,6 +209,36 @@ EOF
     end
   end
 
+  def test_generic_class__type_variable_in_type_params
+    _, _, decls = RBS::Parser.parse_signature(<<EOF)
+class Foo[A, B < A = A]
+end
+
+class Foo[X, Y < X = X]
+end
+
+module Bar[A, B < A = A]
+end
+
+module Bar[X, Y < X = X]
+end
+EOF
+
+    Environment::ClassEntry.new(type_name("::Foo")).tap do |entry|
+      entry << [nil, decls[0]]
+      entry << [nil, decls[1]]
+
+      assert_equal [:A, :B], entry.type_params.map(&:name)
+    end
+
+    Environment::ModuleEntry.new(type_name("::Bar")).tap do |entry|
+      entry << [nil, decls[2]]
+      entry << [nil, decls[3]]
+
+      assert_equal [:A, :B], entry.type_params.map(&:name)
+    end
+  end
+
   def test_generic_class_error
     _, _, decls = RBS::Parser.parse_signature(<<EOF)
 module Foo[A, out B]

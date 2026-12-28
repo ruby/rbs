@@ -1202,7 +1202,14 @@ class File < IO
   # Concurrent changes can cause an exception after partial removal.
   # The root directory and paths ending in <code>.</code> or <code>..</code> are
   # rejected.
-  # On non-Windows platforms, mounted filesystems within a tree are traversed.
+  # With <code>one_file_system: true</code> (the default), recursive removal does
+  # not
+  # descend into a directory within a tree that is on a different file system
+  # (a mount point); its contents are left as they are, and removing the
+  # directory that contains it fails.
+  # With <code>one_file_system: false</code>, mounted file systems within a tree
+  # are
+  # traversed and their contents are removed too.
   # On Windows, directories are opened with sharing disabled and are removed
   # through their handles. Ancestor directories are also kept open; reparse
   # points in the ancestor path are rejected. A reparse point at or within
@@ -2174,8 +2181,8 @@ class File < IO
 
   # <!--
   #   rdoc-file=file.c
-  #   - File.delete(*paths, recursive: false) -> integer
-  #   - File.unlink(*paths, recursive: false) -> integer
+  #   - File.delete(*paths, recursive: false, one_file_system: true) -> integer
+  #   - File.unlink(*paths, recursive: false, one_file_system: true) -> integer
   # -->
   # Removes the entry ([hard link](rdoc-ref:file/hard_links.md)) at each path in
   # `paths`;
@@ -2224,7 +2231,14 @@ class File < IO
   # Concurrent changes can cause an exception after partial removal.
   # The root directory and paths ending in <code>.</code> or <code>..</code> are
   # rejected.
-  # On non-Windows platforms, mounted filesystems within a tree are traversed.
+  # With <code>one_file_system: true</code> (the default), recursive removal does
+  # not
+  # descend into a directory within a tree that is on a different file system
+  # (a mount point); its contents are left as they are, and removing the
+  # directory that contains it fails.
+  # With <code>one_file_system: false</code>, mounted file systems within a tree
+  # are
+  # traversed and their contents are removed too.
   # On Windows, directories are opened with sharing disabled and are removed
   # through their handles. Ancestor directories are also kept open; reparse
   # points in the ancestor path are rejected. A reparse point at or within

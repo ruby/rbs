@@ -572,7 +572,7 @@ module Kernel : BasicObject
   #
   # With a non-zero `base`, `object` must be a string or convertible to a string.
   #
-  # #### Numeric objects
+  # **Numeric Objects**
   #
   # With an integer argument `object` given, returns `object`:
   #
@@ -585,7 +585,7 @@ module Kernel : BasicObject
   #     Integer(1.9)              # => 1  # Rounds toward zero.
   #     Integer(-1.9)             # => -1 # Rounds toward zero.
   #
-  # #### String objects
+  # **String Objects**
   #
   # With a string argument `object` and zero `base` given, returns `object`
   # converted to an integer in base 10:
@@ -625,7 +625,7 @@ module Kernel : BasicObject
   #     Integer(' 100 ')      # => 100
   #     Integer('-1_0_0', 16) # => -256
   #
-  # #### Other classes
+  # **Other Classes**
   #
   # Examples with `object` of various other classes:
   #
@@ -633,7 +633,7 @@ module Kernel : BasicObject
   #     Integer(Complex(2, 0))   # => 2  # Imaginary part must be zero.
   #     Integer(Time.now)        # => 1650974042
   #
-  # #### Keywords
+  # **Keywords**
   #
   # With the optional keyword argument `exception` given as `true` (the default):
   #
@@ -641,8 +641,10 @@ module Kernel : BasicObject
   # *   Raises TypeError if `object` is `nil`.
   # *   Raises ArgumentError if `object` is an invalid string.
   #
-  # With `exception` given as `false`, an exception of any kind is suppressed and
-  # `nil` is returned.
+  # With `exception` given as `false`, `nil` is returned instead when `object`
+  # cannot be converted. A TypeError is still raised if <code>object.to_str</code>
+  # returns a non-String, or if <code>object.to_int</code> returns a non-Integer
+  # and <code>object.to_i</code> does not return an Integer.
   #
   def self?.Integer: (int | _ToI int_like, ?exception: true) -> Integer
                    | (int | _ToI int_like, exception: bool) -> Integer?

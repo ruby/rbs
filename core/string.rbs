@@ -2496,9 +2496,9 @@ class String
   #
   #         "foo".crypt("$5$rounds=1000$salt$") # => "$5fNPQMxC5j6."
   #
-  # If for some reason you cannot migrate to other secure contemporary password
-  # hashing algorithms, install the string-crypt gem and <code>require
-  # 'string/crypt'</code> to continue using it.
+  # This method is deprecated and will be removed in Ruby 4.2. If you must
+  # continue to use it, install the string-crypt gem and <code>require
+  # 'string/crypt'</code>.
   #
   %a{deprecated}
   def crypt: (string salt_str) -> String
@@ -5258,11 +5258,12 @@ class String
   #   rdoc-file=string.c
   #   - tr_s(selector, replacements) -> new_string
   # -->
-  # Like String#tr, except:
+  # Like String#tr with string arguments `selector` and `replacements`, except:
   #
   # *   Also squeezes the modified portions of the translated string; see
   #     String#squeeze.
   # *   Returns the translated and squeezed string.
+  # *   Does not accept a hash argument.
   #
   # Examples:
   #

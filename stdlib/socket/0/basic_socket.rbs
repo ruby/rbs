@@ -172,7 +172,7 @@ class BasicSocket < IO
 
   # <!--
   #   rdoc-file=ext/socket/basicsocket.c
-  #   - basicsocket.getsockname => sockaddr
+  #   - basicsocket.getsockname -> sockaddr
   # -->
   # Returns the local address of the socket as a sockaddr string.
   #
@@ -193,7 +193,8 @@ class BasicSocket < IO
   # system documentation for details. The option is returned as a Socket::Option
   # object.
   #
-  # ### Parameters
+  # **Parameters**
+  #
   # *   `level` is an integer, usually one of the SOL_ constants such as
   #     Socket::SOL_SOCKET, or a protocol level. A string or symbol of the name,
   #     possibly without prefix, is also accepted.
@@ -201,7 +202,7 @@ class BasicSocket < IO
   #     Socket::SO_REUSEADDR. A string or symbol of the name, possibly without
   #     prefix, is also accepted.
   #
-  # ### Examples
+  # **Examples**
   #
   # Some socket options are integers with boolean values, in this case #getsockopt
   # could be called like this:
@@ -294,13 +295,15 @@ class BasicSocket < IO
   # packet was received, as the underlying API makes it impossible to distinguish
   # these two cases.
   #
-  # ### Parameters
+  # **Parameters**
+  #
   # *   `maxlen` - the number of bytes to receive from the socket
   # *   `flags` - zero or more of the `MSG_` options
   # *   `buf` - destination String buffer
   # *   `options` - keyword hash, supporting `exception: false`
   #
-  # ### Example
+  # **Example**
+  #
   #     serv = TCPServer.new("127.0.0.1", 0)
   #     af, port, host, addr = serv.addr
   #     c = TCPSocket.new(addr, port)
@@ -327,8 +330,7 @@ class BasicSocket < IO
   # recv_nonblock should not raise an IO::WaitReadable exception, but return the
   # symbol <code>:wait_readable</code> instead.
   #
-  # ### See
-  # *   Socket#recvfrom
+  # See Socket#recvfrom.
   #
   def recv_nonblock: (Integer maxlen, ?Integer flags, ?String buf) -> String?
                    | (Integer maxlen, ?Integer flags, ?String buf, exception: true) -> String?
@@ -505,7 +507,8 @@ class BasicSocket < IO
   # Sets a socket option. These are protocol and system specific, see your local
   # system documentation for details.
   #
-  # ### Parameters
+  # **Parameters**
+  #
   # *   `level` is an integer, usually one of the SOL_ constants such as
   #     Socket::SOL_SOCKET, or a protocol level. A string or symbol of the name,
   #     possibly without prefix, is also accepted.
@@ -523,7 +526,7 @@ class BasicSocket < IO
   #     *   String: the string's data and length is passed to the socket.
   # *   `socketoption` is an instance of Socket::Option
   #
-  # ### Examples
+  # **Examples**
   #
   # Some socket options are integers with boolean values, in this case #setsockopt
   # could be called like this:
