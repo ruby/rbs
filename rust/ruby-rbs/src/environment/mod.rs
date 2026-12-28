@@ -3,6 +3,7 @@ mod entry;
 mod error;
 mod insert;
 pub mod source;
+mod use_map;
 
 pub use decl::{Context, DeclId};
 pub use entry::{
@@ -11,6 +12,7 @@ pub use entry::{
 };
 pub use error::{DuplicatedDecl, DuplicatedDeclarationError};
 pub use source::{Source, SourceKind};
+pub use use_map::{UseMap, UseMapTable};
 
 use indexmap::IndexSet;
 
