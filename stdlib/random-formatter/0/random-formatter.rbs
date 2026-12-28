@@ -222,7 +222,8 @@ module RBS
       #
       # The argument *n* specifies the length, in characters, of the alphanumeric
       # string to be generated. The argument *chars* specifies the character list
-      # which the result is consist of.
+      # which the result is consist of.  It must have at least two characters,
+      # otherwise ArgumentError is raised.
       #
       # If *n* is not specified or is nil, 16 is assumed. It may be larger in the
       # future.

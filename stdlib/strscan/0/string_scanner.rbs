@@ -402,7 +402,7 @@
 # ## Fixed-Anchor Property
 # Pattern matching in `StringScanner` is the same as in Ruby's,
 # except for its fixed-anchor property,
-# which determines the meaning of <code>'\A'</code>:
+# which determines the meaning of <code>'\A'</code> and <code>'^'</code>:
 # *   `false` (the default): matches the current byte position.
 #         scanner = StringScanner.new('foobar')
 # scanner.scan(/\A./) # => "f"
@@ -417,6 +417,21 @@
 # scanner.scan(/\A./) # => nil
 # scanner.reset
 # scanner.scan(/\A./) # => "f"
+#
+# The line anchor <code>^</code> also matches at the current position by
+# default,
+# even in the middle of a line. To match only at the start of a line
+# in the target string, use <code>fixed_anchor: true</code>.
+# You can also check the current position with #beginning_of_line?.
+#     scanner = StringScanner.new("foobar\nbar")
+# scanner.scan(/foo/)   # => "foo"
+# scanner.scan(/^bar/)  # => "bar"
+#
+# scanner = StringScanner.new("foobar\nbar", fixed_anchor: true)
+# scanner.scan(/foo/)   # => "foo"
+# scanner.scan(/^bar/)  # => nil
+# scanner.scan(/bar\n/) # => "bar\n"
+# scanner.scan(/^bar/)  # => "bar"
 #
 # The fixed-anchor property is set when the `StringScanner` object is created,
 # and may not be modified

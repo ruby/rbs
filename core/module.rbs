@@ -1620,7 +1620,7 @@ class Module
   # Accepts no arguments, a splat of method names (symbols or strings) or an array
   # of method names. Returns the arguments that it received.
   #
-  # ## Important difference between protected in other languages
+  # **Important difference between protected in other languages**
   #
   # Protected methods in Ruby are different from other languages such as Java,
   # where methods are marked as protected to give access to subclasses. In Ruby,
@@ -1634,11 +1634,11 @@ class Module
   # expose a method for comparison between objects of the same class without
   # making the method public to objects of other classes.
   #
-  # ## Performance considerations
+  # **Performance considerations**
   #
   # Protected methods are slower than others because they can't use inline cache.
   #
-  # ## Example
+  # **Example**
   #
   #     class Account
   #       # Mark balance as protected, so that we can compare between accounts

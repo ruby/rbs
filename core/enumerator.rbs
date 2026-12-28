@@ -230,7 +230,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   # Iterates over the block according to how this Enumerator was constructed. If
   # no block and no arguments are given, returns self.
   #
-  # ### Examples
+  # Examples:
   #
   #     "Hello, world!".scan(/\w+/)                     #=> ["Hello", "world"]
   #     "Hello, world!".to_enum(:scan, /\w+/).to_a      #=> ["Hello", "world"]
@@ -348,7 +348,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   # Returns the next object in the enumerator, and move the internal position
   # forward.  When the position reached at the end, StopIteration is raised.
   #
-  # ### Example
+  # Example:
   #
   #     a = [1,2,3]
   #     e = a.to_enum
@@ -373,7 +373,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   #
   # This method can be used to distinguish `yield` and `yield nil`.
   #
-  # ### Example
+  # Example:
   #
   #     o = Object.new
   #     def o.each
@@ -415,7 +415,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   #
   # See class-level notes about external iterators.
   #
-  # ### Example
+  # Example:
   #
   #     a = [1,2,3]
   #     e = a.to_enum
@@ -439,7 +439,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   #
   # See class-level notes about external iterators.
   #
-  # ### Example
+  # Example:
   #
   #     o = Object.new
   #     def o.each
@@ -533,7 +533,7 @@ class Enumerator[unchecked out E, out R = void] < Object
   #
   # If no block is given, returns a new Enumerator.
   #
-  # ### Example
+  # Example:
   #
   #     to_three = Enumerator.new do |y|
   #       3.times do |x|
