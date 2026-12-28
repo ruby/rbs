@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 4.4.1 (2026-12-28)
+
+This is a follow-up release for Ruby 4.1.0 with documentation updates based on Ruby 4.1.0, and bug fixes.
+
+### Signature updates
+
+* Update RDoc comments with Ruby 4.1.0 ([#3472](https://github.com/ruby/rbs/pull/3472), Backported in [#3473](https://github.com/ruby/rbs/pull/3473))
+
+### Library changes
+
+* Substitute type variables in type parameter bounds and defaults ([#3462](https://github.com/ruby/rbs/pull/3462), Backported in [#3473](https://github.com/ruby/rbs/pull/3473))
+* Do not add a blank line before a member whose annotation is on its own line ([#3447](https://github.com/ruby/rbs/pull/3447), Backported in [#3473](https://github.com/ruby/rbs/pull/3473))
+
+### Miscellaneous
+
+* Fix CI failures on ruby-head (4.2.0dev) ([#3470](https://github.com/ruby/rbs/pull/3470), Backported in [#3473](https://github.com/ruby/rbs/pull/3473))
+
 ## 4.4.0 (2026-12-23)
 
 RBS 4.4 updates the core and standard library signatures for Ruby 4.1: new methods and arguments, removed and deprecated methods, `Thread::Monitor` in core, `IO::Buffer`, openssl 4.1.0, and the default gems. Many methods also accept implicit conversions now. json and tsort become alumni stdlibs, and their types are installed from gem_rbs_collection.
