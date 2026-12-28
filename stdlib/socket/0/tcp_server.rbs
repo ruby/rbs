@@ -90,10 +90,12 @@ class TCPServer < TCPSocket
   # *listen* only applies if the `socket` is of type SOCK_STREAM or
   # SOCK_SEQPACKET.
   #
-  # ### Parameter
+  # Parameter:
+  #
   # *   `backlog` - the maximum length of the queue for pending connections.
   #
-  # ### Example 1
+  # Example 1:
+  #
   #     require 'socket'
   #     include Socket::Constants
   #     socket = Socket.new( AF_INET, SOCK_STREAM, 0 )
@@ -101,13 +103,15 @@ class TCPServer < TCPSocket
   #     socket.bind( sockaddr )
   #     socket.listen( 5 )
   #
-  # ### Example 2 (listening on an arbitrary port, unix-based systems only):
+  # Example 2 (listening on an arbitrary port, unix-based systems only):
+  #
   #     require 'socket'
   #     include Socket::Constants
   #     socket = Socket.new( AF_INET, SOCK_STREAM, 0 )
   #     socket.listen( 1 )
   #
-  # ### Unix-based Exceptions
+  # <strong>Unix-based Exceptions</strong>
+  #
   # On unix based systems the above will work because a new `sockaddr` struct is
   # created on the address ADDR_ANY, for an arbitrary port number as handed off by
   # the kernel. It will not work on Windows, because Windows requires that the
@@ -129,7 +133,8 @@ class TCPServer < TCPSocket
   # *   Errno::ENOBUFS - insufficient resources are available in the system to
   #     complete the call
   #
-  # ### Windows Exceptions
+  # **Windows Exceptions**
+  #
   # On Windows systems the following system exceptions may be raised if the call
   # to *listen* fails:
   # *   Errno::ENETDOWN - the network is down
@@ -148,7 +153,8 @@ class TCPServer < TCPSocket
   # *   Errno::EOPNOTSUPP - the referenced `socket` is not a type that supports
   #     the *listen* method
   #
-  # ### See
+  # See:
+  #
   # *   listen manual pages on unix-based systems
   # *   listen function in Microsoft's Winsock functions reference
   #

@@ -554,7 +554,7 @@ module GC
   # *   <code>:heap_marked_slots</code>: The number of objects in this Ractor's
   #     heap marked in the last GC of that heap.
   #
-  # ### Process statistics
+  # **Process statistics**
   #
   # With <code>process: true</code>, the default collector reports cumulative
   # collection counts and measured CPU time across all Ractors, retaining history
@@ -654,6 +654,9 @@ module GC
   # When enabled, the compactor will execute on every major collection.
   #
   # Enabling compaction will degrade performance on major collections.
+  #
+  # Automatic compaction is experimental and intended for debugging. Enabling it
+  # emits a warning in the <code>:experimental</code> category.
   #
   def self.auto_compact=: [T] (T enable) -> T
 

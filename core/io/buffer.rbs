@@ -122,8 +122,12 @@ class IO
     # provided, the buffer is associated directly with the string's internal buffer
     # and updating the buffer will update the string.
     #
-    # In the block form, the string is locked and cannot be modified while the block
-    # is executing.
+    # In the block form, both the string and the buffer are locked while the block
+    # is executing: the string cannot be modified, and the buffer cannot be freed or
+    # transferred. If the buffer is still locked when the block returns, e.g. by
+    # another thread, IO::Buffer::LockedError is raised and the string remains
+    # locked until the buffer is unlocked. A frozen string and its buffer are not
+    # locked.
     #
     # If the string is frozen, it will create a read-only buffer which cannot be
     # modified. If the string is shared, it may trigger a copy-on-write when using
@@ -1433,6 +1437,12 @@ class IO
       #     buffer = IO::Buffer.for('test').freeze
       #     buffer.transfer
       #     # in `transfer': can't modify frozen IO::Buffer (FrozenError)
+      #
+      # A buffer for a mutable string is only valid within the block given to
+      # IO::Buffer.for or IO::Buffer.string, so it cannot be transferred:
+      #
+      #     IO::Buffer.for(+'test') {|buffer| buffer.transfer}
+      #     # in `transfer': Cannot transfer ownership of locked buffer! (IO::Buffer::LockedError)
       #
       def transfer: () -> Storage
 
