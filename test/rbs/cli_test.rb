@@ -1365,6 +1365,110 @@ Processing `lib`...
     end
   end
 
+  def with_collection_file(path)
+    previous = ENV["RBS_COLLECTION_FILE"]
+    ENV["RBS_COLLECTION_FILE"] = path
+    yield
+  ensure
+    ENV["RBS_COLLECTION_FILE"] = previous
+  end
+
+  def test_collection_file_env_discovery
+    Dir.mktmpdir do |dir|
+      dir = Pathname(dir).realpath
+      default = dir + RBS::Collection::Config::PATH
+      default.write("")
+      (dir + "nested").mkpath
+
+      Dir.chdir(dir + "nested") do
+        with_collection_file(nil) do
+          assert_equal default, RBS::Collection::Config.find_config_path
+        end
+
+        with_collection_file("") do
+          assert_equal default, RBS::Collection::Config.find_config_path
+        end
+
+        with_collection_file("../alternate.yaml") do
+          assert_equal dir + "alternate.yaml", RBS::Collection::Config.find_config_path
+        end
+
+        with_collection_file((dir + "absolute.yaml").to_s) do
+          assert_equal dir + "absolute.yaml", RBS::Collection::Config.find_config_path
+        end
+      end
+    end
+  end
+
+  def test_collection_init_env_and_cli_precedence
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        with_collection_file("alternate.yaml") do
+          with_cli do |cli|
+            assert_cli_success cli.run(%w(collection init))
+            assert_predicate Pathname("alternate.yaml"), :file?
+            refute_predicate RBS::Collection::Config::PATH, :exist?
+          end
+
+          with_cli do |cli|
+            assert_cli_success cli.run(%w(--collection explicit.yaml collection init))
+            assert_predicate Pathname("explicit.yaml"), :file?
+          end
+        end
+      end
+    end
+  end
+
+  def test_collection_missing_env_file_does_not_fall_back
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        RBS::Collection::Config::PATH.write("sources: []\npath: .gem_rbs_collection\n")
+
+        with_collection_file("missing.yaml") do
+          with_cli do |cli|
+            refute_cli_success cli.run(%w(collection install --frozen))
+            assert_match(/missing\.lock\.yaml not found/, stderr.string)
+          end
+        end
+      end
+    end
+  end
+
+  def test_collection_env_uses_matching_lockfile_and_loads_signatures
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        Pathname("config/local/example/1.0").mkpath
+        Pathname("config/local/example/1.0/example.rbs").write("class CollectionEnvExample end")
+        Pathname("config/alternate.lock.yaml").write(<<~YAML)
+          path: installed
+          gems:
+          - name: example
+            version: "1.0"
+            source:
+              type: local
+              path: local
+        YAML
+
+        with_collection_file("config/alternate.yaml") do
+          with_cli do |cli|
+            assert_cli_success cli.run(%w(collection install --frozen))
+            assert_predicate Pathname("config/installed/example/1.0"), :symlink?
+          end
+
+          with_cli do |cli|
+            assert_cli_success cli.run(%w(list --class))
+            assert_match(/^::CollectionEnvExample \(class\)$/, stdout.string)
+          end
+
+          with_cli do |cli|
+            assert_cli_success cli.run(%w(--no-collection list --class))
+            refute_match(/^::CollectionEnvExample \(class\)$/, stdout.string)
+          end
+        end
+      end
+    end
+  end
+
   def test_collection_init
     Dir.mktmpdir do |dir|
       Dir.chdir(dir) do
