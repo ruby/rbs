@@ -1007,12 +1007,13 @@
 #         /[[:space:]]/.match(' ')      # => #<MatchData " ">
 #         /[[:space:]]/.match("\u2005") # => #<MatchData " ">
 #
-# *   <code>/[[:blank:]]/</code>: Matches <code>/[[:space:]]/</code> or tab
-#     character:
+# *   <code>/[[:blank:]]/</code>: Matches space or tab character (horizontal
+#     whitespace):
 #
 #         /[[:blank:]]/.match(' ')      # => #<MatchData " ">
 #         /[[:blank:]]/.match("\u2005") # => #<MatchData " ">
 #         /[[:blank:]]/.match("\t")     # => #<MatchData "\t">
+#         /[[:blank:]]/.match("\n")     # => nil
 #
 # *   <code>/[[:cntrl:]]/</code>: Matches [Unicode control
 #     character](https://www.compart.com/en/unicode/category/Cc):

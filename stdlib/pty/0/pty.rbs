@@ -101,7 +101,7 @@ module PTY
   # `command` and `command_line` are the full commands to run, given a String. Any
   # additional `arguments` will be passed to the command.
   #
-  # ### Return values
+  # **Return Values**
   #
   # In the non-block form this returns an array of size three, <code>[r, w,
   # pid]</code>.
@@ -119,7 +119,7 @@ module PTY
   # :   The process identifier for the command.
   #
   #
-  # ### Clean up
+  # **Clean Up**
   #
   # This method does not clean up like closing IOs or waiting for child process,
   # except that the process is detached in the block form to prevent it from
@@ -208,7 +208,7 @@ module PTY
   # `command` and `command_line` are the full commands to run, given a String. Any
   # additional `arguments` will be passed to the command.
   #
-  # ### Return values
+  # **Return Values**
   #
   # In the non-block form this returns an array of size three, <code>[r, w,
   # pid]</code>.
@@ -226,7 +226,7 @@ module PTY
   # :   The process identifier for the command.
   #
   #
-  # ### Clean up
+  # **Clean Up**
   #
   # This method does not clean up like closing IOs or waiting for child process,
   # except that the process is detached in the block form to prevent it from
