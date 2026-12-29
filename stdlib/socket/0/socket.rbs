@@ -1396,8 +1396,8 @@ class Socket < BasicSocket
   # ### See
   # *   Socket#recvfrom
   #
-  def recvfrom_nonblock: (Integer maxlen, ?Integer flags, ?untyped outbuf) -> [ String, Addrinfo ]?
-                       | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: true) -> [ String, Addrinfo ]?
+  def recvfrom_nonblock: %a{implicitly-returns-nil} (Integer maxlen, ?Integer flags, ?untyped outbuf) -> [ String, Addrinfo ]
+                       | %a{implicitly-returns-nil} (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: true) -> [ String, Addrinfo ]
                        | (Integer maxlen, ?Integer flags, ?untyped outbuf, exception: boolish) -> ([ String, Addrinfo ] | :wait_readable | nil)
 
   # <!--
