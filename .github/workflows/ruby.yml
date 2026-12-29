@@ -12,8 +12,7 @@ permissions:
 
 env:
   # The Ruby version that the bundled type definitions target. The matrix
-  # refers to it as `target`, so that the job names, which the branch ruleset
-  # requires by name, stay the same when the version is updated.
+  # refers to it as `target`.
   TARGET_RUBY: "4.1.0-preview2"
 
 jobs:
@@ -41,11 +40,9 @@ jobs:
             job: rubocop validate test_doc build test_generate_stdlib raap
           - ruby: target
             job: typecheck_test
-          - ruby: asan-release
-            job: test
-    env:
+    env: &test_env
       RANDOMIZE_STDLIB_TEST_ORDER: "true"
-    steps:
+    steps: &test_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@c04864c8440636611d91260c6d4f607989d5d39e # v1.351.0
         with:
@@ -89,6 +86,19 @@ jobs:
       - name: Run test
         run: |
           bundle exec rake ${{ matrix.job }}
+
+  # This is not in `needs` of `required_checks`, because it takes a few times
+  # longer than the other jobs and would keep the merge queue waiting.
+  test_asan:
+    runs-on: "ubuntu-latest"
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: [asan-release]
+        job: [test]
+    env: *test_env
+    steps: *test_steps
+
   C99_compile:
     runs-on: macos-latest
     strategy:
@@ -162,3 +172,20 @@ jobs:
         run: |
           bin/setup
       - run: bundle exec rake clean compile
+
+  # The branch ruleset requires this job instead of the jobs in `needs`, so
+  # that the matrix can change without updating the ruleset. Add new jobs to
+  # `needs` to make them required.
+  required_checks:
+    needs: [test, C99_compile, clang_compile]
+    # Without this, a failure in `needs` skips the job, and GitHub counts a
+    # skipped job as passing.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results of the required jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          jq --exit-status 'all(.[]; .result == "success")' <<< "$NEEDS"
