@@ -82,6 +82,7 @@ fn generate_bindings(include_path: &Path) -> Result<bindgen::Bindings, Box<dyn E
         .allowlist_type("rbs_ast_declarations_interface_t")
         .allowlist_type("rbs_ast_declarations_module_alias_t")
         .allowlist_type("rbs_ast_declarations_module_self_t")
+        .allowlist_type("rbs_ast_declarations_module_singleton_self_t")
         .allowlist_type("rbs_ast_declarations_module_t")
         .allowlist_type("rbs_ast_declarations_type_alias_t")
         .allowlist_type("rbs_ast_directives_use_single_clause_t")
