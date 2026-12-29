@@ -426,6 +426,20 @@ module Process
   def self._fork: () -> Integer
 
   # <!--
+  #   rdoc-file=process.c
+  #   - abort
+  #   - Process.abort(msg = nil)
+  # -->
+  # Terminates execution immediately, effectively by calling
+  # <code>Kernel.exit(false)</code>.
+  #
+  # If string argument `msg` is given, it is written to STDERR prior to
+  # termination; otherwise, if an exception was raised, prints its message and
+  # backtrace.
+  #
+  def self.abort: (?string msg) -> bot
+
+  # <!--
   #   rdoc-file=ruby.c
   #   - Process.argv0  -> frozen_string
   # -->
@@ -748,6 +762,216 @@ module Process
   #
   def self.euid=: (Integer user) -> Integer
                 | (String user) -> String
+
+  # <!--
+  #   rdoc-file=process.c
+  #   - exec([env, ] command_line, options = {})
+  #   - exec([env, ] exe_path, *args, options  = {})
+  # -->
+  # Replaces the current process by doing one of the following:
+  #
+  # *   Passing string `command_line` to the shell.
+  # *   Invoking the executable at `exe_path`.
+  #
+  # This method has potential security vulnerabilities if called with untrusted
+  # input; see [Command Injection](rdoc-ref:security/command_injection.rdoc).
+  #
+  # The new process is created using the [exec system
+  # call](https://pubs.opengroup.org/onlinepubs/9699919799.2018edition/functions/e
+  # xecve.html); it may inherit some of its environment from the calling program
+  # (possibly including open file descriptors).
+  #
+  # Argument `env`, if given, is a hash that affects `ENV` for the new process;
+  # see [Execution Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # Argument `options` is a hash of options for the new process; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # The first required argument is one of the following:
+  #
+  # *   `command_line` if it is a string, and if it begins with a shell reserved
+  #     word or special built-in, or if it contains one or more meta characters.
+  # *   `exe_path` otherwise.
+  #
+  # <strong>Argument `command_line`</strong>
+  #
+  # String argument `command_line` is a command line to be passed to a shell; it
+  # must begin with a shell reserved word, begin with a special built-in, or
+  # contain meta characters:
+  #
+  #     exec('if true; then echo "Foo"; fi') # Shell reserved word.
+  #     exec('exit')                         # Built-in.
+  #     exec('date > date.tmp')              # Contains meta character.
+  #
+  # The command line may also contain arguments and options for the command:
+  #
+  #     exec('echo "Foo"')
+  #
+  # Output:
+  #
+  #     Foo
+  #
+  # See [Execution Shell](rdoc-ref:Process@Execution+Shell) for details about the
+  # shell.
+  #
+  # Raises an exception if the new process could not execute.
+  #
+  # <strong>Argument `exe_path`</strong>
+  #
+  # Argument `exe_path` is one of the following:
+  #
+  # *   The string path to an executable to be called.
+  # *   A 2-element array containing the path to an executable and the string to
+  #     be used as the name of the executing process.
+  #
+  # Example:
+  #
+  #     exec('/usr/bin/date')
+  #
+  # Output:
+  #
+  #     Sat Aug 26 09:38:00 AM CDT 2023
+  #
+  # Ruby invokes the executable directly. This form does not use the shell; see
+  # [Arguments args](rdoc-ref:Process@Arguments+args) for caveats.
+  #
+  #     exec('doesnt_exist') # Raises Errno::ENOENT
+  #
+  # If one or more `args` is given, each is an argument or option to be passed to
+  # the executable:
+  #
+  #     exec('echo', 'C*')
+  #     exec('echo', 'hello', 'world')
+  #
+  # Output:
+  #
+  #     C*
+  #     hello world
+  #
+  # Raises an exception if the new process could not execute.
+  #
+  def self.exec: (String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> bot
+               | (Hash[string, string?] env, String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> bot
+
+  # <!--
+  #   rdoc-file=process.c
+  #   - exit(status = true)
+  #   - Process.exit(status = true)
+  # -->
+  # Initiates termination of the Ruby script by raising SystemExit; the exception
+  # may be caught. Returns exit status `status` to the underlying operating
+  # system.
+  #
+  # Values `true` and `false` for argument `status` indicate, respectively,
+  # success and failure; The meanings of integer values are system-dependent.
+  #
+  # Example:
+  #
+  #     begin
+  #       exit
+  #       puts 'Never get here.'
+  #     rescue SystemExit
+  #       puts 'Rescued a SystemExit exception.'
+  #     end
+  #     puts 'After begin block.'
+  #
+  # Output:
+  #
+  #     Rescued a SystemExit exception.
+  #     After begin block.
+  #
+  # Just prior to final termination, Ruby executes any at-exit procedures (see
+  # Kernel::at_exit) and any object finalizers (see
+  # ObjectSpace::define_finalizer).
+  #
+  # Example:
+  #
+  #     at_exit { puts 'In at_exit function.' }
+  #     ObjectSpace.define_finalizer('string', proc { puts 'In finalizer.' })
+  #     exit
+  #
+  # Output:
+  #
+  #     In at_exit function.
+  #     In finalizer.
+  #
+  def self.exit: (?int | bool status) -> bot
+
+  # <!--
+  #   rdoc-file=process.c
+  #   - exit!(status = false)
+  #   - Process.exit!(status = false)
+  # -->
+  # Exits the process immediately; no exit handlers are called. Returns exit
+  # status `status` to the underlying operating system.
+  #
+  #     Process.exit!(true)
+  #
+  # Values `true` and `false` for argument `status` indicate, respectively,
+  # success and failure; The meanings of integer values are system-dependent.
+  #
+  def self.exit!: (?int | bool status) -> bot
+
+  # <!--
+  #   rdoc-file=process.c
+  #   - Process.fork { ... } -> integer or nil
+  #   - Process.fork -> integer or nil
+  # -->
+  # Creates a child process.
+  #
+  # With a block given, runs the block in the child process; on block exit, the
+  # child terminates with a status of zero:
+  #
+  #     puts "Before the fork: #{Process.pid}"
+  #     fork do
+  #       puts "In the child process: #{Process.pid}"
+  #     end                   # => 420520
+  #     puts "After the fork: #{Process.pid}"
+  #
+  # Output:
+  #
+  #     Before the fork: 420496
+  #     After the fork: 420496
+  #     In the child process: 420520
+  #
+  # With no block given, the `fork` call returns twice:
+  #
+  # *   Once in the parent process, returning the pid of the child process.
+  # *   Once in the child process, returning `nil`.
+  #
+  # Example:
+  #
+  #     puts "This is the first line before the fork (pid #{Process.pid})"
+  #     puts fork
+  #     puts "This is the second line after the fork (pid #{Process.pid})"
+  #
+  # Output:
+  #
+  #     This is the first line before the fork (pid 420199)
+  #     420223
+  #     This is the second line after the fork (pid 420199)
+  #
+  #     This is the second line after the fork (pid 420223)
+  #
+  # In either case, the child process may exit using Kernel.exit! to avoid the
+  # call to Kernel#at_exit.
+  #
+  # To avoid zombie processes, the parent process should call either:
+  #
+  # *   Process.wait, to collect the termination statuses of its children.
+  # *   Process.detach, to register disinterest in their status.
+  #
+  # The thread calling `fork` is the only thread in the created child process;
+  # `fork` doesn't copy other threads.
+  #
+  # Note that method `fork` is available on some platforms, but not on others:
+  #
+  #     Process.respond_to?(:fork) # => true # Would be false on some.
+  #
+  # If not, you may use ::spawn instead of `fork`.
+  #
+  def self.fork: () -> Integer?
+               | () { () -> void } -> Integer
 
   # <!--
   #   rdoc-file=process.c
@@ -1178,6 +1402,109 @@ module Process
   # Not available on all platforms.
   #
   def self.setsid: () -> Integer
+
+  # <!--
+  #   rdoc-file=process.c
+  #   - spawn([env, ] command_line, options = {}) -> pid
+  #   - spawn([env, ] exe_path, *args, options  = {}) -> pid
+  # -->
+  # Creates a new child process by doing one of the following in that process:
+  #
+  # *   Passing string `command_line` to the shell.
+  # *   Invoking the executable at `exe_path`.
+  #
+  # This method has potential security vulnerabilities if called with untrusted
+  # input; see [Command Injection](rdoc-ref:security/command_injection.rdoc).
+  #
+  # Returns the process ID (pid) of the new process, without waiting for it to
+  # complete.
+  #
+  # To avoid zombie processes, the parent process should call either:
+  #
+  # *   Process.wait, to collect the termination statuses of its children.
+  # *   Process.detach, to register disinterest in their status.
+  #
+  # The new process is created using the [exec system
+  # call](https://pubs.opengroup.org/onlinepubs/9699919799.2018edition/functions/e
+  # xecve.html); it may inherit some of its environment from the calling program
+  # (possibly including open file descriptors).
+  #
+  # Argument `env`, if given, is a hash that affects `ENV` for the new process;
+  # see [Execution Environment](rdoc-ref:Process@Execution+Environment).
+  #
+  # Argument `options` is a hash of options for the new process; see [Execution
+  # Options](rdoc-ref:Process@Execution+Options).
+  #
+  # The first required argument is one of the following:
+  #
+  # *   `command_line` if it is a string, and if it begins with a shell reserved
+  #     word or special built-in, or if it contains one or more meta characters.
+  # *   `exe_path` otherwise.
+  #
+  # <strong>Argument `command_line`</strong>
+  #
+  # String argument `command_line` is a command line to be passed to a shell; it
+  # must begin with a shell reserved word, begin with a special built-in, or
+  # contain meta characters:
+  #
+  #     spawn('if true; then echo "Foo"; fi') # => 798847 # Shell reserved word.
+  #     Process.wait                          # => 798847
+  #     spawn('exit')                         # => 798848 # Built-in.
+  #     Process.wait                          # => 798848
+  #     spawn('date > /tmp/date.tmp')         # => 798879 # Contains meta character.
+  #     Process.wait                          # => 798849
+  #     spawn('date > /nop/date.tmp')         # => 798882 # Issues error message.
+  #     Process.wait                          # => 798882
+  #
+  # The command line may also contain arguments and options for the command:
+  #
+  #     spawn('echo "Foo"') # => 799031
+  #     Process.wait        # => 799031
+  #
+  # Output:
+  #
+  #     Foo
+  #
+  # See [Execution Shell](rdoc-ref:Process@Execution+Shell) for details about the
+  # shell.
+  #
+  # Raises an exception if the new process could not execute.
+  #
+  # <strong>Argument `exe_path`</strong>
+  #
+  # Argument `exe_path` is one of the following:
+  #
+  # *   The string path to an executable to be called.
+  # *   A 2-element array containing the path to an executable to be called, and
+  #     the string to be used as the name of the executing process.
+  #
+  #         spawn('/usr/bin/date') # Path to date on Unix-style system.
+  #         Process.wait
+  #
+  #     Output:
+  #
+  #         Mon Aug 28 11:43:10 AM CDT 2023
+  #
+  # Ruby invokes the executable directly. This form does not use the shell; see
+  # [Arguments args](rdoc-ref:Process@Arguments+args) for caveats.
+  #
+  # If one or more `args` is given, each is an argument or option to be passed to
+  # the executable:
+  #
+  #     spawn('echo', 'C*')             # => 799392
+  #     Process.wait                    # => 799392
+  #     spawn('echo', 'hello', 'world') # => 799393
+  #     Process.wait                    # => 799393
+  #
+  # Output:
+  #
+  #     C*
+  #     hello world
+  #
+  # Raises an exception if the new process could not execute.
+  #
+  def self.spawn: (String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> Integer
+                | (Hash[string, string?] env, String command, *String args, ?unsetenv_others: bool, ?pgroup: true | Integer, ?umask: Integer, ?in: Kernel::redirect_fd, ?out: Kernel::redirect_fd, ?err: Kernel::redirect_fd, ?close_others: bool, ?chdir: String) -> Integer
 
   # <!--
   #   rdoc-file=process.c
