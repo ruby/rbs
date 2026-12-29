@@ -39,7 +39,7 @@ module RBS
       end
 
       def self.from_path(path)
-        new(YAML.load(path.read), config_path: path)
+        new(YAML.safe_load(path.read), config_path: path)
       end
 
       def self.to_lockfile_path(config_path)

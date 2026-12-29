@@ -85,7 +85,7 @@ module RBS
           )
 
           if with_lockfile && lockfile_path.file?
-            @existing_lockfile = Lockfile.from_lockfile(lockfile_path: lockfile_path, data: YAML.load_file(lockfile_path.to_s))
+            @existing_lockfile = Lockfile.from_lockfile(lockfile_path: lockfile_path, data: YAML.safe_load_file(lockfile_path.to_s))
             validate_gemfile_lock_path!(lock: @existing_lockfile, gemfile_lock_path: definition.lockfile)
           end
 
