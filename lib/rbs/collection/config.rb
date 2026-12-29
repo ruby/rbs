@@ -19,6 +19,11 @@ module RBS
       attr_reader :config_path, :data
 
       def self.find_config_path
+        if (path = ENV["RBS_COLLECTION_FILE"]) && !path.empty?
+          # An explicit path may not exist yet (e.g. collection init).
+          return Pathname(path).expand_path
+        end
+
         current = Pathname.pwd
 
         loop do
