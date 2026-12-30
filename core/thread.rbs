@@ -1948,6 +1948,30 @@ class Thread::Queue[E = untyped] < Object
 
   # <!--
   #   rdoc-file=thread_sync.rb
+  #   - Thread::Queue.new -> empty_queue
+  #   - Thread::Queue.new(enumerable) -> queue
+  # -->
+  # Creates a new queue instance, optionally using the contents of an `enumerable`
+  # for its initial state.
+  #
+  # Example:
+  #
+  #     q = Thread::Queue.new
+  #     #=> #<Thread::Queue:0x00007ff7501110d0>
+  #     q.empty?
+  #     #=> true
+  #
+  #     q = Thread::Queue.new([1, 2, 3])
+  #     #=> #<Thread::Queue:0x00007ff7500ec500>
+  #     q.empty?
+  #     #=> false
+  #     q.pop
+  #     #=> 1
+  #
+  def initialize: (?_ToA[E]? enumerable) -> void
+
+  # <!--
+  #   rdoc-file=thread_sync.rb
   #   - length
   #   - size
   # -->

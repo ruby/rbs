@@ -3,6 +3,45 @@
 require_relative "test_helper"
 require "thread"
 
+class Thread__Queue__SingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::Thread::Queue)"
+
+  class ToA
+    def to_a
+      [1, 2]
+    end
+  end
+
+  def test_new
+    assert_send_type(
+      "() -> ::Thread::Queue[untyped]",
+      Thread::Queue, :new
+    )
+
+    assert_send_type(
+      "(nil) -> ::Thread::Queue[untyped]",
+      Thread::Queue, :new, nil
+    )
+
+    assert_send_type(
+      "(::Array[::Integer]) -> ::Thread::Queue[::Integer]",
+      Thread::Queue, :new, [1, 2]
+    )
+
+    assert_send_type(
+      "(::Range[::Integer]) -> ::Thread::Queue[::Integer]",
+      Thread::Queue, :new, 1..3
+    )
+
+    assert_send_type(
+      "(::_ToA[::Integer]) -> ::Thread::Queue[::Integer]",
+      Thread::Queue, :new, ToA.new
+    )
+  end
+end
+
 class Thread__Queue__InstanceTest < Test::Unit::TestCase
   include TestHelper
 
