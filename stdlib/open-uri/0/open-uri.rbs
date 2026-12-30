@@ -171,7 +171,21 @@ module OpenURI
     #
     def content_type: () -> String
 
-    def charet: () -> String?
+    # <!--
+    #   rdoc-file=lib/open-uri.rb
+    #   - charset() { || ... }
+    # -->
+    # returns a charset parameter in Content-Type field. It is downcased for
+    # canonicalization.
+    #
+    # If charset parameter is not given but a block is given, the block is called
+    # and its result is returned. It can be used to guess charset.
+    #
+    # If charset parameter and block is not given, nil is returned except text type.
+    # In that case, "utf-8" is returned as defined by RFC6838 4.2.1
+    #
+    def charset: () -> String?
+               | [T] () { () -> T } -> (String | T)
 
     # <!--
     #   rdoc-file=lib/open-uri.rb
