@@ -97,6 +97,72 @@ EOF
     end
   end
 
+  def test_method_type_variance__block_self_type
+    SignatureManager.new do |manager|
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+        calculator = VarianceCalculator.new(builder: builder)
+
+        calculator.in_method_type(method_type: parse_method_type("() { (A) [self: B] -> C } -> void", variables: [:A, :B, :C]), variables: [:A, :B, :C]).tap do |result|
+          assert_equal({ A: :covariant, B: :covariant, C: :contravariant }, result.result)
+        end
+
+        calculator.in_method_type(method_type: parse_method_type("(A) { () [self: A] -> void } -> void", variables: [:A]), variables: [:A]).tap do |result|
+          assert_equal({ A: :invariant }, result.result)
+        end
+      end
+    end
+  end
+
+  def test_proc_type_variance
+    SignatureManager.new do |manager|
+      manager.files[Pathname("foo.rbs")] = <<EOF
+type proc_self[T] = ^() [self: T] -> void
+
+type proc_block[T, S] = ^() { (T) -> S } -> void
+
+type proc_optional_block[T, S] = ^() ?{ (T) -> S } -> void
+
+type proc_block_self[T] = ^() { () [self: T] -> void } -> void
+
+type nested[T, S, U] = ^(^() [self: T] { (S) -> U } -> void) -> void
+
+type invariant[T, S, U] = Foo[^() [self: T] { (S) -> U } -> void]
+
+class Foo[T]
+end
+EOF
+      manager.build do |env|
+        builder = DefinitionBuilder.new(env: env)
+        calculator = VarianceCalculator.new(builder: builder)
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::proc_self")).tap do |result|
+          assert_equal({ T: :contravariant }, result.result)
+        end
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::proc_block")).tap do |result|
+          assert_equal({ T: :covariant, S: :contravariant }, result.result)
+        end
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::proc_optional_block")).tap do |result|
+          assert_equal({ T: :covariant, S: :contravariant }, result.result)
+        end
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::proc_block_self")).tap do |result|
+          assert_equal({ T: :covariant }, result.result)
+        end
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::nested")).tap do |result|
+          assert_equal({ T: :covariant, S: :contravariant, U: :covariant }, result.result)
+        end
+
+        calculator.in_type_alias(name: RBS::TypeName.parse("::invariant")).tap do |result|
+          assert_equal({ T: :invariant, S: :invariant, U: :invariant }, result.result)
+        end
+      end
+    end
+  end
+
   def test_result
     result = VarianceCalculator::Result.new(variables: [:A, :B, :C])
     result.covariant(:A)

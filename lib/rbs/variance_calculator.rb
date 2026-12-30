@@ -89,7 +89,7 @@ module RBS
       function(method_type.type, result: result, context: :covariant)
 
       if block = method_type.block
-        function(block.type, result: result, context: :contravariant)
+        block(block, result: result, context: :contravariant)
       end
 
       result
@@ -159,6 +159,14 @@ module RBS
         end
       when Types::Proc
         function(type.type, result: result, context: context)
+
+        if self_type = type.self_type
+          type(self_type, result: result, context: negate(context))
+        end
+
+        if block = type.block
+          block(block, result: result, context: negate(context))
+        end
       else
         type.each_type do |ty|
           type(ty, result: result, context: context)
@@ -171,6 +179,15 @@ module RBS
         type(param.type, result: result, context: negate(context))
       end
       type(type.return_type, result: result, context: context)
+    end
+
+    def block(block, result:, context:)
+      function(block.type, result: result, context: context)
+
+      # `self` is given by the caller of the block, same as the parameters
+      if self_type = block.self_type
+        type(self_type, result: result, context: negate(context))
+      end
     end
 
     def negate(variance)
