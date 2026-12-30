@@ -57,6 +57,7 @@ module RBS
     def free_variables(set = Set.new)
       type.free_variables(set)
       block&.type&.free_variables(set)
+      block&.self_type&.free_variables(set)
       set.subtract(type_param_names)
     end
 
