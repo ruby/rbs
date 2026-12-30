@@ -23,3 +23,21 @@ class UncaughtThrowErrorTest < StdlibTest
     end
   end
 end
+
+class UncaughtThrowErrorSingletonTest < Test::Unit::TestCase
+  include TestHelper
+
+  testing "singleton(::UncaughtThrowError)"
+
+  def test_new
+    assert_send_type(
+      "(::Symbol, ::Integer) -> ::UncaughtThrowError",
+      UncaughtThrowError, :new, :a, 1
+    )
+
+    assert_send_type(
+      "(::Symbol, ::Integer, ::String) -> ::UncaughtThrowError",
+      UncaughtThrowError, :new, :a, 1, "uncaught %p"
+    )
+  end
+end

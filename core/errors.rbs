@@ -755,7 +755,7 @@ class UncaughtThrowError < ArgumentError
   #
   #     UncaughtThrowError: uncaught throw "foo"
   #
-  def initialize: (untyped tag, untyped value) -> void
+  def initialize: (untyped tag, untyped value, ?string message) -> void
 
   # <!--
   #   rdoc-file=vm_eval.c
