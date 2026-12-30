@@ -5004,7 +5004,7 @@ module OpenSSL
       # specified in either of Integer or Time object. If they are Integer, it is
       # treated as the relative seconds from the current time.
       #
-      def add_status: (CertificateId certificate_id, ocsp_status status, int? reason, Integer | Time | nil revocation_time, ?Integer | Time this_update, ?Integer | Time next_update, ?Array[X509::Extension] extensions) -> self
+      def add_status: (CertificateId certificate_id, ocsp_status status, int? reason, Integer | Time | nil revocation_time, Integer | Time this_update, Integer | Time | nil next_update, Array[X509::Extension]? extensions) -> self
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -5344,7 +5344,7 @@ module OpenSSL
       # -->
       # Creates an OpenSSL::OCSP::Response from *status* and *basic_response*.
       #
-      def self.create: (int status, ?BasicResponse response) -> instance
+      def self.create: (int status, BasicResponse? response) -> instance
 
       # <!--
       #   rdoc-file=ext/openssl/ossl_ocsp.c
@@ -10129,7 +10129,7 @@ module OpenSSL
       # -->
       # See TCPServer#listen for details.
       #
-      def listen: (Integer backlog) -> void
+      def listen: (?Integer backlog) -> void
 
       # <!--
       #   rdoc-file=ext/openssl/lib/openssl/ssl.rb
@@ -10137,7 +10137,7 @@ module OpenSSL
       # -->
       # See BasicSocket#shutdown for details.
       #
-      def shutdown: (interned | Integer how) -> void
+      def shutdown: (?(interned | Integer) how) -> void
 
       # <!-- rdoc-file=ext/openssl/lib/openssl/ssl.rb -->
       # When set to `true`, #accept will immediately perform the SSL/TLS handshake
@@ -12673,6 +12673,9 @@ module OpenSSL
       # -->
       #
       def create_extension: (String oid, String value, ?boolish critical) -> Extension
+                          | ([ String, String ] | [ String, String, boolish ] ary) -> Extension
+                          | (Hash[String, String | boolish] hash) -> Extension
+                          | (String str) -> Extension
 
       def crl: () -> CRL?
 

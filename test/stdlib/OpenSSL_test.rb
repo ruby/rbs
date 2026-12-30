@@ -1034,10 +1034,63 @@ class OpenSSLOCSPBasicResponsePKITest < Test::Unit::TestCase
       basic_response, :add_nonce, "NONCE"
   end
 
+  def test_add_status
+    certificate_id = OpenSSL::OCSP::CertificateId.new(OpenSSLSSLFixtures.cert, OpenSSLSSLFixtures.cert)
+    good = OpenSSL::OCSP::V_CERTSTATUS_GOOD
+
+    assert_send_type "(OpenSSL::OCSP::CertificateId, Integer, nil, nil, Time, nil, nil) -> OpenSSL::OCSP::BasicResponse",
+      basic_response, :add_status, certificate_id, good, nil, nil, Time.now, nil, nil
+    assert_send_type "(OpenSSL::OCSP::CertificateId, Integer, Integer, Integer, Integer, Integer, Array[OpenSSL::X509::Extension]) -> OpenSSL::OCSP::BasicResponse",
+      basic_response, :add_status, certificate_id, good, 0, 0, -60, 60, []
+
+    refute_send_type "(OpenSSL::OCSP::CertificateId, Integer, nil, nil) -> untyped",
+      basic_response, :add_status, certificate_id, good, nil, nil
+    refute_send_type "(OpenSSL::OCSP::CertificateId, Integer, nil, nil, nil, nil, nil) -> untyped",
+      basic_response, :add_status, certificate_id, good, nil, nil, nil, nil, nil
+  end
+
   private
 
   def basic_response
     OpenSSL::OCSP::BasicResponse.new
+  end
+end
+
+class OpenSSLOCSPResponseSingletonTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "singleton(::OpenSSL::OCSP::Response)"
+
+  def test_create
+    assert_send_type "(Integer, nil) -> OpenSSL::OCSP::Response",
+      OpenSSL::OCSP::Response, :create, OpenSSL::OCSP::RESPONSE_STATUS_TRYLATER, nil
+    basic_response = OpenSSL::OCSP::BasicResponse.new.sign(OpenSSLSSLFixtures.cert, OpenSSLSSLFixtures.key)
+    assert_send_type "(Integer, OpenSSL::OCSP::BasicResponse) -> OpenSSL::OCSP::Response",
+      OpenSSL::OCSP::Response, :create, OpenSSL::OCSP::RESPONSE_STATUS_SUCCESSFUL, basic_response
+
+    refute_send_type "(Integer) -> untyped",
+      OpenSSL::OCSP::Response, :create, OpenSSL::OCSP::RESPONSE_STATUS_TRYLATER
+  end
+end
+
+class OpenSSLX509ExtensionFactoryTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::X509::ExtensionFactory"
+
+  def test_create_extension
+    factory = OpenSSL::X509::ExtensionFactory.new
+
+    assert_send_type "(String, String) -> OpenSSL::X509::Extension",
+      factory, :create_extension, "basicConstraints", "CA:TRUE"
+    assert_send_type "(String, String, bool) -> OpenSSL::X509::Extension",
+      factory, :create_extension, "basicConstraints", "CA:TRUE", true
+    assert_send_type "(String) -> OpenSSL::X509::Extension",
+      factory, :create_extension, "basicConstraints = critical, CA:TRUE"
+    assert_send_type "([String, String, bool]) -> OpenSSL::X509::Extension",
+      factory, :create_extension, ["basicConstraints", "CA:TRUE", true]
+    assert_send_type "(Hash[String, String | bool]) -> OpenSSL::X509::Extension",
+      factory, :create_extension, { "oid" => "basicConstraints", "value" => "CA:TRUE", "critical" => true }
   end
 end
 
@@ -1640,6 +1693,41 @@ module OpenSSLSSLFixtures
   ensure
     client&.close
     server&.close
+    tcp_server&.close
+  end
+end
+
+class OpenSSLSSLSSLServerTest < Test::Unit::TestCase
+  include TestHelper
+  library "openssl"
+  testing "::OpenSSL::SSL::SSLServer"
+
+  def test_listen
+    with_server do |server|
+      assert_send_type "() -> void",
+        server, :listen
+      assert_send_type "(Integer) -> void",
+        server, :listen, 5
+    end
+  end
+
+  def test_shutdown
+    with_server do |server|
+      assert_send_type "() -> void",
+        server, :shutdown
+    end
+    with_server do |server|
+      assert_send_type "(Symbol) -> void",
+        server, :shutdown, :RDWR
+    end
+  end
+
+  private
+
+  def with_server
+    tcp_server = TCPServer.new("127.0.0.1", 0)
+    yield OpenSSL::SSL::SSLServer.new(tcp_server, OpenSSLSSLFixtures.server_context)
+  ensure
     tcp_server&.close
   end
 end
