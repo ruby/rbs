@@ -979,8 +979,4 @@ class Ractor
   #
   class UnsafeError < Ractor::Error
   end
-
-  %a{annotate:rdoc:skip}
-  class Selector
-  end
 end
