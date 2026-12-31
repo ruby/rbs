@@ -1,7 +1,9 @@
 module RBS
   # `TypeAliasRegularity` validates if a type alias is regular or not.
   #
-  # Generic and recursive type alias cannot be polymorphic in their definitions.
+  # Expanding a regular type alias repeatedly gives a finite number of different types.
+  # Generic and recursive type alias is nonregular if a type parameter comes back to itself wrapped in another type, because
+  # the type argument grows every time the type alias is expanded.
   #
   # ```rbs
   # type foo[T] = Integer
@@ -12,8 +14,13 @@ module RBS
   #             | foo[Array[T]]  # Allowed. There are two type arguments `T` and `Array[T]` of `foo`, but it's not definition of `foo`.
   #
   # type baz[T] = Integer
-  #             | baz[Array[T]]  # Error. Recursive definition of `baz` has different type argument from the definition.
+  #             | baz[Array[T]]  # Error. Expanding `baz` results in `baz[Array[T]]`, `baz[Array[Array[T]]]`, and so on.
+  #
+  # type swap[S, T] = [S, swap[T, S]]?  # Allowed. The type arguments change, but there are only `swap[S, T]` and `swap[T, S]`.
   # ```
+  #
+  # The result doesn't depend on the order of the definitions, and all of the mutually recursive type aliases that have
+  # growing type arguments are nonregular.
   #
   # The `#nonregular?` method can be used to test if given type name is regular or not.
   #
@@ -25,10 +32,11 @@ module RBS
   # validator.nonregular?(TypeName.parse("::baz"))    # => TypeAliasRegularity::Diagnostic
   # ```
   #
-  # A special case is when the type argument is `untyped`.
+  # The type argument may be a type without type parameters, including `untyped`.
   #
   # ```rbs
   # type foo[T] = Integer | foo[untyped]    # This is allowed.
+  # type bar[T] = Integer | bar[String]     # This is allowed.
   # ```
   #
   class TypeAliasRegularity
@@ -81,18 +89,52 @@ module RBS
 
     private
 
-    def validate_alias_type: (Types::Alias, Set[TypeName], Hash[TypeName, Types::Alias]) -> void
+    # `ParameterFlow` represents that the type parameter `from` of a type alias is given to the type parameter `to` of `type_name`.
+    #
+    # `wrapped` is `true` if the type argument is not the type parameter itself, but a type that contains it.
+    #
+    # ```rbs
+    # type t[T] = s[T] | s[Array[T]]
+    # type s[S] = Integer
+    # ```
+    #
+    # The type alias `t` has two flows from `T` to `S` of `s`, and `wrapped` is `true` in the second one.
+    #
+    class ParameterFlow
+      attr_reader from: Symbol
+
+      # Normalized type name
+      attr_reader type_name: TypeName
+
+      attr_reader to: Symbol
+
+      attr_reader wrapped: bool
+
+      # The type alias application in the right hand side
+      attr_reader type: Types::Alias
+
+      def initialize: (from: Symbol, type_name: TypeName, to: Symbol, wrapped: bool, type: Types::Alias) -> void
+    end
+
+    @parameter_flows: Hash[TypeName, Array[ParameterFlow]]
+
+    # Returns the application of given type alias where the type parameter comes back to itself, wrapped in another type.
+    # Returns `nil` if there is no such application.
+    #
+    def find_nonregular_type: (TypeName alias_name, Symbol param_name) -> Types::Alias?
+
+    # Returns the flows from the type parameters of given type alias, to the type parameters of the type aliases in its
+    # right hand side.
+    #
+    def parameter_flows: (TypeName) -> Array[ParameterFlow]
 
     # Returns alias type for given type name, if the alias is generic.
     # Returns nil if the type alias is not generic.
     #
     def build_alias_type: (TypeName) -> Types::Alias?
 
-    def compatible_args?: (Array[Types::t], Array[Types::t]) -> boolish
-
     def each_alias_type: (Types::t) { (Types::Alias) -> void } -> void
 
-    # Yields set of normalized type names
-    def each_mutual_alias_defs: () { (Set[TypeName]) -> void } -> void
+    def each_variable: (Types::t) { (Types::Variable) -> void } -> void
   end
 end

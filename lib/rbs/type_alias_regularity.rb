@@ -11,50 +11,92 @@ module RBS
       end
     end
 
+    ParameterFlow = _ = Struct.new(:from, :type_name, :to, :wrapped, :type, keyword_init: true)
+
     attr_reader :env, :builder, :diagnostics
 
     def initialize(env:)
       @env = env
       @builder = DefinitionBuilder.new(env: env)
       @diagnostics = {}
+      @parameter_flows = {}
     end
 
     def validate
       diagnostics.clear
+      @parameter_flows = {}
 
-      each_mutual_alias_defs do |names|
-        # Find the first generic type alias in strongly connected component.
-        # This is to skip the regularity check when the alias is not generic.
-        names.each do |name|
-          # @type break: nil
-          if type = build_alias_type(name)
-            # Running validation only once from the first generic type is enough, because they are mutual recursive definition.
-            validate_alias_type(type, names, {})
+      env.type_alias_decls.each do |name, entry|
+        entry.decl.type_params.each do |param|
+          if type = find_nonregular_type(name, param.name)
+            diagnostics[name] = Diagnostic.new(type_name: type.name, nonregular_type: type)
             break
           end
         end
       end
     end
 
-    def validate_alias_type(alias_type, names, types)
-      alias_name = env.normalize_type_name?(alias_type.name) or return
+    # Follows where the type parameter goes, starting from every parameter of every type alias.
+    # Starting from one of the mutually recursive type aliases is not enough, because the result depends on which one it is.
+    #
+    def find_nonregular_type(alias_name, param_name)
+      start = build_alias_type(alias_name) or return
 
-      if names.include?(alias_name)
-        if ex_type = types[alias_name]
-          unless compatible_args?(ex_type.args, alias_type.args)
-            diagnostics[alias_name] ||=
-              Diagnostic.new(type_name: alias_type.name, nonregular_type: alias_type)
+      visited = Set[] #: Set[[TypeName, Symbol, bool]]
+      queue = [[alias_name, param_name, false, start]] #: Array[[TypeName, Symbol, bool, Types::Alias]]
+
+      while item = queue.shift
+        name, param, wrapped, type = item
+        subst = Substitution.build(env.type_alias_decls.fetch(name).decl.type_params.map(&:name), type.args)
+
+        parameter_flows(name).each do |flow|
+          next unless flow.from == param
+
+          to_wrapped = wrapped || flow.wrapped
+          to_type = Types::Alias.new(name: flow.type.name, args: flow.type.args.map {|arg| arg.sub(subst) }, location: flow.type.location)
+
+          if to_wrapped && flow.type_name == alias_name && flow.to == param_name
+            return to_type
           end
 
-          return
-        else
-          types[alias_type.name] = alias_type
+          if visited.add?([flow.type_name, flow.to, to_wrapped])
+            queue << [flow.type_name, flow.to, to_wrapped, to_type]
+          end
+        end
+      end
+
+      nil
+    end
+
+    def parameter_flows(name)
+      @parameter_flows[name] ||= begin
+        flows = [] #: Array[ParameterFlow]
+        decl = env.type_alias_decls.fetch(name).decl
+        param_names = decl.type_params.map(&:name)
+
+        each_alias_type(decl.type) do |type|
+          type_name = env.normalize_type_name?(type.name) or next
+          entry = env.type_alias_decls[type_name] or next
+          to_params = entry.decl.type_params
+          next unless to_params.size == type.args.size
+
+          to_params.zip(type.args) do |to_param, arg|
+            arg or raise
+            each_variable(arg) do |var|
+              if param_names.include?(var.name)
+                flows << ParameterFlow.new(
+                  from: var.name,
+                  type_name: type_name,
+                  to: to_param.name,
+                  wrapped: !arg.is_a?(Types::Variable),
+                  type: type
+                )
+              end
+            end
+          end
         end
 
-        expanded = builder.expand_alias2(alias_name, alias_type.args)
-        each_alias_type(expanded) do |at|
-          validate_alias_type(at, names, types)
-        end
+        flows
       end
     end
 
@@ -66,45 +108,8 @@ module RBS
       end
     end
 
-    def compatible_args?(args1, args2)
-      if args1.size == args2.size
-        args1.zip(args2).all? do |t1, t2|
-          t1.is_a?(Types::Bases::Any) ||
-            t2.is_a?(Types::Bases::Any) ||
-            t1 == t2
-        end
-      end
-    end
-
     def nonregular?(type_name)
       diagnostics[env.normalize_type_name!(type_name)]
-    end
-
-    def each_mutual_alias_defs(&block)
-      # @type var each_node: ^() { (TypeName) -> void } -> void
-      each_node = -> (&block) do
-        env.type_alias_decls.each_value do |decl|
-          if normalized = env.normalize_type_name?(decl.name)
-            block[normalized]
-          end
-        end
-      end
-
-      # @type var each_child: ^(TypeName) { (TypeName) -> void } -> void
-      each_child = -> (name, &block) do
-        if env.type_alias_decls.key?(name)
-          type = builder.expand_alias1(name)
-          each_alias_type(type) do |ty|
-            if normalized = env.normalize_type_name?(ty.name)
-              block[normalized]
-            end
-          end
-        end
-      end
-
-      TSort.each_strongly_connected_component(each_node, each_child) do |names|
-        yield Set.new(names)
-      end
     end
 
     def each_alias_type(type, &block)
@@ -114,6 +119,16 @@ module RBS
 
       type.each_type do |ty|
         each_alias_type(ty, &block)
+      end
+    end
+
+    def each_variable(type, &block)
+      if type.is_a?(Types::Variable)
+        yield type
+      end
+
+      type.each_type do |ty|
+        each_variable(ty, &block)
       end
     end
 

@@ -88,4 +88,71 @@ type Foo::baz[T] = Bar::baz[Foo::bar[T]]
       end
     end
   end
+
+  def nonregular_types(*decls)
+    SignatureManager.new do |manager|
+      manager.add_file("foo.rbs", decls.join("\n"))
+
+      manager.build do |env|
+        validator = TypeAliasRegularity.validate(env: env)
+        return validator.diagnostics.to_h {|name, diagnostic| [name.to_s, diagnostic.nonregular_type.to_s] }
+      end
+    end
+  end
+
+  def assert_nonregular_types(expected, *decls)
+    decls.permutation do |ds|
+      assert_equal expected, nonregular_types(*ds), ds.join("\n")
+    end
+  end
+
+  def test_validate_mutual__order
+    assert_nonregular_types(
+      {},
+      "type x[T] = y[T, Integer]",
+      "type y[S, U] = [x[S], U] | nil"
+    )
+
+    assert_nonregular_types(
+      {
+        "::foo" => "::foo[[ ::String | T ]]",
+        "::bar" => "::bar[[ ::String | T ]]",
+        "::baz" => "::baz[::String | [ T ]]"
+      },
+      "type foo[T] = bar[T]",
+      "type bar[T] = baz[String | T]",
+      "type baz[T] = foo[[T]]"
+    )
+  end
+
+  def test_validate__finite_arguments
+    assert_nonregular_types({}, "type swap[S, T] = [S, swap[T, S]] | nil")
+    assert_nonregular_types({}, "type foo[T] = [T, foo[Integer]] | nil")
+    assert_nonregular_types({}, "type foo = [bar[Integer]] | nil", "type bar[T] = [foo, T]")
+    assert_nonregular_types({}, "type foo[T] = [bar[foo[T]]] | nil", "type bar[T] = [T, bar[T]] | nil")
+  end
+
+  def test_validate__growing_arguments
+    assert_nonregular_types(
+      { "::foo" => "::foo[S?, T?]" },
+      "type foo[S, T] = [S, foo[T, S?]] | nil"
+    )
+
+    assert_nonregular_types(
+      { "::foo" => "::foo[^() { () [self: T] -> void } -> void]" },
+      "type foo[T] = [T, foo[^() { () [self: T] -> void } -> void]] | nil"
+    )
+  end
+
+  def test_validate__untyped
+    assert_nonregular_types({}, "type foo[T] = [T, foo[untyped]] | nil")
+
+    # `untyped` doesn't hide the other growing type argument
+    assert_nonregular_types(
+      { "::foo" => "::foo[T??]", "::bar" => "::bar[T??]", "::baz" => "::baz[T??]" },
+      "type foo[T] = [bar[untyped], bar[T?]] | nil",
+      "type bar[T] = [baz[untyped], baz[T?]]",
+      "type baz[T] = [foo[T]]"
+    )
+  end
 end
