@@ -155,6 +155,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_httpdate
+    assert_send_type  "() -> ::Date",
+                      Date, :httpdate
     assert_send_type  "(::String str) -> ::Date",
                       Date, :httpdate, "Sat Aug 15 00:00:00 2020"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -170,6 +172,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_iso8601
+    assert_send_type  "() -> ::Date",
+                      Date, :iso8601
     assert_send_type  "(::String str) -> ::Date",
                       Date, :iso8601, "2020-08-15"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -185,6 +189,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_jd
+    assert_send_type  "() -> ::Date",
+                      Date, :jd
     assert_send_type  "(::Integer jd) -> ::Date",
                       Date, :jd, 2020
     assert_send_type  "(::Integer jd, ::Integer start) -> ::Date",
@@ -192,6 +198,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_jisx0301
+    assert_send_type  "() -> ::Date",
+                      Date, :jisx0301
     assert_send_type  "(::String str) -> ::Date",
                       Date, :jisx0301, "2020-08-15"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -249,6 +257,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_rfc2822
+    assert_send_type  "() -> ::Date",
+                      Date, :rfc2822
     assert_send_type  "(::String str) -> ::Date",
                       Date, :rfc2822, "Sat, 15 Aug 2020 00:00:00 +0900"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -264,6 +274,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_rfc3339
+    assert_send_type  "() -> ::Date",
+                      Date, :rfc3339
     assert_send_type  "(::String str) -> ::Date",
                       Date, :rfc3339, "2020-08-15T00:00:00+09:00"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -279,6 +291,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_rfc822
+    assert_send_type  "() -> ::Date",
+                      Date, :rfc822
     assert_send_type  "(::String str) -> ::Date",
                       Date, :rfc822, "Sat, 15 Aug 2020 00:00:00 +0900"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
@@ -294,6 +308,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_strptime
+    assert_send_type  "() -> ::Date",
+                      Date, :strptime
     assert_send_type  "(::String str) -> ::Date",
                       Date, :strptime, "2020-08-15"
     assert_send_type  "(::String str, ::String format) -> ::Date",
@@ -343,6 +359,8 @@ class DateSingletonTest < Test::Unit::TestCase
   end
 
   def test_xmlschema
+    assert_send_type  "() -> ::Date",
+                      Date, :xmlschema
     assert_send_type  "(::String str) -> ::Date",
                       Date, :xmlschema, "2020-08-15"
     assert_send_type  "(::String str, ::Integer start) -> ::Date",
