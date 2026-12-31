@@ -1482,6 +1482,7 @@ module RBS
       def free_variables(set = Set[])
         type.free_variables(set)
         block&.type&.free_variables(set)
+        block&.self_type&.free_variables(set)
         self_type&.free_variables(set)
         set
       end

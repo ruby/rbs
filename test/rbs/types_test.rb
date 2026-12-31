@@ -79,4 +79,18 @@ class RBS::TypesTest < Test::Unit::TestCase
       refute_predicate type, :has_classish_type?
     end
   end
+
+  def test_free_variables__self_type
+    [
+      "^() [self: T] -> void",
+      "^() { () [self: T] -> void } -> void",
+      "^() ?{ (?) [self: Array[T]] -> void } -> void"
+    ].each do |str|
+      type = parse_type(str, variables: [:T])
+      assert_equal Set[:T], type.free_variables
+    end
+
+    method_type = parse_method_type("[S] () { () [self: [S, T]] -> void } -> void", variables: [:T])
+    assert_equal Set[:T], method_type.free_variables
+  end
 end
